@@ -1,40 +1,99 @@
 # Poke Manager
 
-Editor de partidas de Pokémon para el emulador [Azahar](https://azahar-emu.org), basado en
-[PKHeX.Core](https://github.com/kwsch/PKHeX). Funciona en Windows, macOS y Linux.
+Editor de partidas de Pokémon para el emulador [Azahar](https://azahar-emu.org), construido sobre
+[PKHeX.Core](https://github.com/kwsch/PKHeX). Incluye una interfaz web local, una API HTTP y una
+herramienta de línea de comandos para backups e intercambios contigo mismo.
 
-- **Editor web** (servidor local + navegador): cajas y equipo con sprite y nombre de cada Pokémon,
-  edición completa (especie, forma, nivel, naturaleza, habilidad, objeto, IVs/EVs, movimientos, origen),
-  chequeo de legalidad, importar/exportar `.pk*`, entrenador y mochila.
-- **Ayuda contextual**: cada Pokémon, movimiento, objeto y habilidad enlaza a su ficha de
-  [Dittobase](https://www.dittobase.com) para el juego de la partida abierta.
-- **CLI**: backups y restauración de partidas, y lanzamiento de dos instancias de Azahar para
-  intercambiar contigo mismo (una principal y una desechable).
-- Detecta cualquier juego de Pokémon con partida en Azahar que PKHeX reconozca (X/Y, ROSA, Sol/Luna,
-  Ultrasol/Ultraluna, Consola Virtual, hacks de ROM).
+Funciona en Windows, macOS y Linux.
+
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![React 18](https://img.shields.io/badge/React-18-61DAFB)
+![PKHeX.Core](https://img.shields.io/badge/PKHeX.Core-26.10.18-E3350D)
+
+## Contenido
+
+- [Características](#características)
+- [Juegos compatibles](#juegos-compatibles)
+- [Requisitos](#requisitos)
+- [Inicio rápido](#inicio-rápido)
+- [Editor web](#editor-web)
+- [Línea de comandos](#línea-de-comandos)
+- [Intercambios contigo mismo](#intercambios-contigo-mismo)
+- [Seguridad de tus partidas](#seguridad-de-tus-partidas)
+- [Limitaciones conocidas](#limitaciones-conocidas)
+- [Arquitectura](#arquitectura)
+- [Desarrollo](#desarrollo)
+- [Créditos y aviso legal](#créditos-y-aviso-legal)
+
+## Características
+
+| Área | Qué ofrece |
+| --- | --- |
+| **Cajas y equipo** | Cada hueco muestra sprite, nombre de especie, mote, nivel, género, objeto equipado y avisos de shiny o legalidad. Arrastrar mueve o intercambia; con Alt al soltar, clona. |
+| **Editor de Pokémon** | Especie, forma, mote, nivel, naturaleza, habilidad, objeto, género, shiny, amistad, IVs, EVs, movimientos y Más PP, movimientos recordables, entrenador original, Poké Ball, lugar, nivel y fecha de encuentro, juego e idioma de origen. |
+| **Creación** | Elegir una especie en un hueco vacío genera un Pokémon a partir de un encuentro real del juego cuando PKHeX puede encontrar uno. |
+| **Legalidad** | Informe de PKHeX por Pokémon, en español. |
+| **Importar y exportar** | Archivos `.pk*`, con conversión entre generaciones cuando PKHeX la permite. |
+| **Entrenador** | Nombre, género, ID e ID secreto, dinero y tiempo jugado. |
+| **Mochila** | Edición por bolsillos con icono y nombre de cada objeto; solo admite los objetos válidos de cada bolsillo y respeta las cantidades máximas. |
+| **Ayuda contextual** | Cada Pokémon, movimiento, objeto y habilidad enlaza a su ficha de [Dittobase](https://www.dittobase.com) para el juego de la partida abierta. |
+| **Backups** | Manuales desde la web o el CLI, y automáticos antes de cada guardado, restauración e intercambio. |
+| **Intercambios** | Un comando abre dos instancias de Azahar, la principal y una desechable, unidas por una sala local. |
+
+## Juegos compatibles
+
+Poke Manager recorre la tarjeta SD emulada de Azahar y abre cualquier partida que PKHeX reconozca,
+sin una lista fija de títulos. Esto cubre:
+
+- Pokémon X / Y
+- Pokémon Rubí Omega / Zafiro Alfa
+- Pokémon Sol / Luna
+- Pokémon Ultrasol / Ultraluna
+- Títulos de Consola Virtual (Gen 1 y 2)
+- Hacks de ROM basados en los anteriores
 
 ## Requisitos
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
-- [bun](https://bun.sh) (solo para compilar la interfaz web)
+- [bun](https://bun.sh), solo para compilar la interfaz web
+- [Azahar](https://azahar-emu.org) con al menos una partida guardada dentro del juego
 
-## Compilar y ejecutar
+## Inicio rápido
 
 ```bash
+git clone https://github.com/sergiowero/poke-manager.git
+cd poke-manager
+
+# Compilar la interfaz web
 cd web && bun install && bun run build && cd ..
+
+# Arrancar el editor
 dotnet run --project src/PokeManager.Cli -- serve
 ```
 
-`serve` abre `http://localhost:5177` en el navegador. Los cambios quedan en memoria hasta pulsar
-**Guardar partida**; al guardar se hace antes un backup automático. Cierra Azahar antes de guardar.
+`serve` levanta el servidor en `http://localhost:5177` y abre el navegador.
 
-Ejecutable autónomo (cambia el identificador por `linux-x64`, `osx-arm64` u `osx-x64`):
+### Ejecutable autónomo
+
+Para generar un ejecutable que no necesita .NET instalado:
 
 ```bash
 dotnet publish src/PokeManager.Cli -c Release -r win-x64 --self-contained -o publish/win-x64
 ```
 
-## CLI
+Sustituye `win-x64` por `linux-x64`, `osx-arm64` u `osx-x64` según la plataforma. Compila antes la
+interfaz web para que quede incluida junto al ejecutable.
+
+## Editor web
+
+1. Elige una partida de la lista.
+2. Selecciona un Pokémon o un hueco vacío en **Cajas** para editarlo en el panel lateral.
+3. Pulsa **Aplicar cambios** en cada Pokémon, bolsillo o ficha de entrenador que edites.
+4. Pulsa **Guardar partida** para escribir todo en el archivo.
+
+Los cambios viven en memoria hasta el paso 4. **Descartar** recarga la partida desde el disco.
+
+## Línea de comandos
 
 ```
 poke-manager serve [--port 5177] [--no-browser]
@@ -48,37 +107,129 @@ poke-manager backup prune [juego] [--keep 20]
 poke-manager trade [juego] [--source main|empty|backup:<id>] [--rom ruta] [--port 24872] [--keep] [--no-room]
 ```
 
-`[juego]` es el id de título, la versión (`US`, `AS`, `X`…) o parte del nombre. Opciones globales:
-`--azahar-user`, `--azahar-exe`, `--data`, `--lang`.
+| Comando | Descripción |
+| --- | --- |
+| `serve` | Arranca el editor web. |
+| `games` | Lista las partidas detectadas, con entrenador, tiempo jugado y ruta. |
+| `doctor` | Muestra las rutas de Azahar detectadas y el ROM asociado a cada partida. |
+| `backup create` | Copia la partida tal como está en disco. |
+| `backup restore` | Restaura un backup; antes guarda el estado actual como otro backup. |
+| `backup prune` | Borra backups automáticos antiguos. Los manuales nunca se borran. |
+| `trade` | Lanza dos instancias de Azahar para intercambiar. |
 
-### Intercambios contigo mismo
+`[juego]` acepta el id de título, la versión (`US`, `AS`, `X`…) o parte del nombre. Si solo hay una
+partida, se puede omitir.
 
-`poke-manager trade US` hace un backup, prepara un perfil de Azahar desechable con una copia de la
-partida (o `--source empty` / `--source backup:<id>`), arranca una sala local y abre dos ventanas:
-la principal con tu partida real y la desechable. En cada ventana: **Multijugador → Conexión directa
-a sala** (dirección y puerto ya rellenados; usa un apodo distinto en cada una) y después intercambia
-dentro del juego. Al cerrar ambas ventanas el perfil desechable se borra.
+### Opciones globales
 
-El perfil desechable se aísla así: en Windows, una copia del programa con una carpeta `user` al lado
-(modo portable de Azahar); en Linux y macOS, mediante las variables `XDG_DATA_HOME`/`XDG_CONFIG_HOME`.
+| Opción | Descripción |
+| --- | --- |
+| `--azahar-user <dir>` | Carpeta de datos de Azahar. Por defecto se detecta. |
+| `--azahar-exe <ruta>` | Ejecutable de Azahar. Por defecto se detecta. |
+| `--data <dir>` | Carpeta de datos de Poke Manager (backups y caché). |
+| `--lang <código>` | Idioma de los nombres del juego. Por defecto `es`. |
 
-## Notas
+## Intercambios contigo mismo
 
-- Si un juego aparece como "sin guardado válido", el archivo existe pero el juego aún no ha guardado
-  en él: guarda dentro del juego y vuelve a abrir.
-- El chequeo de legalidad es el de PKHeX para el juego original; en hacks de ROM puede marcar como
-  no legal algo que el hack sí permite.
-- Los sprites se descargan la primera vez (Pokémon Showdown y PokeAPI) y quedan en caché local.
-- Datos de la aplicación (backups, caché): `%LOCALAPPDATA%\poke-manager`,
-  `~/Library/Application Support/poke-manager` o `~/.local/share/poke-manager`.
+```bash
+poke-manager trade US
+```
+
+El comando:
+
+1. Hace un backup de la partida.
+2. Prepara un perfil de Azahar desechable con el guardado elegido en `--source`:
+   - `main`: una copia de tu partida actual (por defecto).
+   - `backup:<id>`: el contenido de un backup.
+   - `empty`: sin guardado, para empezar una partida nueva.
+3. Arranca una sala local con `azahar-room`.
+4. Abre dos ventanas con el mismo juego: la principal, con tu partida real, y la desechable.
+
+En cada ventana, entra en **Multijugador → Conexión directa a sala**. La dirección y el puerto ya
+están rellenados; escribe un apodo distinto en cada una, porque la sala rechaza apodos repetidos.
+Después intercambia dentro del juego por conexión local.
+
+Al cerrar las dos ventanas, la sala se detiene y el perfil desechable se borra. Usa `--keep` para
+conservarlo.
+
+El perfil desechable queda aislado del principal de esta forma:
+
+| Sistema | Mecanismo |
+| --- | --- |
+| Windows | Copia del programa con una carpeta `user` al lado (modo portable de Azahar). |
+| Linux y macOS | Variables `XDG_DATA_HOME`, `XDG_CONFIG_HOME` y `XDG_CACHE_HOME` apuntando al perfil temporal. |
+
+El perfil recibe además un ID de consola nuevo, porque la sala no admite dos miembros con el mismo.
+
+## Seguridad de tus partidas
+
+- **Nada se escribe hasta que lo pides.** Las ediciones quedan en memoria hasta "Guardar partida".
+- **Backup antes de cada escritura.** Guardar, restaurar e iniciar un intercambio crean antes una
+  copia del estado en disco.
+- **Protección frente a sobrescrituras.** Guardar se rechaza si Azahar está abierto o si el archivo
+  cambió en disco desde que se abrió. Se puede forzar de forma explícita.
+- **Escritura atómica.** El archivo se escribe aparte y se sustituye al final.
+- **Servidor solo local.** Escucha en `127.0.0.1` y rechaza peticiones de otros orígenes.
+
+Los datos de la aplicación se guardan en:
+
+| Sistema | Ruta |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\poke-manager` |
+| macOS | `~/Library/Application Support/poke-manager` |
+| Linux | `~/.local/share/poke-manager` |
+
+## Limitaciones conocidas
+
+- **Partidas sin guardar.** Si un juego aparece como "sin guardado válido", el archivo existe pero el
+  juego todavía no ha guardado en él. Guarda dentro del juego y vuelve a abrir.
+- **Hacks de ROM.** El chequeo de legalidad es el de PKHeX para el juego original, así que puede
+  marcar como no legal un encuentro o movimiento que el hack sí permite.
+- **Datos de movimientos y habilidades.** Se muestran nombre, tipo y PP. Potencia, categoría y
+  descripciones no están en PKHeX.Core; para eso están los enlaces a Dittobase.
+- **Sprites.** Se descargan la primera vez desde Pokémon Showdown y PokeAPI y quedan en caché local.
+  Sin conexión se muestra un marcador con el nombre.
+- **macOS y Linux.** El código compila para ambas plataformas, pero el lanzamiento de Azahar solo se
+  ha probado en Windows.
+- **Alcance.** Pokédex, regalos misteriosos, eventos y editores específicos de cada juego no están
+  incluidos todavía.
+
+## Arquitectura
+
+```
+poke-manager/
+├── src/
+│   ├── PokeManager.Core/      Librería: Azahar, PKHeX, backups e intercambios
+│   ├── PokeManager.Server/    API HTTP (ASP.NET Core) y caché de sprites
+│   └── PokeManager.Cli/       Ejecutable `poke-manager`
+├── web/                       Interfaz (React, Vite, TypeScript)
+└── tests/
+    └── PokeManager.Tests/     Tests de Core y de la API (xUnit)
+```
+
+El ejecutable aloja la API y sirve la interfaz ya compilada desde `wwwroot`. La interfaz solo habla
+con la API, de modo que toda la lógica de las partidas vive en `PokeManager.Core`.
 
 ## Desarrollo
 
 ```bash
-dotnet test                                   # tests de Core y de la API
-dotnet run --project src/PokeManager.Cli -- serve --no-browser   # API en :5177
-cd web && bun run dev                         # interfaz con recarga en caliente
+dotnet test                                                      # Tests de Core y de la API
+dotnet run --project src/PokeManager.Cli -- serve --no-browser   # API en el puerto 5177
+cd web && bun run dev                                            # Interfaz con recarga en caliente
 ```
 
-Estructura: `src/PokeManager.Core` (Azahar, PKHeX, backups, trades), `src/PokeManager.Server`
-(API HTTP), `src/PokeManager.Cli` (ejecutable), `web` (React + Vite), `tests`.
+Los tests generan sus propias partidas y un directorio de Azahar temporal; nunca tocan una
+instalación real.
+
+## Créditos y aviso legal
+
+- [PKHeX](https://github.com/kwsch/PKHeX), de Kaphotics y colaboradores, aporta toda la lectura y
+  escritura de partidas.
+- [Azahar](https://azahar-emu.org) es el emulador al que da soporte esta herramienta.
+- Los sprites proceden de [Pokémon Showdown](https://pokemonshowdown.com) y de
+  [PokeAPI](https://github.com/PokeAPI/sprites).
+- Los enlaces de ayuda apuntan a [Dittobase](https://www.dittobase.com).
+
+Este proyecto no está afiliado a Nintendo, Game Freak, The Pokémon Company ni a ninguno de los
+proyectos anteriores. Pokémon es una marca registrada de sus respectivos propietarios. Úsalo solo
+con copias de juegos y partidas que te pertenezcan.
