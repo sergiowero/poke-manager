@@ -23,6 +23,7 @@ Funciona en Windows, macOS y Linux.
 - [Limitaciones conocidas](#limitaciones-conocidas)
 - [Arquitectura](#arquitectura)
 - [Desarrollo](#desarrollo)
+- [Licencia](#licencia)
 - [Créditos y aviso legal](#créditos-y-aviso-legal)
 
 ## Características
@@ -220,6 +221,11 @@ cd web && bun run dev                                            # Interfaz con 
 
 Los tests generan sus propias partidas y un directorio de Azahar temporal; nunca tocan una
 instalación real.
+
+## Licencia
+
+Poke Manager se distribuye bajo la [GNU General Public License v3.0](LICENSE), la misma licencia de
+PKHeX.Core, de la que depende.
 
 ## Créditos y aviso legal
 
