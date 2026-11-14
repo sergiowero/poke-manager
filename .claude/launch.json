@@ -1,0 +1,20 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "poke-manager",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "src/PokeManager.Cli",
+        "--",
+        "serve",
+        "--no-browser",
+        "--port",
+        "5177"
+      ],
+      "port": 5177
+    }
+  ]
+}

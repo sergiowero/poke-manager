@@ -1,0 +1,173 @@
+using PokeManager.Core;
+using PokeManager.Core.Azahar;
+using PokeManager.Core.Backups;
+using PokeManager.Core.Saves;
+
+namespace PokeManager.Server;
+
+public sealed record StatusDto(bool AzaharFound, string? UserDir, string? SdmcDir, string? Executable, bool AzaharRunning, string DataDir, string Language);
+
+public sealed record GameDto(GameEntry Game, bool Open, bool Dirty, int Backups);
+
+public sealed record OpenRequest(string GameId, bool Reload = false);
+
+public sealed record WriteRequest(bool Force = false);
+
+public sealed record WriteResponse(SaveInfo Info, BackupManifest? Backup);
+
+public sealed record SlotPair(SlotRef From, SlotRef To);
+
+public sealed record CreateBackupRequest(string GameId, string? Label);
+
+public sealed record RestoreRequest(bool Force = false);
+
+public sealed record RestoreResponse(BackupManifest Restored, BackupManifest SafetyBackup);
+
+public static class Api
+{
+    private const int MaxImportBytes = 4096;
+
+    public static void Map(WebApplication app)
+    {
+        var api = app.MapGroup("/api");
+
+        api.MapGet("/status", (AzaharLocator locator, ServerOptions options) =>
+        {
+            var install = locator.Locate();
+            return new StatusDto(install is not null, install?.UserDir, install?.SdmcDir, install?.Executable,
+                AzaharInstall.IsRunning(), options.Paths.DataDir, GameStringsProvider.Normalize(options.Language));
+        });
+
+        api.MapGet("/games", (AzaharLocator locator, SessionStore sessions, BackupService backups, ServerOptions options) =>
+        {
+            var install = locator.Locate();
+            if (install is null)
+                return [];
+            return SaveDiscovery.FindGames(install, options.Language)
+                .Select(g =>
+                {
+                    var session = sessions.Find(g.Id);
+                    return new GameDto(g, session is not null, session?.Dirty ?? false, backups.List(g.TitleId).Count);
+                })
+                .ToList();
+        });
+
+        MapSaves(api);
+        MapBackups(api);
+
+        api.MapGet("/sprites/{kind}/{**key}", async (string kind, string key, SpriteCache sprites, HttpContext context) =>
+        {
+            var file = await sprites.GetAsync(kind, key, context.RequestAborted);
+            if (file is null)
+                return Results.NotFound();
+            context.Response.Headers.CacheControl = "public, max-age=604800";
+            return Results.File(file, "image/png");
+        });
+    }
+
+    private static void MapSaves(RouteGroupBuilder api)
+    {
+        api.MapPost("/saves/open", (OpenRequest request, SessionStore sessions) =>
+        {
+            var session = sessions.Open(request.GameId, request.Reload);
+            return new { Id = session.Game!.Id, Info = session.GetInfo() };
+        });
+
+        var save = api.MapGroup("/saves/{id}");
+
+        save.MapGet("", (string id, SessionStore s) => Session(s, id).GetInfo());
+        save.MapGet("/meta", (string id, SessionStore s) => Session(s, id).GetMeta());
+        save.MapGet("/boxes", (string id, SessionStore s) => Session(s, id).GetBoxes());
+        save.MapGet("/boxes/{box:int}", (string id, int box, SessionStore s) => Session(s, id).GetBox(box));
+        save.MapGet("/party", (string id, SessionStore s) => Session(s, id).GetParty());
+
+        save.MapPost("/write", (string id, WriteRequest? request, SessionStore s, BackupService backups) =>
+        {
+            var session = Session(s, id);
+            var backup = session.WriteToDisk(backups, request?.Force ?? false);
+            return new WriteResponse(session.GetInfo(), backup);
+        });
+
+        save.MapPost("/revert", (string id, SessionStore s) => s.Open(id, reload: true).GetInfo());
+
+        save.MapGet("/species/{species:int}", (string id, int species, int? form, SessionStore s) =>
+            Session(s, id).GetSpeciesOptions(species, form ?? 0));
+
+        const string slot = "/slots/{kind}/{box:int}/{slot:int}";
+        save.MapGet(slot, (string id, string kind, int box, int slot, SessionStore s) =>
+            Session(s, id).GetPokemon(new SlotRef(kind, box, slot)));
+        save.MapPut(slot, (string id, string kind, int box, int slot, PokemonEdit edit, SessionStore s) =>
+            Session(s, id).Update(new SlotRef(kind, box, slot), edit));
+        save.MapDelete(slot, (string id, string kind, int box, int slot, SessionStore s) =>
+        {
+            Session(s, id).Delete(new SlotRef(kind, box, slot));
+            return Results.NoContent();
+        });
+        save.MapGet(slot + "/legality", (string id, string kind, int box, int slot, SessionStore s) =>
+            Session(s, id).GetLegality(new SlotRef(kind, box, slot)));
+        save.MapGet(slot + "/export", (string id, string kind, int box, int slot, SessionStore s) =>
+        {
+            var (data, fileName) = Session(s, id).Export(new SlotRef(kind, box, slot));
+            return Results.File(data, "application/octet-stream", fileName);
+        });
+        save.MapPost(slot + "/import", async (string id, string kind, int box, int slot, HttpRequest request, SessionStore s) =>
+        {
+            using var buffer = new MemoryStream();
+            await request.Body.CopyToAsync(buffer);
+            if (buffer.Length is 0 or > MaxImportBytes)
+                throw new SaveSessionException("El archivo no tiene el tamaño de un Pokémon (.pk*).");
+            return Session(s, id).Import(new SlotRef(kind, box, slot), buffer.ToArray());
+        });
+
+        save.MapPost("/slots/move", (string id, SlotPair pair, SessionStore s) =>
+        {
+            Session(s, id).Move(pair.From, pair.To);
+            return Results.NoContent();
+        });
+        save.MapPost("/slots/clone", (string id, SlotPair pair, SessionStore s) =>
+        {
+            Session(s, id).Clone(pair.From, pair.To);
+            return Results.NoContent();
+        });
+
+        save.MapGet("/trainer", (string id, SessionStore s) => Session(s, id).GetTrainer());
+        save.MapPut("/trainer", (string id, TrainerEdit edit, SessionStore s) => Session(s, id).UpdateTrainer(edit));
+
+        save.MapGet("/inventory", (string id, SessionStore s) => Session(s, id).GetInventory());
+        save.MapPut("/inventory/{type}", (string id, string type, List<ItemCount> items, SessionStore s) =>
+            Session(s, id).SetPouch(type, items));
+    }
+
+    private static void MapBackups(RouteGroupBuilder api)
+    {
+        api.MapGet("/backups", (string? titleId, BackupService backups) => backups.List(titleId));
+
+        api.MapPost("/backups", (CreateBackupRequest request, AzaharLocator locator, BackupService backups, ServerOptions options) =>
+            backups.Create(RequireGame(locator, options, request.GameId), BackupReason.Manual, request.Label));
+
+        api.MapPost("/backups/{backupId}/restore", (string backupId, RestoreRequest? request, AzaharLocator locator,
+            BackupService backups, SessionStore sessions, ServerOptions options) =>
+        {
+            var manifest = backups.Get(backupId);
+            if (request?.Force != true && AzaharInstall.IsRunning())
+                throw new BackupException("Azahar está abierto. Ciérralo antes de restaurar un backup.");
+            var game = RequireGame(locator, options, manifest.TitleId);
+            var safety = backups.Restore(backupId, game);
+            sessions.Close(game.Id); // the opened copy no longer matches the file on disk
+            return new RestoreResponse(manifest, safety);
+        });
+
+        api.MapDelete("/backups/{backupId}", (string backupId, BackupService backups) =>
+        {
+            backups.Delete(backupId);
+            return Results.NoContent();
+        });
+    }
+
+    private static SaveSession Session(SessionStore sessions, string id) =>
+        sessions.Find(id) ?? throw new BadHttpRequestException("La partida no está abierta.", StatusCodes.Status404NotFound);
+
+    private static GameEntry RequireGame(AzaharLocator locator, ServerOptions options, string idOrTitle) =>
+        SaveDiscovery.FindGame(locator.Require(), idOrTitle, options.Language)
+        ?? throw new BackupException($"No se encontró ninguna partida de '{idOrTitle}' en Azahar.");
+}

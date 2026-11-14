@@ -1,0 +1,212 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.DependencyInjection;
+using PKHeX.Core;
+using PokeManager.Core.Backups;
+using PokeManager.Core.Saves;
+using PokeManager.Server;
+
+namespace PokeManager.Tests;
+
+public sealed class ApiTests : IAsyncLifetime
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private readonly FakeAzahar _azahar = new();
+    private readonly StubSprites _sprites = new();
+    private WebApplication _app = null!;
+    private HttpClient _http = null!;
+    private string _game = "";
+
+    public async Task InitializeAsync()
+    {
+        _game = _azahar.AddGame(GameVersion.US).Id;
+        var webRoot = Path.Combine(_azahar.Root, "web");
+        Directory.CreateDirectory(webRoot);
+        File.WriteAllText(Path.Combine(webRoot, "index.html"), "<html>poke-manager-ui</html>");
+
+        _app = ServerApp.Build(new ServerOptions
+        {
+            Port = 0,
+            AzaharUserDir = _azahar.UserDir,
+            Paths = _azahar.Paths,
+            WebRoot = webRoot,
+            SpriteHttpHandler = _sprites,
+        });
+        await _app.StartAsync();
+        var address = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        _http = new HttpClient { BaseAddress = new Uri(address) };
+    }
+
+    public async Task DisposeAsync()
+    {
+        _http.Dispose();
+        await _app.StopAsync();
+        await _app.DisposeAsync();
+        _azahar.Dispose();
+    }
+
+    private async Task<T> Get<T>(string url) => (await _http.GetFromJsonAsync<T>(url, Json))!;
+
+    private async Task OpenSave()
+    {
+        var response = await _http.PostAsJsonAsync("/api/saves/open", new OpenRequest(_game));
+        response.EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task Games_lists_the_save_and_open_returns_its_info()
+    {
+        var games = await Get<List<GameDto>>("/api/games");
+        var game = Assert.Single(games);
+        Assert.Equal(_game, game.Game.Id);
+        Assert.False(game.Open);
+
+        await OpenSave();
+
+        var info = await Get<SaveInfo>($"/api/saves/{_game}");
+        Assert.Equal("US", info.Version);
+        Assert.Equal(32, info.BoxCount);
+        Assert.Equal("ultra-sun-ultra-moon", info.DittobaseGame);
+        Assert.True((await Get<List<GameDto>>("/api/games"))[0].Open);
+    }
+
+    [Fact]
+    public async Task Full_edit_flow_persists_to_disk_with_a_backup()
+    {
+        await OpenSave();
+
+        var put = await _http.PutAsJsonAsync($"/api/saves/{_game}/slots/box/0/3", new PokemonEdit { Species = 725, Level = 20 });
+        put.EnsureSuccessStatusCode();
+        var created = (await put.Content.ReadFromJsonAsync<PokemonDetail>(Json))!;
+        Assert.Equal("Litten", created.Summary.SpeciesName);
+
+        var move = await _http.PostAsJsonAsync($"/api/saves/{_game}/slots/move",
+            new SlotPair(SlotRef.InBox(0, 3), SlotRef.InBox(1, 0)));
+        Assert.Equal(HttpStatusCode.NoContent, move.StatusCode);
+
+        var box = await Get<BoxDto>($"/api/saves/{_game}/boxes/1");
+        Assert.Equal(725, box.Slots[0].Species);
+        Assert.Equal(30, box.Slots.Count);
+        Assert.True((await Get<SaveInfo>($"/api/saves/{_game}")).Dirty);
+
+        // Azahar may really be running on the machine that runs the tests, so the write is forced.
+        var write = await _http.PostAsJsonAsync($"/api/saves/{_game}/write", new WriteRequest(Force: true));
+        write.EnsureSuccessStatusCode();
+        var written = (await write.Content.ReadFromJsonAsync<WriteResponse>(Json))!;
+        Assert.False(written.Info.Dirty);
+        Assert.Equal(BackupReason.BeforeWrite, written.Backup!.Reason);
+
+        var onDisk = SaveSession.Open(_azahar.SavePath(_game));
+        Assert.Equal(725, onDisk.GetBox(1).Slots[0].Species);
+        Assert.Single(await Get<List<BackupManifest>>($"/api/backups?titleId={_game}"));
+    }
+
+    [Fact]
+    public async Task Export_and_import_round_trip_through_the_api()
+    {
+        await OpenSave();
+        (await _http.PutAsJsonAsync($"/api/saves/{_game}/slots/box/0/0", new PokemonEdit { Species = 25, Nickname = "Api" })).EnsureSuccessStatusCode();
+
+        var export = await _http.GetAsync($"/api/saves/{_game}/slots/box/0/0/export");
+        export.EnsureSuccessStatusCode();
+        var bytes = await export.Content.ReadAsByteArrayAsync();
+        Assert.EndsWith(".pk7", export.Content.Headers.ContentDisposition!.FileNameStar ?? export.Content.Headers.ContentDisposition.FileName);
+
+        var import = await _http.PostAsync($"/api/saves/{_game}/slots/box/0/5/import", new ByteArrayContent(bytes));
+        import.EnsureSuccessStatusCode();
+        Assert.Equal("Api", (await import.Content.ReadFromJsonAsync<PokemonDetail>(Json))!.Summary.Nickname);
+    }
+
+    [Fact]
+    public async Task Errors_come_back_as_json_with_a_readable_message()
+    {
+        var notOpen = await _http.GetAsync($"/api/saves/{_game}/boxes");
+        Assert.Equal(HttpStatusCode.NotFound, notOpen.StatusCode);
+
+        await OpenSave();
+        var invalid = await _http.PutAsJsonAsync($"/api/saves/{_game}/slots/box/0/0", new PokemonEdit { Level = 5 });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        var error = (await invalid.Content.ReadFromJsonAsync<ErrorResponse>(Json))!;
+        Assert.Contains("especie", error.Error);
+
+        var unknownGame = await _http.PostAsJsonAsync("/api/saves/open", new OpenRequest("ffffffffffffffff"));
+        Assert.Equal(HttpStatusCode.BadRequest, unknownGame.StatusCode);
+    }
+
+    [Fact]
+    public async Task Restore_closes_the_open_session_so_stale_edits_cannot_be_written()
+    {
+        await OpenSave();
+        var backup = (await (await _http.PostAsJsonAsync("/api/backups", new CreateBackupRequest(_game, "punto"))).Content.ReadFromJsonAsync<BackupManifest>(Json))!;
+        Assert.Equal("punto", backup.Label);
+
+        var restore = await _http.PostAsJsonAsync($"/api/backups/{backup.Id}/restore", new RestoreRequest(Force: true));
+        restore.EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"/api/saves/{_game}")).StatusCode);
+        Assert.Equal(2, (await Get<List<BackupManifest>>("/api/backups")).Count);
+    }
+
+    [Fact]
+    public async Task Requests_from_other_sites_are_refused()
+    {
+        var crossOrigin = new HttpRequestMessage(HttpMethod.Post, "/api/saves/open") { Content = JsonContent.Create(new OpenRequest(_game)) };
+        crossOrigin.Headers.Add("Origin", "https://evil.example");
+        Assert.Equal(HttpStatusCode.Forbidden, (await _http.SendAsync(crossOrigin)).StatusCode);
+
+        var rebinding = new HttpRequestMessage(HttpMethod.Get, "/api/games");
+        rebinding.Headers.Host = "evil.example";
+        Assert.Equal(HttpStatusCode.Forbidden, (await _http.SendAsync(rebinding)).StatusCode);
+
+        var sameOrigin = new HttpRequestMessage(HttpMethod.Get, "/api/games");
+        sameOrigin.Headers.Add("Origin", _http.BaseAddress!.GetLeftPart(UriPartial.Authority));
+        Assert.Equal(HttpStatusCode.OK, (await _http.SendAsync(sameOrigin)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Sprites_are_downloaded_once_then_served_from_the_cache()
+    {
+        var first = await _http.GetAsync("/api/sprites/pokemon/shiny/pikachu.png");
+        var second = await _http.GetAsync("/api/sprites/pokemon/shiny/pikachu.png");
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal("image/png", first.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(StubSprites.Png, await second.Content.ReadAsByteArrayAsync());
+        Assert.Equal(["https://play.pokemonshowdown.com/sprites/gen5-shiny/pikachu.png"], _sprites.Requested);
+
+        Assert.Equal(HttpStatusCode.OK, (await _http.GetAsync("/api/sprites/items/master-ball.png")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/sprites/pokemon/missing.png")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/sprites/pokemon/..%2F..%2Fsecret")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/sprites/other/pikachu.png")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Web_ui_is_served_at_the_root_and_for_client_side_routes()
+    {
+        Assert.Contains("poke-manager-ui", await _http.GetStringAsync("/"));
+        Assert.Contains("poke-manager-ui", await _http.GetStringAsync("/boxes/3"));
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/nope")).StatusCode);
+    }
+
+    private sealed class StubSprites : HttpMessageHandler
+    {
+        public static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47];
+        public List<string> Requested { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!.ToString();
+            lock (Requested)
+                Requested.Add(url);
+            var response = url.Contains("missing")
+                ? new HttpResponseMessage(HttpStatusCode.NotFound)
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Png) };
+            return Task.FromResult(response);
+        }
+    }
+}

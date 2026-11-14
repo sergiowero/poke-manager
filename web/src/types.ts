@@ -1,0 +1,318 @@
+// Shapes returned by the Poke Manager API (see src/PokeManager.Core/Saves/Dtos.cs).
+
+export interface Status {
+  azaharFound: boolean;
+  userDir: string | null;
+  sdmcDir: string | null;
+  executable: string | null;
+  azaharRunning: boolean;
+  dataDir: string;
+  language: string;
+}
+
+export interface GameEntry {
+  id: string;
+  titleId: string;
+  savePath: string;
+  version: string;
+  gameName: string;
+  generation: number;
+  trainerName: string;
+  playTime: string;
+  lastModified: string;
+  valid: boolean;
+  problem: string | null;
+}
+
+export interface GameDto {
+  game: GameEntry;
+  open: boolean;
+  dirty: boolean;
+  backups: number;
+}
+
+export interface SaveInfo {
+  version: string;
+  gameName: string;
+  generation: number;
+  trainerName: string;
+  playTime: string;
+  boxCount: number;
+  boxSlotCount: number;
+  partyCount: number;
+  currentBox: number;
+  hasInventory: boolean;
+  checksumsValid: boolean;
+  dirty: boolean;
+  language: string;
+  dittobaseGame: string | null;
+  savePath: string;
+}
+
+export type SlotKind = "box" | "party";
+
+export interface SlotRef {
+  kind: SlotKind;
+  box: number;
+  slot: number;
+}
+
+export interface PokemonSummary {
+  loc: SlotRef;
+  empty: boolean;
+  species: number;
+  speciesName: string;
+  form: number;
+  formName: string;
+  nickname: string;
+  isNicknamed: boolean;
+  level: number;
+  isShiny: boolean;
+  isEgg: boolean;
+  gender: number;
+  heldItem: number;
+  heldItemName: string;
+  spriteKey: string;
+  itemSpriteKey: string | null;
+  legal: boolean;
+  locked: boolean;
+}
+
+export interface BoxInfo {
+  index: number;
+  name: string;
+  count: number;
+}
+
+export interface BoxDto {
+  index: number;
+  name: string;
+  slots: PokemonSummary[];
+}
+
+export interface NamedOption {
+  id: number;
+  name: string;
+}
+
+export interface MoveSlot {
+  move: number;
+  name: string;
+  type: number;
+  typeName: string;
+  pp: number;
+  ppUps: number;
+  maxPp: number;
+  helpUrl: string | null;
+}
+
+export interface FormOption {
+  form: number;
+  name: string;
+  spriteKey: string;
+}
+
+export interface AbilityOption {
+  index: number;
+  ability: number;
+  name: string;
+  hidden: boolean;
+}
+
+export interface SpeciesOptions {
+  species: number;
+  form: number;
+  forms: FormOption[];
+  abilities: AbilityOption[];
+  genders: number[];
+  baseStats: number[];
+  types: NamedOption[];
+  helpUrl: string;
+}
+
+export interface Legality {
+  valid: boolean;
+  report: string;
+  encounter: string;
+}
+
+export interface PokemonDetail {
+  summary: PokemonSummary;
+  exp: number;
+  nature: number;
+  natureName: string;
+  ability: number;
+  abilityName: string;
+  abilityIndex: number;
+  ivs: number[];
+  evs: number[];
+  stats: number[];
+  baseStats: number[];
+  types: NamedOption[];
+  moves: MoveSlot[];
+  relearnMoves: MoveSlot[];
+  otName: string;
+  otGender: number;
+  tid: number;
+  sid: number;
+  ball: number;
+  ballName: string;
+  metLocation: number;
+  metLocationName: string;
+  metLevel: number;
+  metDate: string | null;
+  eggLocation: number;
+  friendship: number;
+  language: number;
+  version: number;
+  versionName: string;
+  pid: string;
+  encryptionConstant: string;
+  fateful: boolean;
+  options: SpeciesOptions;
+  legality: Legality;
+  helpUrl: string;
+  abilityHelpUrl: string | null;
+  itemHelpUrl: string | null;
+}
+
+export interface PokemonEdit {
+  species?: number;
+  form?: number;
+  nickname?: string;
+  level?: number;
+  nature?: number;
+  abilityIndex?: number;
+  heldItem?: number;
+  gender?: number;
+  isShiny?: boolean;
+  isEgg?: boolean;
+  ivs?: number[];
+  evs?: number[];
+  moves?: number[];
+  ppUps?: number[];
+  relearnMoves?: number[];
+  otName?: string;
+  otGender?: number;
+  tid?: number;
+  sid?: number;
+  ball?: number;
+  metLocation?: number;
+  metLevel?: number;
+  metDate?: string;
+  eggLocation?: number;
+  friendship?: number;
+  language?: number;
+  version?: number;
+  fateful?: boolean;
+}
+
+export interface SpeciesOption {
+  id: number;
+  name: string;
+  spriteKey: string;
+  helpUrl: string;
+}
+
+export interface MoveOption {
+  id: number;
+  name: string;
+  type: number;
+  typeName: string;
+  pp: number;
+  helpUrl: string | null;
+}
+
+export interface ItemOption {
+  id: number;
+  name: string;
+  spriteKey: string;
+  maxCount: number;
+  helpUrl: string | null;
+}
+
+export interface NatureOption {
+  id: number;
+  name: string;
+  up: number;
+  down: number;
+}
+
+export interface BallOption {
+  id: number;
+  name: string;
+  spriteKey: string;
+}
+
+export interface Meta {
+  species: SpeciesOption[];
+  moves: MoveOption[];
+  heldItems: ItemOption[];
+  abilities: NamedOption[];
+  natures: NatureOption[];
+  balls: BallOption[];
+  types: NamedOption[];
+  locations: NamedOption[];
+  eggLocations: NamedOption[];
+  languages: NamedOption[];
+  versions: NamedOption[];
+  statNames: string[];
+  maxIv: number;
+  maxEv: number;
+  maxEvTotal: number;
+  maxNicknameLength: number;
+  maxTrainerNameLength: number;
+}
+
+export interface Trainer {
+  name: string;
+  gender: number;
+  tid: number;
+  sid: number;
+  tidDigits: number;
+  sidDigits: number;
+  money: number;
+  maxMoney: number;
+  playedHours: number;
+  playedMinutes: number;
+  playedSeconds: number;
+  language: number;
+  languageName: string;
+  maxNameLength: number;
+}
+
+export type TrainerEdit = Partial<Pick<Trainer, "name" | "gender" | "tid" | "sid" | "money" | "playedHours" | "playedMinutes" | "playedSeconds">>;
+
+export interface ItemSlot {
+  item: number;
+  name: string;
+  spriteKey: string;
+  count: number;
+  maxCount: number;
+  helpUrl: string | null;
+}
+
+export interface Pouch {
+  type: string;
+  name: string;
+  capacity: number;
+  items: ItemSlot[];
+  legalItems: ItemOption[];
+}
+
+export interface BackupManifest {
+  id: string;
+  titleId: string;
+  gameName: string;
+  version: string;
+  trainerName: string;
+  playTime: string;
+  createdUtc: string;
+  reason: string;
+  label: string | null;
+}
+
+export interface WriteResponse {
+  info: SaveInfo;
+  backup: BackupManifest | null;
+}

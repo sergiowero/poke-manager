@@ -1,0 +1,152 @@
+using System.Globalization;
+using System.Text;
+using PKHeX.Core;
+
+namespace PokeManager.Core.Saves;
+
+/// <summary>Turns English game names into the URL slugs used by Dittobase, PokeAPI and Pokémon Showdown.</summary>
+public static class Slugs
+{
+    /// <summary>"Mr. Mime" → "mr-mime", "Nidoran♀" → "nidoran-f", "Flabébé" → "flabebe", "Type: Null" → "type-null".</summary>
+    public static string Hyphenated(string name)
+    {
+        var sb = new StringBuilder(name.Length + 2);
+        foreach (var c in name.Normalize(NormalizationForm.FormD))
+        {
+            switch (c)
+            {
+                case '♀': Append(sb, "-f"); break;
+                case '♂': Append(sb, "-m"); break;
+                case ' ' or '-' or '_': Append(sb, "-"); break;
+                default:
+                    if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                        break;
+                    if (char.IsAsciiLetterOrDigit(c))
+                        sb.Append(char.ToLowerInvariant(c));
+                    break;
+            }
+        }
+        return sb.ToString().Trim('-');
+
+        static void Append(StringBuilder sb, string text)
+        {
+            if (sb.Length > 0 && sb[^1] == '-' && text[0] == '-')
+                text = text[1..];
+            sb.Append(text);
+        }
+    }
+
+    /// <summary>"Mr. Mime" → "mrmime", "Nidoran♀" → "nidoranf". Showdown ids keep only letters and digits.</summary>
+    public static string Compact(string name) => Hyphenated(name).Replace("-", "");
+}
+
+/// <summary>Builds help links to www.dittobase.com for the game a save belongs to.</summary>
+public static class DittobaseLinks
+{
+    public const string BaseUrl = "https://www.dittobase.com";
+
+    /// <summary>Game section of the site for a save's version, or null to use the general (all games) pages.</summary>
+    public static string? GetGameSegment(GameVersion version) => version switch
+    {
+        GameVersion.RD or GameVersion.GN or GameVersion.BU or GameVersion.RB or GameVersion.RBY => "red-blue",
+        GameVersion.YW => "yellow",
+        GameVersion.GD or GameVersion.SI or GameVersion.GS or GameVersion.GSC => "gold-silver",
+        GameVersion.C => "crystal",
+        GameVersion.X or GameVersion.Y or GameVersion.XY => "x-y",
+        GameVersion.OR or GameVersion.AS or GameVersion.ORAS => "omega-ruby-alpha-sapphire",
+        GameVersion.SN or GameVersion.MN or GameVersion.SM => "sun-moon",
+        GameVersion.US or GameVersion.UM or GameVersion.USUM => "ultra-sun-ultra-moon",
+        _ => null,
+    };
+
+    public static string Pokemon(GameVersion version, ushort species, byte form, EntityContext context) =>
+        Build(version, "pokedex", PokemonSlug(species, form, context));
+
+    public static string Move(GameVersion version, ushort move) =>
+        Build(version, "moves", Slugs.Hyphenated(Name(GameStringsProvider.English.movelist, move)));
+
+    public static string Item(GameVersion version, int item) =>
+        Build(version, "items", Slugs.Hyphenated(Name(GameStringsProvider.English.itemlist, item)));
+
+    public static string Ability(GameVersion version, int ability) =>
+        Build(version, "abilities", Slugs.Hyphenated(Name(GameStringsProvider.English.abilitylist, ability)));
+
+    /// <summary>Species slug, plus the form for the variants Dittobase gives their own page (regional and Mega forms).</summary>
+    public static string PokemonSlug(ushort species, byte form, EntityContext context)
+    {
+        var strings = GameStringsProvider.English;
+        var slug = Slugs.Hyphenated(Name(strings.specieslist, species));
+        if (form == 0)
+            return slug;
+
+        var formName = ShowdownParsing.GetStringFromForm(form, strings, species, context);
+        var formSlug = Slugs.Hyphenated(formName);
+        return formSlug is "alola" or "galar" or "hisui" or "paldea" or "mega" or "mega-x" or "mega-y"
+            ? $"{slug}-{formSlug}"
+            : slug;
+    }
+
+    private static string Build(GameVersion version, string section, string slug)
+    {
+        var game = GetGameSegment(version);
+        return game is null
+            ? $"{BaseUrl}/{section}/{slug}"
+            : $"{BaseUrl}/{game}/{section}/{slug}";
+    }
+
+    private static string Name(string[] list, int index) =>
+        index >= 0 && index < list.Length ? list[index] : "";
+}
+
+/// <summary>Remote image locations for Pokémon and item sprites (downloaded once and cached by the server).</summary>
+public static class SpriteSources
+{
+    private const string Showdown = "https://play.pokemonshowdown.com/sprites";
+    private const string PokeApiItems = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items";
+
+    /// <summary>File-name-safe key for a Pokémon sprite, e.g. "vulpix-alola" or "shiny/charizard-megax".</summary>
+    public static string PokemonKey(ushort species, byte form, bool shiny, bool egg, EntityContext context)
+    {
+        if (egg)
+            return "egg";
+        var strings = GameStringsProvider.English;
+        if (species == 0 || species >= strings.specieslist.Length)
+            return "unknown";
+
+        var id = Slugs.Compact(strings.specieslist[species]);
+        if (form != 0)
+        {
+            var formName = ShowdownParsing.GetStringFromForm(form, strings, species, context);
+            var formId = Slugs.Compact(formName);
+            if (formId.Length > 0)
+                id = $"{id}-{formId}";
+        }
+        return shiny ? $"shiny/{id}" : id;
+    }
+
+    public static string PokemonUrl(string key) => key.StartsWith("shiny/", StringComparison.Ordinal)
+        ? $"{Showdown}/gen5-shiny/{key["shiny/".Length..]}.png"
+        : $"{Showdown}/gen5/{key}.png";
+
+    /// <summary>File-name-safe key for an item icon, e.g. "master-ball", "tm-normal" or "normalium-z--bag".</summary>
+    public static string ItemKey(int item)
+    {
+        var list = GameStringsProvider.English.itemlist;
+        if (item <= 0 || item >= list.Length || string.IsNullOrWhiteSpace(list[item]))
+            return "unknown";
+
+        var slug = Slugs.Hyphenated(list[item]);
+        if (IsMachine(slug, "tm") || IsMachine(slug, "hm") || IsMachine(slug, "tr"))
+            return slug[..2] + "-normal";
+        if (slug.EndsWith("-z", StringComparison.Ordinal) && slug.Contains("ium"))
+            return slug + "--bag";
+        return slug;
+    }
+
+    public static string ItemUrl(string key) => $"{PokeApiItems}/{key}.png";
+
+    private static bool IsMachine(string slug, string prefix) =>
+        slug.Length > prefix.Length
+        && slug.StartsWith(prefix, StringComparison.Ordinal)
+        && slug.AsSpan(prefix.Length).IndexOfAnyExceptInRange('0', '9') < 0;
+}

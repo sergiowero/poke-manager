@@ -1,0 +1,93 @@
+import type {
+  BackupManifest, BoxDto, BoxInfo, GameDto, Legality, Meta, PokemonDetail, PokemonEdit, PokemonSummary,
+  Pouch, SaveInfo, SlotRef, SpeciesOptions, Status, Trainer, TrainerEdit, WriteResponse,
+} from "./types";
+
+/** An error whose message comes from the server and is meant to be shown to the user. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, url: string, body?: unknown, raw?: BodyInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+    });
+  } catch {
+    throw new ApiError("No se pudo conectar con Poke Manager. ¿Sigue en marcha el servidor?", 0);
+  }
+  if (!response.ok) {
+    let message = `Error ${response.status}`;
+    try {
+      const data = await response.json();
+      if (typeof data?.error === "string") message = data.error;
+    } catch {
+      // keep the generic message
+    }
+    throw new ApiError(message, response.status);
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+const slotPath = (id: string, loc: SlotRef) => `/api/saves/${id}/slots/${loc.kind}/${loc.box}/${loc.slot}`;
+
+export const api = {
+  status: () => request<Status>("GET", "/api/status"),
+  games: () => request<GameDto[]>("GET", "/api/games"),
+
+  open: (gameId: string, reload = false) =>
+    request<{ id: string; info: SaveInfo }>("POST", "/api/saves/open", { gameId, reload }),
+  info: (id: string) => request<SaveInfo>("GET", `/api/saves/${id}`),
+  meta: (id: string) => request<Meta>("GET", `/api/saves/${id}/meta`),
+  write: (id: string, force: boolean) => request<WriteResponse>("POST", `/api/saves/${id}/write`, { force }),
+  revert: (id: string) => request<SaveInfo>("POST", `/api/saves/${id}/revert`),
+
+  boxes: (id: string) => request<BoxInfo[]>("GET", `/api/saves/${id}/boxes`),
+  box: (id: string, box: number) => request<BoxDto>("GET", `/api/saves/${id}/boxes/${box}`),
+  party: (id: string) => request<PokemonSummary[]>("GET", `/api/saves/${id}/party`),
+
+  /** Resolves to null for an empty slot. */
+  pokemon: (id: string, loc: SlotRef) =>
+    request<PokemonDetail>("GET", slotPath(id, loc)).catch((error) => {
+      if (error instanceof ApiError && error.status === 400) return null;
+      throw error;
+    }),
+  update: (id: string, loc: SlotRef, edit: PokemonEdit) => request<PokemonDetail>("PUT", slotPath(id, loc), edit),
+  remove: (id: string, loc: SlotRef) => request<void>("DELETE", slotPath(id, loc)),
+  legality: (id: string, loc: SlotRef) => request<Legality>("GET", `${slotPath(id, loc)}/legality`),
+  exportUrl: (id: string, loc: SlotRef) => `${slotPath(id, loc)}/export`,
+  importFile: (id: string, loc: SlotRef, file: Blob) =>
+    request<PokemonDetail>("POST", `${slotPath(id, loc)}/import`, undefined, file),
+  move: (id: string, from: SlotRef, to: SlotRef) => request<void>("POST", `/api/saves/${id}/slots/move`, { from, to }),
+  clone: (id: string, from: SlotRef, to: SlotRef) => request<void>("POST", `/api/saves/${id}/slots/clone`, { from, to }),
+  speciesOptions: (id: string, species: number, form: number) =>
+    request<SpeciesOptions>("GET", `/api/saves/${id}/species/${species}?form=${form}`),
+
+  trainer: (id: string) => request<Trainer>("GET", `/api/saves/${id}/trainer`),
+  updateTrainer: (id: string, edit: TrainerEdit) => request<Trainer>("PUT", `/api/saves/${id}/trainer`, edit),
+
+  inventory: (id: string) => request<Pouch[]>("GET", `/api/saves/${id}/inventory`),
+  setPouch: (id: string, type: string, items: { item: number; count: number }[]) =>
+    request<Pouch>("PUT", `/api/saves/${id}/inventory/${type}`, items),
+
+  backups: (titleId?: string) =>
+    request<BackupManifest[]>("GET", titleId ? `/api/backups?titleId=${titleId}` : "/api/backups"),
+  createBackup: (gameId: string, label: string) => request<BackupManifest>("POST", "/api/backups", { gameId, label }),
+  restoreBackup: (backupId: string, force: boolean) =>
+    request<unknown>("POST", `/api/backups/${backupId}/restore`, { force }),
+  deleteBackup: (backupId: string) => request<void>("DELETE", `/api/backups/${backupId}`),
+};
+
+export const pokemonSprite = (key: string) => `/api/sprites/pokemon/${key}.png`;
+export const itemSprite = (key: string) => `/api/sprites/items/${key}.png`;
+
+export const sameSlot = (a: SlotRef | null, b: SlotRef | null) =>
+  !!a && !!b && a.kind === b.kind && a.slot === b.slot && (a.kind === "party" || a.box === b.box);
+
+export const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));

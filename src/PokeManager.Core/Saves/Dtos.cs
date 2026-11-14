@@ -1,0 +1,220 @@
+namespace PokeManager.Core.Saves;
+
+/// <summary>Address of a Pokémon slot: a box slot ("box") or a party slot ("party", Box ignored).</summary>
+public sealed record SlotRef(string Kind, int Box, int Slot)
+{
+    public const string BoxKind = "box";
+    public const string PartyKind = "party";
+
+    public bool IsParty => Kind == PartyKind;
+    public static SlotRef InBox(int box, int slot) => new(BoxKind, box, slot);
+    public static SlotRef InParty(int slot) => new(PartyKind, 0, slot);
+    public override string ToString() => IsParty ? $"equipo {Slot + 1}" : $"caja {Box + 1}, hueco {Slot + 1}";
+}
+
+public sealed record SaveInfo(
+    string Version,
+    string GameName,
+    int Generation,
+    string TrainerName,
+    string PlayTime,
+    int BoxCount,
+    int BoxSlotCount,
+    int PartyCount,
+    int CurrentBox,
+    bool HasInventory,
+    bool ChecksumsValid,
+    bool Dirty,
+    string Language,
+    string? DittobaseGame,
+    string SavePath);
+
+public sealed record BoxInfo(int Index, string Name, int Count);
+
+public sealed record BoxDto(int Index, string Name, IReadOnlyList<PokemonSummary> Slots);
+
+public sealed record PokemonSummary(
+    SlotRef Loc,
+    bool Empty,
+    int Species,
+    string SpeciesName,
+    int Form,
+    string FormName,
+    string Nickname,
+    bool IsNicknamed,
+    int Level,
+    bool IsShiny,
+    bool IsEgg,
+    int Gender,
+    int HeldItem,
+    string HeldItemName,
+    string SpriteKey,
+    string? ItemSpriteKey,
+    bool Legal,
+    bool Locked);
+
+public sealed record MoveSlot(int Move, string Name, int Type, string TypeName, int Pp, int PpUps, int MaxPp, string? HelpUrl);
+
+public sealed record LegalityDto(bool Valid, string Report, string Encounter);
+
+public sealed record NamedOption(int Id, string Name);
+
+public sealed record PokemonDetail(
+    PokemonSummary Summary,
+    long Exp,
+    int Nature,
+    string NatureName,
+    int Ability,
+    string AbilityName,
+    int AbilityIndex,
+    IReadOnlyList<int> Ivs,
+    IReadOnlyList<int> Evs,
+    IReadOnlyList<int> Stats,
+    IReadOnlyList<int> BaseStats,
+    IReadOnlyList<NamedOption> Types,
+    IReadOnlyList<MoveSlot> Moves,
+    IReadOnlyList<MoveSlot> RelearnMoves,
+    string OtName,
+    int OtGender,
+    long Tid,
+    long Sid,
+    int Ball,
+    string BallName,
+    int MetLocation,
+    string MetLocationName,
+    int MetLevel,
+    string? MetDate,
+    int EggLocation,
+    int Friendship,
+    int Language,
+    int Version,
+    string VersionName,
+    string Pid,
+    string EncryptionConstant,
+    bool Fateful,
+    IReadOnlyList<int> MaxIvs,
+    SpeciesOptions Options,
+    LegalityDto Legality,
+    string HelpUrl,
+    string? AbilityHelpUrl,
+    string? ItemHelpUrl);
+
+/// <summary>Choices that depend on the species/form: forms, abilities, genders.</summary>
+public sealed record SpeciesOptions(
+    int Species,
+    int Form,
+    IReadOnlyList<FormOption> Forms,
+    IReadOnlyList<AbilityOption> Abilities,
+    IReadOnlyList<int> Genders,
+    IReadOnlyList<int> BaseStats,
+    IReadOnlyList<NamedOption> Types,
+    string HelpUrl);
+
+public sealed record FormOption(int Form, string Name, string SpriteKey);
+
+public sealed record AbilityOption(int Index, int Ability, string Name, bool Hidden);
+
+/// <summary>Partial update of a Pokémon. Null properties are left untouched.</summary>
+public sealed record PokemonEdit
+{
+    public int? Species { get; init; }
+    public int? Form { get; init; }
+    /// <summary>Empty string resets to the species name.</summary>
+    public string? Nickname { get; init; }
+    public int? Level { get; init; }
+    public int? Nature { get; init; }
+    public int? AbilityIndex { get; init; }
+    public int? HeldItem { get; init; }
+    public int? Gender { get; init; }
+    public bool? IsShiny { get; init; }
+    public bool? IsEgg { get; init; }
+    /// <summary>HP, Atk, Def, SpA, SpD, Spe.</summary>
+    public IReadOnlyList<int>? Ivs { get; init; }
+    /// <summary>HP, Atk, Def, SpA, SpD, Spe.</summary>
+    public IReadOnlyList<int>? Evs { get; init; }
+    public IReadOnlyList<int>? Moves { get; init; }
+    public IReadOnlyList<int>? PpUps { get; init; }
+    public IReadOnlyList<int>? RelearnMoves { get; init; }
+    public string? OtName { get; init; }
+    public int? OtGender { get; init; }
+    public long? Tid { get; init; }
+    public long? Sid { get; init; }
+    public int? Ball { get; init; }
+    public int? MetLocation { get; init; }
+    public int? MetLevel { get; init; }
+    /// <summary>ISO date (yyyy-MM-dd).</summary>
+    public string? MetDate { get; init; }
+    public int? EggLocation { get; init; }
+    public int? Friendship { get; init; }
+    public int? Language { get; init; }
+    public int? Version { get; init; }
+    public bool? Fateful { get; init; }
+}
+
+public sealed record TrainerDto(
+    string Name,
+    int Gender,
+    long Tid,
+    long Sid,
+    int TidDigits,
+    int SidDigits,
+    long Money,
+    long MaxMoney,
+    int PlayedHours,
+    int PlayedMinutes,
+    int PlayedSeconds,
+    int Language,
+    string LanguageName,
+    int MaxNameLength);
+
+public sealed record TrainerEdit
+{
+    public string? Name { get; init; }
+    public int? Gender { get; init; }
+    public long? Tid { get; init; }
+    public long? Sid { get; init; }
+    public long? Money { get; init; }
+    public int? PlayedHours { get; init; }
+    public int? PlayedMinutes { get; init; }
+    public int? PlayedSeconds { get; init; }
+}
+
+public sealed record ItemOption(int Id, string Name, string SpriteKey, int MaxCount, string? HelpUrl);
+
+public sealed record ItemSlot(int Item, string Name, string SpriteKey, int Count, int MaxCount, string? HelpUrl);
+
+public sealed record PouchDto(
+    string Type,
+    string Name,
+    int Capacity,
+    IReadOnlyList<ItemSlot> Items,
+    IReadOnlyList<ItemOption> LegalItems);
+
+public sealed record ItemCount(int Item, int Count);
+
+public sealed record SpeciesOption(int Id, string Name, string SpriteKey, string HelpUrl);
+
+public sealed record MoveOption(int Id, string Name, int Type, string TypeName, int Pp, string? HelpUrl);
+
+public sealed record NatureOption(int Id, string Name, int Up, int Down);
+
+public sealed record BallOption(int Id, string Name, string SpriteKey);
+
+public sealed record MetaDto(
+    IReadOnlyList<SpeciesOption> Species,
+    IReadOnlyList<MoveOption> Moves,
+    IReadOnlyList<ItemOption> HeldItems,
+    IReadOnlyList<NamedOption> Abilities,
+    IReadOnlyList<NatureOption> Natures,
+    IReadOnlyList<BallOption> Balls,
+    IReadOnlyList<NamedOption> Types,
+    IReadOnlyList<NamedOption> Locations,
+    IReadOnlyList<NamedOption> EggLocations,
+    IReadOnlyList<NamedOption> Languages,
+    IReadOnlyList<NamedOption> Versions,
+    IReadOnlyList<string> StatNames,
+    int MaxIv,
+    int MaxEv,
+    int MaxEvTotal,
+    int MaxNicknameLength,
+    int MaxTrainerNameLength);
