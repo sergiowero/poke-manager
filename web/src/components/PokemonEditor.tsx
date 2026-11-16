@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
 import type { Meta, PokemonDetail, PokemonEdit, SlotRef } from "../types";
@@ -37,11 +37,6 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setDraft({});
-    setError(null);
-  }, [loc.kind, loc.box, loc.slot]);
 
   const speciesOptions = useMemo<PickerOption[]>(
     () => meta.species.map((s) => ({

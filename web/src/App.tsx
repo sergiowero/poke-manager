@@ -5,6 +5,7 @@ import type { SlotRef } from "./types";
 import { BoxView } from "./components/BoxView";
 import { BattleView } from "./components/BattleView";
 import { PokemonEditor } from "./components/PokemonEditor";
+import { editorKey } from "./editorKey";
 import { BackupsView, GameList, InventoryView, TrainerView } from "./components/OtherViews";
 import { ErrorBanner } from "./components/common";
 import { LanguageSelect, useT } from "./I18nProvider";
@@ -27,6 +28,8 @@ export function App() {
   const [view, setView] = useState<View>("boxes");
   const [box, setBox] = useState(0);
   const [selected, setSelected] = useState<SlotRef | null>(null);
+  /** Bumped when a transfer replaces the occupant of the open slot, so the editor drops its draft. */
+  const [transferRevision, setTransferRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [canForce, setCanForce] = useState(false);
@@ -110,6 +113,7 @@ export function App() {
     try {
       await (copy ? api.clone(saveId, from, to) : api.move(saveId, from, to));
       setSelected(to);
+      setTransferRevision((r) => r + 1);
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -181,7 +185,7 @@ export function App() {
           <div className="boxes-layout">
             <BoxView saveId={saveId} info={info.data} box={box} onBoxChange={setBox} selected={selected} onSelect={setSelected} onTransfer={(from, to, copy) => void transfer(from, to, copy)} />
             {selected && meta.data ? (
-              <PokemonEditor key={`${selected.kind}-${selected.box}-${selected.slot}`} saveId={saveId} meta={meta.data} loc={selected} onChanged={refresh} />
+              <PokemonEditor key={editorKey(selected, transferRevision)} saveId={saveId} meta={meta.data} loc={selected} onChanged={refresh} />
             ) : (
               <section className="panel editor placeholder">
                 <p>{meta.isLoading ? t("app.loadingData") : t("app.selectPokemon")}</p>
