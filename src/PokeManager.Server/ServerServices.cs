@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using PokeManager.Core;
+using System.Text.Json;
 using PokeManager.Core.Azahar;
+using PokeManager.Core.Localization;
 using PokeManager.Core.Saves;
 
 namespace PokeManager.Server;
@@ -9,7 +11,11 @@ namespace PokeManager.Server;
 public sealed class ServerOptions
 {
     public int Port { get; init; } = 5177;
-    public string Language { get; init; } = GameStringsProvider.DefaultLanguage;
+    /// <summary>
+    /// Language forced at startup (the CLI's explicit <c>--lang</c>). Null keeps the language saved by the web selector,
+    /// or Spanish when there is none.
+    /// </summary>
+    public string? Language { get; init; }
     /// <summary>Azahar user directory override; when null the install is auto-detected on each request.</summary>
     public string? AzaharUserDir { get; init; }
     public string? AzaharExecutable { get; init; }
@@ -20,17 +26,105 @@ public sealed class ServerOptions
     public HttpMessageHandler? SpriteHttpHandler { get; init; }
 }
 
+/// <summary>An error about a missing resource: the API answers 404.</summary>
+public sealed class NotFoundException(string key, params object?[] args)
+    : LocalizedException(key, Texts.DefaultLanguage, args);
+
+/// <summary>A request with a value the API does not accept: the API answers 400.</summary>
+public sealed class InvalidRequestException(string key, params object?[] args)
+    : LocalizedException(key, Texts.DefaultLanguage, args);
+
+/// <summary>
+/// The language of the whole server (API messages and game names), chosen from the web selector and kept in
+/// <c>settings.json</c> inside the data folder so it survives restarts.
+/// </summary>
+public sealed class LanguageSettings
+{
+    private readonly string _file;
+    private readonly Lock _sync = new();
+    private string _active;
+
+    public LanguageSettings(ServerOptions options)
+    {
+        _file = Path.Combine(options.Paths.DataDir, "settings.json");
+        if (options.Language is { } forced)
+        {
+            _active = Texts.Normalize(forced);
+            Save();
+        }
+        else
+        {
+            _active = Load();
+        }
+    }
+
+    public string Active
+    {
+        get
+        {
+            lock (_sync)
+                return _active;
+        }
+    }
+
+    /// <summary>Changes and saves the language. Anything other than "es" or "en" is rejected.</summary>
+    public string Set(string? language)
+    {
+        var value = language?.Trim();
+        if (string.IsNullOrEmpty(value) || !Texts.IsSupported(value))
+            throw new InvalidRequestException("language.unsupported", language ?? "");
+        lock (_sync)
+        {
+            _active = Texts.Normalize(value);
+            Save();
+            return _active;
+        }
+    }
+
+    private string Load()
+    {
+        try
+        {
+            if (File.Exists(_file))
+            {
+                using var document = JsonDocument.Parse(File.ReadAllText(_file));
+                if (document.RootElement.TryGetProperty("language", out var value) && value.GetString() is { } text)
+                    return Texts.Normalize(text);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // A damaged settings file falls back to the default language.
+        }
+        return Texts.DefaultLanguage;
+    }
+
+    private void Save()
+    {
+        try
+        {
+            var temp = _file + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(new { language = _active }));
+            File.Move(temp, _file, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The language still applies for this run even if it cannot be remembered.
+        }
+    }
+}
+
 /// <summary>Locates Azahar using the configured overrides.</summary>
 public sealed class AzaharLocator(ServerOptions options)
 {
     public AzaharInstall? Locate() => AzaharInstall.Locate(options.AzaharUserDir, options.AzaharExecutable);
 
     public AzaharInstall Require() =>
-        Locate() ?? throw new SaveSessionException("No se encontró la carpeta de datos de Azahar en este equipo.");
+        Locate() ?? throw new SaveSessionException("server.azaharNotFound");
 }
 
 /// <summary>Opened saves, one per game. The session id is the game id.</summary>
-public sealed class SessionStore(AzaharLocator locator, ServerOptions options)
+public sealed class SessionStore(AzaharLocator locator, LanguageSettings language)
 {
     private readonly ConcurrentDictionary<string, SaveSession> _sessions = new(StringComparer.OrdinalIgnoreCase);
 
@@ -41,15 +135,22 @@ public sealed class SessionStore(AzaharLocator locator, ServerOptions options)
         if (!reload && _sessions.TryGetValue(gameId, out var existing))
             return existing;
 
-        var game = SaveDiscovery.FindGames(locator.Require(), options.Language)
+        var game = SaveDiscovery.FindGames(locator.Require(), language.Active)
             .FirstOrDefault(g => g.Id.Equals(gameId, StringComparison.OrdinalIgnoreCase))
-            ?? throw new SaveSessionException($"No se encontró ninguna partida con id '{gameId}'.");
-        var session = SaveSession.Open(game, options.Language);
+            ?? throw new SaveSessionException("server.gameIdNotFound", gameId);
+        var session = SaveSession.Open(game, language.Active);
         _sessions[game.Id] = session;
         return session;
     }
 
     public void Close(string id) => _sessions.TryRemove(id, out _);
+
+    /// <summary>Gives every open session the new language; their saves and unsaved changes stay as they are.</summary>
+    public void SetLanguage(string value)
+    {
+        foreach (var session in _sessions.Values)
+            session.SetLanguage(value);
+    }
 }
 
 /// <summary>Downloads Pokémon and item images once and serves them from disk afterwards.</summary>

@@ -3,6 +3,7 @@ using PokeManager.Core;
 using PokeManager.Core.Azahar;
 using PokeManager.Core.Backups;
 using PokeManager.Core.Dev;
+using PokeManager.Core.Localization;
 using PokeManager.Core.Saves;
 using PokeManager.Core.Trade;
 using PokeManager.Server;
@@ -16,43 +17,40 @@ public static class CliApp
         "no-browser", "dev", "force", "keep", "no-room", "help", "all",
     };
 
-    private const string Help = """
-        Poke Manager — editor de partidas de Pokémon para Azahar
-
-        Uso: poke-manager <comando> [opciones]
-
-          serve [--port 5177] [--no-browser] [--dev]
-                                                    Abre el editor web en el navegador
-                                                    (--dev: API + Vite con recarga en caliente, solo desde el repositorio)
-          games                                     Lista las partidas de Pokémon detectadas
-          doctor                                    Muestra las rutas de Azahar detectadas
-          backup create [juego] [--label texto]     Crea un backup de la partida
-          backup list [juego]                       Lista los backups
-          backup restore <id> [--force]             Restaura un backup (guarda antes el estado actual)
-          backup delete <id>                        Borra un backup
-          backup prune [juego] [--keep 20]          Borra backups automáticos antiguos
-          trade [juego] [--source main|empty|backup:<id>] [--rom ruta] [--port 24872]
-                [--keep] [--no-room]                Lanza dos instancias de Azahar para intercambiar
-
-        Opciones globales:
-          --azahar-user <dir>   Carpeta de datos de Azahar (por defecto se detecta)
-          --azahar-exe <ruta>   Ejecutable de Azahar (por defecto se detecta)
-          --data <dir>          Carpeta de datos de Poke Manager (backups, caché)
-          --lang <es|en|...>    Idioma de los nombres del juego (por defecto es)
-
-        [juego] es el id de título, la versión (US, UM, X...) o parte del nombre.
-        Si solo hay una partida no hace falta indicarlo.
-        """;
+    /// <summary>
+    /// The language of the CLI texts: the value of <c>--lang</c> (only "es" and "en" are accepted, anything else
+    /// falls back to Spanish). Found before the arguments are parsed so even a usage error is shown in it.
+    /// </summary>
+    public static string DetectLanguage(IReadOnlyList<string> rawArgs, out bool explicitLanguage)
+    {
+        explicitLanguage = false;
+        for (var i = 0; i < rawArgs.Count; i++)
+        {
+            var arg = rawArgs[i];
+            if (arg.Equals("--lang", StringComparison.OrdinalIgnoreCase))
+            {
+                explicitLanguage = true;
+                return Texts.Normalize(i + 1 < rawArgs.Count ? rawArgs[i + 1] : null);
+            }
+            if (arg.StartsWith("--lang=", StringComparison.OrdinalIgnoreCase))
+            {
+                explicitLanguage = true;
+                return Texts.Normalize(arg["--lang=".Length..]);
+            }
+        }
+        return Texts.DefaultLanguage;
+    }
 
     public static async Task<int> RunAsync(string[] rawArgs)
     {
+        var language = DetectLanguage(rawArgs, out var explicitLanguage);
         try
         {
             var args = new Arguments(rawArgs, Flags);
             var command = args.Next();
             if (command is null or "help" || args.Flag("help"))
             {
-                Console.WriteLine(Help);
+                Console.WriteLine(Texts.Get("cli.help", language));
                 return 0;
             }
 
@@ -60,7 +58,9 @@ public static class CliApp
                 new AppPaths(args.Option("data")),
                 args.Option("azahar-user"),
                 args.Option("azahar-exe"),
-                GameStringsProvider.Normalize(args.Option("lang")));
+                language,
+                explicitLanguage);
+            args.Option("lang");
 
             return command switch
             {
@@ -69,18 +69,19 @@ public static class CliApp
                 "doctor" => Doctor(args, context),
                 "backup" => Backup(args, context),
                 "trade" => await TradeCommand.RunAsync(args, context),
-                _ => throw new UsageException($"Comando desconocido: '{command}'."),
+                _ => throw new UsageException("cli.unknownCommand", command),
             };
         }
         catch (UsageException e)
         {
-            Console.Error.WriteLine($"Error: {e.Message}");
-            Console.Error.WriteLine("Ejecuta `poke-manager help` para ver la ayuda.");
+            Console.Error.WriteLine(Texts.Get("cli.error", language, e.Localize(language)));
+            Console.Error.WriteLine(Texts.Get("cli.seeHelp", language));
             return 2;
         }
-        catch (Exception e) when (e is SaveSessionException or BackupException or TradeException or DevUiException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is LocalizedException or IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine($"Error: {e.Message}");
+            var message = e is LocalizedException localized ? localized.Localize(language) : e.Message;
+            Console.Error.WriteLine(Texts.Get("cli.error", language, message));
             return 1;
         }
     }
@@ -98,7 +99,7 @@ public static class CliApp
             context,
             dev ? null : FindWebRoot(),
             apiPort => DevUiLauncher.Launch(DevUiLauncher.CreateViteStartInfo(DevUiLauncher.FindWebFolder(AppContext.BaseDirectory), apiPort)),
-            OpenBrowser,
+            url => OpenBrowser(url, context),
             Console.Out,
             Console.Error,
             CancellationToken.None);
@@ -110,19 +111,21 @@ public static class CliApp
         var games = SaveDiscovery.FindGames(context.RequireInstall(), context.Language);
         if (games.Count == 0)
         {
-            Console.WriteLine("No se encontró ninguna partida de Pokémon en Azahar.");
+            Console.WriteLine(context.T("cli.games.none"));
             return 0;
         }
         foreach (var game in games)
         {
-            Console.WriteLine(game.Valid ? $"{game.GameName}  [{game.Version}, gen {game.Generation}]" : $"{game.GameName}  [sin guardado válido]");
-            Console.WriteLine($"  id:         {game.Id}");
+            Console.WriteLine(game.Valid
+                ? context.T("cli.games.valid", game.GameName, game.Version, game.Generation)
+                : context.T("cli.games.invalid", game.GameName));
+            Console.WriteLine(context.T("cli.games.id", game.Id));
             if (game.Valid)
-                Console.WriteLine($"  entrenador: {game.TrainerName}   tiempo: {game.PlayTime}");
+                Console.WriteLine(context.T("cli.games.trainer", game.TrainerName, game.PlayTime));
             else
-                Console.WriteLine($"  aviso:      {game.Problem}");
-            Console.WriteLine($"  guardado:   {game.LastModified:yyyy-MM-dd HH:mm}");
-            Console.WriteLine($"  archivo:    {game.SavePath}");
+                Console.WriteLine(context.T("cli.games.warning", game.Problem));
+            Console.WriteLine(context.T("cli.games.saved", game.LastModified));
+            Console.WriteLine(context.T("cli.games.file", game.SavePath));
         }
         return 0;
     }
@@ -133,29 +136,31 @@ public static class CliApp
         var install = context.Locate();
         if (install is null)
         {
-            Console.WriteLine("Azahar: no se encontró la carpeta de datos. Indícala con --azahar-user.");
+            Console.WriteLine(context.T("cli.doctor.notFound"));
             return 1;
         }
-        Console.WriteLine($"Carpeta de datos:  {install.UserDir}");
-        Console.WriteLine($"Configuración:     {install.ConfigFile}{(File.Exists(install.ConfigFile) ? "" : "  (no existe)")}");
-        Console.WriteLine($"Tarjeta SD:        {install.SdmcDir}");
-        Console.WriteLine($"NAND:              {install.NandDir}");
-        Console.WriteLine($"Ejecutable:        {install.Executable ?? "no encontrado (usa --azahar-exe)"}");
-        Console.WriteLine($"Servidor de salas: {install.RoomExecutable ?? "no encontrado"}");
-        Console.WriteLine($"Carpetas de juegos: {(install.GameDirs.Count == 0 ? "ninguna" : string.Join(", ", install.GameDirs))}");
-        Console.WriteLine($"Azahar abierto:    {(AzaharInstall.IsRunning() ? "sí" : "no")}");
-        Console.WriteLine($"Datos de Poke Manager: {context.Paths.DataDir}");
+        Console.WriteLine(context.T("cli.doctor.userDir", install.UserDir));
+        Console.WriteLine(context.T("cli.doctor.config", install.ConfigFile, File.Exists(install.ConfigFile) ? "" : context.T("cli.doctor.configMissing")));
+        Console.WriteLine(context.T("cli.doctor.sd", install.SdmcDir));
+        Console.WriteLine(context.T("cli.doctor.nand", install.NandDir));
+        Console.WriteLine(context.T("cli.doctor.exe", install.Executable ?? context.T("cli.doctor.exeMissing")));
+        Console.WriteLine(context.T("cli.doctor.room", install.RoomExecutable ?? context.T("cli.doctor.roomMissing")));
+        Console.WriteLine(context.T("cli.doctor.gameDirs", install.GameDirs.Count == 0 ? context.T("cli.doctor.none") : string.Join(", ", install.GameDirs)));
+        Console.WriteLine(context.T("cli.doctor.running", context.T(AzaharInstall.IsRunning() ? "cli.doctor.yes" : "cli.doctor.no")));
+        Console.WriteLine(context.T("cli.doctor.dataDir", context.Paths.DataDir));
         var games = SaveDiscovery.FindGames(install, context.Language);
-        Console.WriteLine($"Partidas detectadas: {games.Count}");
+        Console.WriteLine(context.T("cli.doctor.gamesCount", games.Count));
         foreach (var game in games)
-            Console.WriteLine($"  {game.GameName} — {(game.Valid ? game.TrainerName : "sin guardado válido")} — ROM: {RomFinder.Find(install, game.TitleId) ?? "no encontrada"}");
+            Console.WriteLine(context.T("cli.doctor.game", game.GameName,
+                game.Valid ? game.TrainerName : context.T("cli.doctor.noValidSave"),
+                RomFinder.Find(install, game.TitleId) ?? context.T("cli.doctor.romMissing")));
         return 0;
     }
 
     private static int Backup(Arguments args, CliContext context)
     {
         var backups = new BackupService(context.Paths);
-        var action = args.Require("la acción de backup (create, list, restore, delete, prune)");
+        var action = args.Require("cli.missing.backupAction");
         switch (action)
         {
             case "create":
@@ -164,7 +169,7 @@ public static class CliApp
                 var label = args.Option("label");
                 args.EnsureConsumed();
                 var manifest = backups.Create(context.RequireGame(gameName), BackupReason.Manual, label);
-                Console.WriteLine($"Backup creado: {manifest.Id}  ({manifest.GameName}, {manifest.TrainerName}, {manifest.PlayTime})");
+                Console.WriteLine(context.T("cli.backup.created", manifest.Id, manifest.GameName, manifest.TrainerName, manifest.PlayTime));
                 return 0;
             }
             case "list":
@@ -175,7 +180,7 @@ public static class CliApp
                 var list = backups.List(titleId);
                 if (list.Count == 0)
                 {
-                    Console.WriteLine("No hay backups.");
+                    Console.WriteLine(context.T("cli.backup.none"));
                     return 0;
                 }
                 foreach (var m in list)
@@ -184,23 +189,23 @@ public static class CliApp
             }
             case "restore":
             {
-                var id = args.Require("el id del backup");
+                var id = args.Require("cli.missing.backupId");
                 var force = args.Flag("force");
                 args.EnsureConsumed();
                 var manifest = backups.Get(id);
                 if (!force && AzaharInstall.IsRunning())
-                    throw new BackupException("Azahar está abierto. Ciérralo antes de restaurar (o usa --force).");
+                    throw new BackupException("cli.backup.restoreAzahar");
                 var safety = backups.Restore(id, context.RequireGame(manifest.TitleId));
-                Console.WriteLine($"Restaurado {manifest.Id} ({manifest.GameName}, {manifest.PlayTime}).");
-                Console.WriteLine($"El estado anterior quedó guardado como {safety.Id}.");
+                Console.WriteLine(context.T("cli.backup.restored", manifest.Id, manifest.GameName, manifest.PlayTime));
+                Console.WriteLine(context.T("cli.backup.previousState", safety.Id));
                 return 0;
             }
             case "delete":
             {
-                var id = args.Require("el id del backup");
+                var id = args.Require("cli.missing.backupId");
                 args.EnsureConsumed();
                 backups.Delete(backups.Get(id).Id);
-                Console.WriteLine($"Backup {id} borrado.");
+                Console.WriteLine(context.T("cli.backup.deleted", id));
                 return 0;
             }
             case "prune":
@@ -210,11 +215,11 @@ public static class CliApp
                 args.EnsureConsumed();
                 var titleId = gameName is null ? null : context.RequireGame(gameName).TitleId;
                 var removed = backups.PruneAutomatic(titleId, keep);
-                Console.WriteLine($"Backups automáticos borrados: {removed.Count} (se conservan los {keep} más recientes por juego y todos los manuales).");
+                Console.WriteLine(context.T("cli.backup.pruned", removed.Count, keep));
                 return 0;
             }
             default:
-                throw new UsageException($"Acción de backup desconocida: '{action}'.");
+                throw new UsageException("cli.unknownBackupAction", action);
         }
     }
 
@@ -233,7 +238,7 @@ public static class CliApp
         return null;
     }
 
-    private static void OpenBrowser(string url)
+    private static void OpenBrowser(string url, CliContext context)
     {
         try
         {
@@ -244,17 +249,20 @@ public static class CliApp
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or FileNotFoundException)
         {
-            Console.WriteLine($"No se pudo abrir el navegador. Abre {url} manualmente.");
+            Console.WriteLine(context.T("cli.browserFailed", url));
         }
     }
 }
 
-public sealed record CliContext(AppPaths Paths, string? AzaharUserDir, string? AzaharExecutable, string Language)
+public sealed record CliContext(AppPaths Paths, string? AzaharUserDir, string? AzaharExecutable, string Language, bool ExplicitLanguage = false)
 {
+    /// <summary>A catalog text in the CLI language.</summary>
+    public string T(string key, params object?[] args) => Texts.Get(key, Language, args);
+
     public AzaharInstall? Locate() => AzaharInstall.Locate(AzaharUserDir, AzaharExecutable);
 
     public AzaharInstall RequireInstall() =>
-        Locate() ?? throw new SaveSessionException("No se encontró la carpeta de datos de Azahar. Indícala con --azahar-user.");
+        Locate() ?? throw new SaveSessionException("cli.azaharNotFound");
 
     /// <summary>Resolves a game by name; with no name there must be exactly one save.</summary>
     public GameEntry RequireGame(string? name)
@@ -262,14 +270,14 @@ public sealed record CliContext(AppPaths Paths, string? AzaharUserDir, string? A
         var install = RequireInstall();
         if (name is not null)
             return SaveDiscovery.FindGame(install, name, Language)
-                ?? throw new SaveSessionException($"No se encontró ninguna partida que coincida con '{name}'. Usa `poke-manager games` para verlas.");
+                ?? throw new SaveSessionException("cli.gameNoMatch", name);
 
         var games = SaveDiscovery.FindGames(install, Language);
         return games.Count switch
         {
-            0 => throw new SaveSessionException("No se encontró ninguna partida de Pokémon en Azahar."),
+            0 => throw new SaveSessionException("cli.noGames"),
             1 => games[0],
-            _ => throw new SaveSessionException($"Hay varias partidas ({string.Join(", ", games.Select(g => g.Valid ? g.Version : g.GameName))}). Indica cuál."),
+            _ => throw new SaveSessionException("cli.severalGames", string.Join(", ", games.Select(g => g.Valid ? g.Version : g.GameName))),
         };
     }
 }

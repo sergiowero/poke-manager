@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using PokeManager.Core.Azahar;
 using PokeManager.Core.Backups;
+using PokeManager.Core.Localization;
 using PokeManager.Core.Trade;
 
 namespace PokeManager.Cli;
@@ -20,22 +21,22 @@ public static class TradeCommand
 
         var install = context.RequireInstall();
         if (install.Executable is null)
-            throw new TradeException("No se encontró el ejecutable de Azahar. Indícalo con --azahar-exe.");
+            throw new TradeException("cli.trade.noExe");
         if (AzaharInstall.IsRunning())
-            throw new TradeException("Azahar ya está abierto. Ciérralo antes de iniciar un intercambio.");
+            throw new TradeException("cli.trade.running");
 
         var game = context.RequireGame(gameName);
         var rom = romOption ?? RomFinder.Find(install, game.TitleId);
         if (romOption is not null && !File.Exists(romOption))
-            throw new TradeException($"No existe el ROM indicado: {romOption}");
+            throw new TradeException("cli.trade.noRom", romOption);
 
         var backups = new BackupService(context.Paths);
         var launcher = new TradeLauncher(context.Paths, backups);
 
         var backup = backups.Create(game, BackupReason.BeforeTrade);
-        Console.WriteLine($"Backup de seguridad creado: {backup.Id}");
+        Console.WriteLine(context.T("cli.trade.safetyBackup", backup.Id));
 
-        Console.WriteLine("Preparando la instancia desechable...");
+        Console.WriteLine(context.T("cli.trade.preparing"));
         var profile = launcher.PrepareProfile(install, game, source, port);
         TradeLauncher.ConfigureMainInstance(install, port);
 
@@ -48,7 +49,7 @@ public static class TradeCommand
             {
                 if (install.RoomExecutable is null)
                 {
-                    Console.WriteLine("Aviso: no se encontró azahar-room. Crea la sala desde la instancia principal (Multijugador → Crear sala).");
+                    Console.WriteLine(context.T("cli.trade.noRoomExe"));
                 }
                 else
                 {
@@ -68,12 +69,12 @@ public static class TradeCommand
                     await Task.Delay(700);
                     if (room is null || room.HasExited)
                     {
-                        Console.WriteLine($"Aviso: la sala local no arrancó (¿puerto {port} ocupado?). Crea la sala desde la instancia principal.");
+                        Console.WriteLine(context.T("cli.trade.roomFailed", port));
                         room = null;
                     }
                     else
                     {
-                        Console.WriteLine($"Sala local en 127.0.0.1:{port}");
+                        Console.WriteLine(context.T("cli.trade.roomOn", port));
                     }
                 }
             }
@@ -81,22 +82,22 @@ public static class TradeCommand
             main = Process.Start(TradeLauncher.CreateStartInfo(install.Executable, Path.GetDirectoryName(install.Executable)!, rom));
             disposable = Process.Start(TradeLauncher.CreateStartInfo(profile.Executable!, profile.WorkingDir, rom, profile.Environment));
             if (main is null || disposable is null)
-                throw new TradeException("No se pudo lanzar Azahar.");
+                throw new TradeException("cli.trade.launchFailed");
 
             Console.WriteLine();
-            Console.WriteLine("Dos ventanas de Azahar abiertas:");
-            Console.WriteLine($"  · Principal  → tu partida real ({game.GameName}, {game.TrainerName})");
-            Console.WriteLine($"  · Desechable → {DescribeSource(source)}; se borra al terminar");
+            Console.WriteLine(context.T("cli.trade.twoWindows"));
+            Console.WriteLine(context.T("cli.trade.mainWindow", game.GameName, game.TrainerName));
+            Console.WriteLine(context.T("cli.trade.disposableWindow", DescribeSource(source, context)));
             if (rom is null)
-                Console.WriteLine("No se encontró el ROM en las carpetas de juegos: abre el juego a mano en ambas ventanas (o usa --rom).");
+                Console.WriteLine(context.T("cli.trade.romMissing"));
             Console.WriteLine();
-            Console.WriteLine("En cada ventana: Multijugador → Conexión directa a sala (Ctrl+Shift).");
-            Console.WriteLine($"La dirección 127.0.0.1 y el puerto {port} ya están rellenados. Pon un apodo distinto en cada ventana (por ejemplo \"{TradeLauncher.MainNickname}\" y \"{TradeLauncher.DisposableNickname}\"): la sala rechaza apodos repetidos.");
-            Console.WriteLine("Después intercambia dentro del juego por conexión local (Festi Plaza / PSS → Intercambio).");
+            Console.WriteLine(context.T("cli.trade.connect"));
+            Console.WriteLine(context.T("cli.trade.prefilled", port, TradeLauncher.MainNickname, TradeLauncher.DisposableNickname));
+            Console.WriteLine(context.T("cli.trade.thenTrade"));
             if (!profile.ConsoleIdRegenerated)
-                Console.WriteLine("Aviso: no se pudo cambiar el ID de consola de la instancia desechable. Si la sala la rechaza, usa en ella Emulación → Configurar → Sistema → Regenerar ID de consola.");
+                Console.WriteLine(context.T("cli.trade.consoleId"));
             Console.WriteLine();
-            Console.WriteLine("Guarda en el juego y cierra las dos ventanas para terminar. Ctrl+C cierra la desechable y la sala.");
+            Console.WriteLine(context.T("cli.trade.finish"));
 
             using var cancel = new CancellationTokenSource();
             Console.CancelKeyPress += (_, e) =>
@@ -110,7 +111,7 @@ public static class TradeCommand
             }
             catch (OperationCanceledException)
             {
-                Console.WriteLine("Cancelado: cerrando la instancia desechable.");
+                Console.WriteLine(context.T("cli.trade.cancelled"));
             }
         }
         finally
@@ -119,31 +120,31 @@ public static class TradeCommand
             Kill(room);
             if (keep)
             {
-                Console.WriteLine($"Instancia desechable conservada en: {profile.InstanceDir}");
+                Console.WriteLine(context.T("cli.trade.kept", profile.InstanceDir));
             }
             else
             {
                 try
                 {
                     launcher.Cleanup(profile);
-                    Console.WriteLine("Instancia desechable borrada.");
+                    Console.WriteLine(context.T("cli.trade.cleaned"));
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    Console.WriteLine($"No se pudo borrar del todo la instancia desechable ({e.Message}). Bórrala a mano: {profile.InstanceDir}");
+                    Console.WriteLine(context.T("cli.trade.cleanFailed", e.Message, profile.InstanceDir));
                 }
             }
         }
 
-        Console.WriteLine($"Si algo salió mal, restaura con: poke-manager backup restore {backup.Id}");
+        Console.WriteLine(context.T("cli.trade.restoreHint", backup.Id));
         return 0;
     }
 
-    private static string DescribeSource(TradeSource source) => source.Kind switch
+    private static string DescribeSource(TradeSource source, CliContext context) => source.Kind switch
     {
-        TradeSourceKind.Main => "copia de tu partida actual",
-        TradeSourceKind.Backup => $"copia del backup {source.BackupId}",
-        _ => "partida nueva (sin guardado)",
+        TradeSourceKind.Main => context.T("cli.trade.sourceMain"),
+        TradeSourceKind.Backup => context.T("cli.trade.sourceBackup", source.BackupId),
+        _ => context.T("cli.trade.sourceEmpty"),
     };
 
     private static void Kill(Process? process)

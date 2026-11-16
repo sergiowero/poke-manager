@@ -1,4 +1,5 @@
 using PKHeX.Core;
+using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Saves;
 
@@ -31,7 +32,7 @@ public sealed partial class SaveSession
 
         var moves = _filtered.Moves
             .Select(m => new MoveOption(
-                m.Value, m.Value == 0 ? "—" : m.Text,
+                m.Value, m.Value == 0 ? "—" : MoveName(m.Value),
                 MoveType(m.Value), TypeName(MoveType(m.Value)),
                 m.Value == 0 ? 0 : MoveInfo.GetPP(context, (ushort)m.Value),
                 m.Value == 0 ? null : DittobaseLinks.Move(version, (ushort)m.Value)))
@@ -39,7 +40,7 @@ public sealed partial class SaveSession
 
         var items = _filtered.Items
             .Select(i => new ItemOption(
-                i.Value, i.Value == 0 ? "—" : i.Text,
+                i.Value, i.Value == 0 ? "—" : ItemName(i.Value),
                 SpriteSources.ItemKey(i.Value), 1,
                 i.Value == 0 ? null : DittobaseLinks.Item(version, i.Value)))
             .ToList();
@@ -105,7 +106,7 @@ public sealed partial class SaveSession
             pk.IsEgg,
             pk.Gender,
             pk.HeldItem,
-            pk.HeldItem > 0 ? Name(_strings.itemlist, pk.HeldItem) : "",
+            pk.HeldItem > 0 ? ItemName(pk.HeldItem) : "",
             SpriteSources.PokemonKey(pk.Species, pk.Form, pk.IsShiny, pk.IsEgg, _sav.Context),
             pk.HeldItem > 0 ? SpriteSources.ItemKey(pk.HeldItem) : null,
             IsLegal(pk, loc),
@@ -176,7 +177,7 @@ public sealed partial class SaveSession
             return new MoveSlot(0, "—", 0, "", 0, 0, 0, null);
         var type = MoveType(move);
         return new MoveSlot(
-            move, Name(_strings.movelist, move), type, TypeName(type),
+            move, MoveName(move), type, TypeName(type),
             pp, ppUps, pk.GetMovePP(move, ppUps),
             DittobaseLinks.Move(_sav.Version, move));
     }
@@ -196,7 +197,7 @@ public sealed partial class SaveSession
         {
             if (!table.IsPresentInGame(species, (byte)i))
                 continue;
-            var name = i < formNames.Length && !string.IsNullOrWhiteSpace(formNames[i]) ? formNames[i] : (i == 0 ? "Normal" : $"Forma {i}");
+            var name = i < formNames.Length && !string.IsNullOrWhiteSpace(formNames[i]) ? formNames[i] : (i == 0 ? Texts.Get("form.normal", Language) : Texts.Get("form.number", Language, i));
             forms.Add(new FormOption(i, name, SpriteSources.PokemonKey(species, (byte)i, false, false, context)));
         }
 
@@ -243,7 +244,7 @@ public sealed partial class SaveSession
         }
         catch (Exception e)
         {
-            return new LegalityDto(false, $"No se pudo analizar la legalidad: {e.Message}", "");
+            return new LegalityDto(false, Texts.Get("legality.failed", Language, e.Message), "");
         }
     }
 
@@ -285,4 +286,10 @@ public sealed partial class SaveSession
 
     private static string Name(string[] list, int index) =>
         index >= 0 && index < list.Length ? list[index] : "";
+
+    /// <summary>«{move in the active language} ({move in the other language})».</summary>
+    private string MoveName(int move) => GameStringsProvider.Bilingual(_strings.movelist, _secondary.movelist, move);
+
+    /// <summary>«{item in the active language} ({item in the other language})».</summary>
+    private string ItemName(int item) => GameStringsProvider.Bilingual(_strings.itemlist, _secondary.itemlist, item);
 }

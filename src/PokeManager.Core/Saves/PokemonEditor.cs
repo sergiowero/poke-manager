@@ -17,7 +17,7 @@ public static class PokemonEditor
             if (edit.Nickname.Trim().Length == 0)
                 pk.ClearNickname();
             else if (edit.Nickname.Length > pk.MaxStringLengthNickname)
-                throw new SaveSessionException($"El mote admite como máximo {pk.MaxStringLengthNickname} caracteres.");
+                throw new SaveSessionException("edit.nickname", pk.MaxStringLengthNickname);
             else
                 pk.SetNickname(edit.Nickname);
         }
@@ -28,28 +28,28 @@ public static class PokemonEditor
         if (edit.Nature is { } nature)
         {
             if (nature is < 0 or > 24)
-                throw new SaveSessionException("Naturaleza no válida.");
+                throw new SaveSessionException("edit.nature");
             pk.SetNature((Nature)nature);
         }
 
         if (edit.AbilityIndex is { } abilityIndex)
         {
             if (abilityIndex < 0 || abilityIndex >= pk.PersonalInfo.AbilityCount)
-                throw new SaveSessionException("Habilidad no válida para esta especie.");
+                throw new SaveSessionException("edit.ability");
             pk.RefreshAbility(abilityIndex);
         }
 
         if (edit.HeldItem is { } item)
         {
             if (item < 0 || item > sav.MaxItemID)
-                throw new SaveSessionException("Objeto no válido para este juego.");
+                throw new SaveSessionException("edit.item");
             pk.ApplyHeldItem(item, sav.Context);
         }
 
         if (edit.Gender is { } gender)
         {
             if (FixGender((byte)gender, pk.PersonalInfo) != gender)
-                throw new SaveSessionException("Género no válido para esta especie.");
+                throw new SaveSessionException("edit.gender");
             SetGender(pk, (byte)gender);
         }
 
@@ -77,7 +77,7 @@ public static class PokemonEditor
         var speciesChanged = species != pk.Species;
         var form = (byte)(edit.Form ?? (speciesChanged ? 0 : pk.Form));
         if (species == 0 || species > sav.MaxSpeciesID || !sav.Personal.IsPresentInGame(species, form))
-            throw new SaveSessionException("Esta especie o forma no existe en este juego.");
+            throw new SaveSessionException("species.notInGame");
         if (!speciesChanged && form == pk.Form)
             return;
 
@@ -94,7 +94,7 @@ public static class PokemonEditor
     {
         if (edit.Ivs is { } ivs)
         {
-            RequireSix(ivs, "IVs");
+            RequireSix(ivs, "edit.sixIvs");
             var max = pk.MaxIV;
             pk.IV_HP = Math.Clamp(ivs[0], 0, max);
             pk.IV_ATK = Math.Clamp(ivs[1], 0, max);
@@ -106,11 +106,11 @@ public static class PokemonEditor
 
         if (edit.Evs is { } evs)
         {
-            RequireSix(evs, "EVs");
+            RequireSix(evs, "edit.sixEvs");
             var max = pk.MaxEV;
             var clamped = evs.Select(v => Math.Clamp(v, 0, max)).ToArray();
             if (pk.Format >= 3 && clamped.Sum() > MaxEvTotal)
-                throw new SaveSessionException($"La suma de EVs no puede superar {MaxEvTotal} (ahora suma {clamped.Sum()}).");
+                throw new SaveSessionException("edit.evTotal", MaxEvTotal, clamped.Sum());
             pk.EV_HP = clamped[0];
             pk.EV_ATK = clamped[1];
             pk.EV_DEF = clamped[2];
@@ -124,9 +124,9 @@ public static class PokemonEditor
     {
         if (edit.Moves is { } moves)
         {
-            var list = ToMoveList(moves, sav, "movimientos");
+            var list = ToMoveList(moves, sav, relearn: false);
             if (list.All(m => m == 0))
-                throw new SaveSessionException("Un Pokémon necesita al menos un movimiento.");
+                throw new SaveSessionException("edit.moveRequired");
             pk.SetMoves(list);
             pk.FixMoves();
         }
@@ -134,7 +134,7 @@ public static class PokemonEditor
         if (edit.PpUps is { } ups)
         {
             if (ups.Count != 4)
-                throw new SaveSessionException("Se esperaban 4 valores de Más PP.");
+                throw new SaveSessionException("edit.ppUps");
             pk.Move1_PPUps = pk.Move1 == 0 ? 0 : Math.Clamp(ups[0], 0, 3);
             pk.Move2_PPUps = pk.Move2 == 0 ? 0 : Math.Clamp(ups[1], 0, 3);
             pk.Move3_PPUps = pk.Move3 == 0 ? 0 : Math.Clamp(ups[2], 0, 3);
@@ -145,7 +145,7 @@ public static class PokemonEditor
             pk.HealPP();
 
         if (edit.RelearnMoves is { } relearn && pk.Format >= 6)
-            pk.SetRelearnMoves(ToMoveList(relearn, sav, "movimientos recordables"));
+            pk.SetRelearnMoves(ToMoveList(relearn, sav, relearn: true));
     }
 
     private static void ApplyOrigin(PKM pk, PokemonEdit edit, SaveFile sav)
@@ -153,7 +153,7 @@ public static class PokemonEditor
         if (edit.OtName is { } ot)
         {
             if (ot.Trim().Length == 0 || ot.Length > pk.MaxStringLengthTrainer)
-                throw new SaveSessionException($"El nombre del entrenador debe tener entre 1 y {pk.MaxStringLengthTrainer} caracteres.");
+                throw new SaveSessionException("edit.otName", pk.MaxStringLengthTrainer);
             pk.OriginalTrainerName = ot;
         }
         if (edit.OtGender is { } otGender)
@@ -165,7 +165,7 @@ public static class PokemonEditor
         if (edit.Ball is { } ball)
         {
             if (ball < 0 || ball > sav.MaxBallID)
-                throw new SaveSessionException("Poké Ball no válida para este juego.");
+                throw new SaveSessionException("edit.ball");
             pk.Ball = (byte)ball;
         }
         if (edit.MetLocation is { } met)
@@ -175,7 +175,7 @@ public static class PokemonEditor
         if (edit.MetDate is { } metDate)
         {
             if (!DateOnly.TryParseExact(metDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-                throw new SaveSessionException("La fecha de encuentro debe tener el formato aaaa-mm-dd.");
+                throw new SaveSessionException("edit.metDate");
             pk.MetDate = date;
         }
         if (edit.EggLocation is { } eggLocation)
@@ -256,25 +256,25 @@ public static class PokemonEditor
             pk.SetPIDGender(gender); // gender is derived from the PID before Gen 6
     }
 
-    private static ushort[] ToMoveList(IReadOnlyList<int> moves, SaveFile sav, string what)
+    private static ushort[] ToMoveList(IReadOnlyList<int> moves, SaveFile sav, bool relearn)
     {
         if (moves.Count != 4)
-            throw new SaveSessionException($"Se esperaban 4 {what}.");
+            throw new SaveSessionException(relearn ? "edit.relearnCount" : "edit.moveCount");
         var list = new ushort[4];
         for (var i = 0; i < 4; i++)
         {
             if (moves[i] < 0 || moves[i] > sav.MaxMoveID)
-                throw new SaveSessionException($"Movimiento no válido para este juego: {moves[i]}.");
+                throw new SaveSessionException("edit.moveInvalid", moves[i]);
             list[i] = (ushort)moves[i];
         }
         if (list.Where(m => m != 0).GroupBy(m => m).Any(g => g.Count() > 1))
-            throw new SaveSessionException($"No se puede repetir un movimiento ({what}).");
+            throw new SaveSessionException(relearn ? "edit.relearnRepeated" : "edit.moveRepeated");
         return list;
     }
 
-    private static void RequireSix(IReadOnlyList<int> values, string what)
+    private static void RequireSix(IReadOnlyList<int> values, string key)
     {
         if (values.Count != 6)
-            throw new SaveSessionException($"Se esperaban 6 valores de {what} (PS, Atq, Def, AtEsp, DefEsp, Vel).");
+            throw new SaveSessionException(key);
     }
 }

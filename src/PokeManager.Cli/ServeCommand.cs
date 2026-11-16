@@ -46,7 +46,7 @@ public static class ServeCommand
             await using var app = ServerApp.Build(new ServerOptions
             {
                 Port = settings.Port,
-                Language = context.Language,
+                Language = context.ExplicitLanguage ? context.Language : null,
                 AzaharUserDir = context.AzaharUserDir,
                 AzaharExecutable = context.AzaharExecutable,
                 Paths = context.Paths,
@@ -56,10 +56,12 @@ public static class ServeCommand
             await app.StartAsync(CancellationToken.None);
 
             var url = settings.Dev ? DevUiLauncher.Url : $"http://localhost:{settings.Port}";
-            output.WriteLine(settings.Dev ? $"Poke Manager en modo desarrollo: {url} (API en http://localhost:{settings.Port})" : $"Poke Manager en marcha: {url}");
+            output.WriteLine(settings.Dev
+                ? context.T("cli.serve.runningDev", url, $"http://localhost:{settings.Port}")
+                : context.T("cli.serve.running", url));
             if (!settings.Dev && webRoot is null)
-                output.WriteLine("Aviso: la interfaz web no está compilada (ejecuta `bun run build` en la carpeta web). Solo está disponible la API.");
-            output.WriteLine("Pulsa Ctrl+C para detenerlo.");
+                output.WriteLine(context.T("cli.serve.noWeb"));
+            output.WriteLine(context.T("cli.serve.stop"));
             if (!settings.NoBrowser)
                 openBrowser(url);
 
@@ -82,13 +84,13 @@ public static class ServeCommand
             }
 
             var exitCode = viteEnded.Result;
-            error.WriteLine($"El servidor de Vite terminó (código {exitCode}). Si bun no está instalado, instálalo y ejecuta `bun install` en la carpeta web.");
+            error.WriteLine(context.T("cli.serve.viteEnded", exitCode));
             await app.StopAsync(CancellationToken.None);
             return exitCode == 0 ? 1 : exitCode;
         }
         catch (DevUiException e)
         {
-            error.WriteLine($"Error: {e.Message}");
+            error.WriteLine(context.T("cli.error", e.Localize(context.Language)));
             return 1;
         }
         finally

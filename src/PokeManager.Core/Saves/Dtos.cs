@@ -1,3 +1,5 @@
+using PokeManager.Core.Localization;
+
 namespace PokeManager.Core.Saves;
 
 /// <summary>Address of a Pokémon slot: a box slot ("box") or a party slot ("party", Box ignored).</summary>
@@ -9,7 +11,10 @@ public sealed record SlotRef(string Kind, int Box, int Slot)
     public bool IsParty => Kind == PartyKind;
     public static SlotRef InBox(int box, int slot) => new(BoxKind, box, slot);
     public static SlotRef InParty(int slot) => new(PartyKind, 0, slot);
-    public override string ToString() => IsParty ? $"equipo {Slot + 1}" : $"caja {Box + 1}, hueco {Slot + 1}";
+    public string Describe(string? language) =>
+        IsParty ? Texts.Get("slot.party", language, Slot + 1) : Texts.Get("slot.box", language, Box + 1, Slot + 1);
+
+    public override string ToString() => Describe(Texts.DefaultLanguage);
 }
 
 public sealed record SaveInfo(

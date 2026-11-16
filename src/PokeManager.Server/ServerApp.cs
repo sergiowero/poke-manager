@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.Extensions.FileProviders;
 using PokeManager.Core.Backups;
+using PokeManager.Core.Localization;
 using PokeManager.Core.Saves;
 
 namespace PokeManager.Server;
@@ -17,21 +18,25 @@ public static class ServerApp
 
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(options.Paths);
+        builder.Services.AddSingleton<LanguageSettings>();
         builder.Services.AddSingleton<AzaharLocator>();
         builder.Services.AddSingleton<SessionStore>();
         builder.Services.AddSingleton<SpriteCache>();
         builder.Services.AddSingleton<BackupService>();
 
         var app = builder.Build();
+        var language = app.Services.GetRequiredService<LanguageSettings>();
 
         app.UseExceptionHandler(handler => handler.Run(async context =>
         {
             var error = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+            var active = language.Active;
             var (status, message) = error switch
             {
-                SaveSessionException or BackupException => (StatusCodes.Status400BadRequest, error.Message),
-                BadHttpRequestException bad => (bad.StatusCode, bad.StatusCode == StatusCodes.Status404NotFound ? bad.Message : "Petición no válida."),
-                _ => (StatusCodes.Status500InternalServerError, error?.Message ?? "Error inesperado."),
+                NotFoundException notFound => (StatusCodes.Status404NotFound, notFound.Localize(active)),
+                LocalizedException localized => (StatusCodes.Status400BadRequest, localized.Localize(active)),
+                BadHttpRequestException bad => (bad.StatusCode, Texts.Get("server.badRequest", active)),
+                _ => (StatusCodes.Status500InternalServerError, error?.Message ?? Texts.Get("server.unexpected", active)),
             };
             context.Response.StatusCode = status;
             await context.Response.WriteAsJsonAsync(new ErrorResponse(message));
@@ -44,7 +49,7 @@ public static class ServerApp
             if (!IsLocalHost(context.Request.Host.Host) || !IsSameOrigin(context.Request))
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                await context.Response.WriteAsJsonAsync(new ErrorResponse("Origen no permitido."));
+                await context.Response.WriteAsJsonAsync(new ErrorResponse(Texts.Get("server.forbiddenOrigin", language.Active)));
                 return;
             }
             await next();
@@ -62,7 +67,7 @@ public static class ServerApp
                 if (context.Request.Path.StartsWithSegments("/api"))
                 {
                     context.Response.StatusCode = StatusCodes.Status404NotFound;
-                    await context.Response.WriteAsJsonAsync(new ErrorResponse("Ruta desconocida."));
+                    await context.Response.WriteAsJsonAsync(new ErrorResponse(Texts.Get("server.unknownRoute", language.Active)));
                     return;
                 }
                 context.Response.ContentType = "text/html; charset=utf-8";
@@ -71,9 +76,7 @@ public static class ServerApp
         }
         else
         {
-            app.MapGet("/", () => Results.Text(
-                "Poke Manager API en marcha. La interfaz web no está compilada: ejecuta `bun run build` en la carpeta web.",
-                "text/plain; charset=utf-8"));
+            app.MapGet("/", () => Results.Text(Texts.Get("server.noWeb", language.Active), "text/plain; charset=utf-8"));
         }
 
         return app;

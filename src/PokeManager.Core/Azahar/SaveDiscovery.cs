@@ -1,4 +1,5 @@
 using PKHeX.Core;
+using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Azahar;
 
@@ -94,7 +95,7 @@ public static class SaveDiscovery
                 PlayTime: sav.PlayTimeString.Replace('ː', ':'),
                 LastModified: info.LastWriteTime);
         }
-        return TryReadUnsavedTitle(titleDir, dataDir);
+        return TryReadUnsavedTitle(titleDir, dataDir, language);
     }
 
     /// <summary>3DS Pokémon games by title id, used to name a save PKHeX cannot read yet.</summary>
@@ -110,14 +111,15 @@ public static class SaveDiscovery
         ["00040000001b5100"] = "Pokémon Ultra Moon",
     };
 
-    public const string UnsavedProblem =
-        "El archivo de guardado existe pero el juego todavía no ha guardado en él (no tiene datos válidos). Guarda la partida dentro del juego y vuelve a intentarlo.";
+    public const string UnsavedProblemKey = "save.unsaved";
+
+    public static string UnsavedProblem(string? language) => Texts.Get(UnsavedProblemKey, language);
 
     /// <summary>
     /// A known Pokémon title whose save file PKHeX rejects. The game creates the file on first boot and only
     /// fills it in on the first in-game save, so this is reported instead of silently hiding the game.
     /// </summary>
-    private static GameEntry? TryReadUnsavedTitle(string titleDir, string dataDir)
+    private static GameEntry? TryReadUnsavedTitle(string titleDir, string dataDir, string language)
     {
         var low = Path.GetFileName(titleDir).ToLowerInvariant();
         var high = Path.GetFileName(Path.GetDirectoryName(titleDir)!).ToLowerInvariant();
@@ -129,7 +131,7 @@ public static class SaveDiscovery
         return new GameEntry(
             high + low, high + low, titleDir, dataDir, file, FindExtData(titleDir, low),
             Version: "", GameName: name, Generation: 0, TrainerName: "", PlayTime: "",
-            LastModified: File.GetLastWriteTime(file), Valid: false, Problem: UnsavedProblem);
+            LastModified: File.GetLastWriteTime(file), Valid: false, Problem: UnsavedProblem(language));
     }
 
     public static bool TryLoad(string path, out SaveFile sav)

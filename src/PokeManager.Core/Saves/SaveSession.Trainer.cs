@@ -1,4 +1,5 @@
 using PKHeX.Core;
+using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Saves;
 
@@ -36,7 +37,7 @@ public sealed partial class SaveSession
             if (edit.Name is { } name)
             {
                 if (name.Trim().Length == 0 || name.Length > _sav.MaxStringLengthTrainer)
-                    throw new SaveSessionException($"El nombre debe tener entre 1 y {_sav.MaxStringLengthTrainer} caracteres.");
+                    throw Fail("trainer.nameLength", _sav.MaxStringLengthTrainer);
                 _sav.OT = name;
             }
             if (edit.Gender is { } gender)
@@ -47,14 +48,14 @@ public sealed partial class SaveSession
             {
                 var max = sixDigit ? 999_999 : ushort.MaxValue;
                 if (tid < 0 || tid > max)
-                    throw new SaveSessionException($"El ID de entrenador debe estar entre 0 y {max}.");
+                    throw Fail("trainer.tidRange", max);
                 _sav.DisplayTID = (uint)tid;
             }
             if (edit.Sid is { } sid)
             {
                 var max = sixDigit ? 4294 : ushort.MaxValue;
                 if (sid < 0 || sid > max)
-                    throw new SaveSessionException($"El ID secreto debe estar entre 0 y {max}.");
+                    throw Fail("trainer.sidRange", max);
                 _sav.DisplaySID = (uint)sid;
             }
             if (edit.Money is { } money)
@@ -88,20 +89,20 @@ public sealed partial class SaveSession
         lock (_sync)
         {
             if (!Enum.TryParse<InventoryType>(type, ignoreCase: true, out var pouchType))
-                throw new SaveSessionException($"Bolsillo desconocido: '{type}'.");
+                throw Fail("pouch.unknown", type);
             var bag = _sav.Inventory;
             var pouch = bag.Pouches.FirstOrDefault(p => p.Type == pouchType)
-                ?? throw new SaveSessionException($"Este juego no tiene el bolsillo '{type}'.");
+                ?? throw Fail("pouch.missing", type);
 
             var wanted = items.Where(i => i.Item > 0 && i.Count > 0).ToList();
             if (wanted.GroupBy(i => i.Item).Any(g => g.Count() > 1))
-                throw new SaveSessionException("Hay objetos repetidos en el bolsillo.");
+                throw Fail("pouch.duplicates");
             if (wanted.Count > pouch.Items.Length)
-                throw new SaveSessionException($"El bolsillo admite como máximo {pouch.Items.Length} objetos distintos.");
+                throw Fail("pouch.tooMany", pouch.Items.Length);
             foreach (var item in wanted)
             {
                 if (item.Item > ushort.MaxValue || !pouch.CanContain((ushort)item.Item))
-                    throw new SaveSessionException($"'{Name(_strings.itemlist, item.Item)}' no pertenece a este bolsillo.");
+                    throw Fail("pouch.notBelong", ItemName(item.Item));
             }
 
             // Reuse the existing entries where possible so per-item flags (new, favourite...) survive.
@@ -135,7 +136,7 @@ public sealed partial class SaveSession
         var items = pouch.Items
             .Where(i => i.Index != 0)
             .Select(i => new ItemSlot(
-                i.Index, Name(_strings.itemlist, i.Index), SpriteSources.ItemKey(i.Index),
+                i.Index, ItemName(i.Index), SpriteSources.ItemKey(i.Index),
                 i.Count, Math.Max(bag.GetMaxCount(pouch.Type, i.Index), 1),
                 DittobaseLinks.Item(version, i.Index)))
             .ToList();
@@ -145,7 +146,7 @@ public sealed partial class SaveSession
         {
             if (id == 0 || id > _sav.MaxItemID)
                 continue;
-            var name = Name(_strings.itemlist, id);
+            var name = ItemName(id);
             if (string.IsNullOrWhiteSpace(name))
                 continue;
             legal.Add(new ItemOption(id, name, SpriteSources.ItemKey(id), Math.Max(bag.GetMaxCount(pouch.Type, id), 1), DittobaseLinks.Item(version, id)));
@@ -157,26 +158,7 @@ public sealed partial class SaveSession
 
     private string PouchName(InventoryType type)
     {
-        if (Language != "es")
-            return type.ToString();
-        return type switch
-        {
-            InventoryType.Items => "Objetos",
-            InventoryType.KeyItems => "Objetos clave",
-            InventoryType.TMHMs => "MT y MO",
-            InventoryType.Medicine => "Medicinas",
-            InventoryType.Berries => "Bayas",
-            InventoryType.Balls => "Poké Balls",
-            InventoryType.BattleItems => "Objetos de combate",
-            InventoryType.MailItems => "Cartas",
-            InventoryType.PCItems => "Objetos del PC",
-            InventoryType.FreeSpace => "Espacio libre",
-            InventoryType.ZCrystals => "Cristales Z",
-            InventoryType.Candy => "Caramelos",
-            InventoryType.Treasure => "Tesoros",
-            InventoryType.Ingredients => "Ingredientes",
-            InventoryType.MegaStones => "Megapiedras",
-            _ => type.ToString(),
-        };
+        var key = $"pouch.{type}";
+        return Texts.Keys.Contains(key) ? Texts.Get(key, Language) : type.ToString();
     }
 }
