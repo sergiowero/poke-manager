@@ -18,6 +18,7 @@ public sealed partial class SaveSession
 
             level = StatCalculator.ClampLevel(level);
             var options = BuildSpeciesOptions((ushort)species, (byte)Math.Clamp(form, 0, byte.MaxValue));
+            var chart = TypeChart.ForGeneration(_sav.Generation);
             var target = new MatchupTarget(
                 species,
                 Name(_strings.specieslist, species),
@@ -29,9 +30,10 @@ public sealed partial class SaveSession
                 options.BaseStats,
                 [.. StatCalculator.Ranges(options.BaseStats, level, _sav.Generation).Select(r => new StatRangeDto(r.Min, r.Max))],
                 options.Forms,
-                BuildFamily((ushort)species, (byte)options.Form));
+                BuildFamily((ushort)species, (byte)options.Form),
+                BuildDefenses(chart, options.Types));
 
-            var calculator = new MatchupCalculator(TypeChart.ForGeneration(_sav.Generation));
+            var calculator = new MatchupCalculator(chart);
             var targetTypes = options.Types.Select(t => t.Id).ToList();
             var ranking = new List<(MatchupEntry Entry, double Score)>();
             var partyCount = _sav.HasParty ? _sav.PartyCount : 0;
@@ -46,6 +48,19 @@ public sealed partial class SaveSession
             return new MatchupDto(target, [.. ranking.OrderByDescending(r => r.Score).Select(r => r.Entry)]);
         }
     }
+
+    /// <summary>
+    /// The defensive profile of the target's types: every non-neutral multiplier of the generation's attacking types,
+    /// weaknesses first (highest multiplier), ties by type id.
+    /// </summary>
+    private List<TypeMultiplier> BuildDefenses(TypeChart chart, IReadOnlyList<NamedOption> types) =>
+    [
+        .. chart.DefensiveProfile(types.Select(t => t.Id))
+            .Where(entry => entry.Value != 1)
+            .OrderByDescending(entry => entry.Value)
+            .ThenBy(entry => entry.Key)
+            .Select(entry => new TypeMultiplier(entry.Key, TypeName(entry.Key), entry.Value)),
+    ];
 
     /// <summary>
     /// The evolution family of a species/form: climbs to its root and walks every branch downwards, grouped by depth.
