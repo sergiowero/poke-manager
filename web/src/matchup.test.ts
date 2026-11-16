@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { translate } from "./i18n";
 import { clampLevel, dangerPill, groupDefenses, isSameMember, searchSpecies, TIERS } from "./matchup";
 
 const species = [
@@ -98,17 +99,22 @@ describe("defensive profile", () => {
   });
 });
 
+const es = (key: string, params?: Record<string, string | number>) => translate("es", key, params);
+const en = (key: string, params?: Record<string, string | number>) => translate("en", key, params);
+
 describe("danger pill", () => {
   test("is shown from a factor of ×2 up, with the multiplier", () => {
-    expect(dangerPill(2)?.text).toBe("Recibe ×2");
-    expect(dangerPill(4)?.text).toBe("Recibe ×4");
+    expect(dangerPill(2, es)?.text).toBe("Recibe ×2");
+    expect(dangerPill(4, es)?.text).toBe("Recibe ×4");
   });
 
   test("is not shown below ×2", () => {
-    for (const factor of [1, 0.5, 0.25, 0]) expect(dangerPill(factor)).toBeNull();
+    for (const factor of [1, 0.5, 0.25, 0]) expect(dangerPill(factor, es)).toBeNull();
   });
 
   test("explains it takes super-effective damage in its accessible label", () => {
-    expect(dangerPill(2)?.label).toContain("superefectivo");
+    expect(dangerPill(2, es)?.label).toContain("superefectivo");
+    expect(dangerPill(2, en)?.text).toBe("Takes ×2");
+    expect(dangerPill(2, en)?.label).toContain("super effectively");
   });
 });

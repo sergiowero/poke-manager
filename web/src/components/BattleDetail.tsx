@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import type { EvolutionMember, FormOption, Matchup, MatchupEntry, TypeMultiplier } from "../types";
 import type { DefenseGroup } from "../matchup";
+import type { MessageKey, Params } from "../i18n";
 import { MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefenses, isSameMember } from "../matchup";
 import { DangerPill } from "./DangerPill";
 import { PokemonSprite, TypeBadge } from "./common";
+
+type T = (key: MessageKey, params?: Params) => string;
 
 /** Visually separated card grouping one section of the Combate detail. */
 export function SectionBox({ label, children }: { label: string; children: ReactNode }) {
@@ -20,20 +23,21 @@ interface BattleControlsProps {
   form: number;
   onLevelChange: (level: number) => void;
   onFormChange: (form: number) => void;
+  t: T;
 }
 
 /** Nivel on its own row; Forma (only when the species has several) on its own row below it. */
-export function BattleControls({ level, forms, form, onLevelChange, onFormChange }: BattleControlsProps) {
+export function BattleControls({ level, forms, form, onLevelChange, onFormChange, t }: BattleControlsProps) {
   return (
     <div className="battle-controls">
       <label>
-        Nivel
+        {t("battle.level")}
         <input
           type="range"
           min={MIN_LEVEL}
           max={MAX_LEVEL}
           value={level}
-          aria-label="Nivel del Pokémon"
+          aria-label={t("battle.levelSlider")}
           onChange={(event) => onLevelChange(clampLevel(Number(event.target.value)))}
         />
         <input
@@ -41,14 +45,14 @@ export function BattleControls({ level, forms, form, onLevelChange, onFormChange
           min={MIN_LEVEL}
           max={MAX_LEVEL}
           value={level}
-          aria-label="Nivel (número)"
+          aria-label={t("battle.levelNumber")}
           onChange={(event) => onLevelChange(clampLevel(Number(event.target.value)))}
         />
       </label>
       {forms.length > 1 && (
         <label>
-          Forma
-          <select value={form} aria-label="Forma" onChange={(event) => onFormChange(Number(event.target.value))}>
+          {t("battle.form")}
+          <select value={form} aria-label={t("battle.form")} onChange={(event) => onFormChange(Number(event.target.value))}>
             {forms.map((option) => <option key={option.form} value={option.form}>{option.name}</option>)}
           </select>
         </label>
@@ -64,14 +68,15 @@ interface BattleDetailProps {
   onLevelChange: (level: number) => void;
   /** Open another species/form (family member click or the Forma select). The level is kept by the caller. */
   onSelect: (species: number, form: number) => void;
+  t: T;
 }
 
 /** Detail of the selected species: every section sits in its own box. */
-export function BattleDetail({ data, statNames, level, onLevelChange, onSelect }: BattleDetailProps) {
+export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, t }: BattleDetailProps) {
   const { target } = data;
   return (
     <div className="battle-sections">
-      <SectionBox label="Datos del Pokémon">
+      <SectionBox label={t("battle.sectionData")}>
         <div className="battle-target">
           <PokemonSprite spriteKey={target.spriteKey} label={target.speciesName} size={112} />
           <div className="battle-target-info">
@@ -88,18 +93,19 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect }
               form={target.form}
               onLevelChange={onLevelChange}
               onFormChange={(form) => onSelect(target.species, form)}
+              t={t}
             />
           </div>
         </div>
       </SectionBox>
 
-      <SectionBox label="Debilidades y fortalezas">
-        <DefenseProfile defenses={target.defenses} />
+      <SectionBox label={t("battle.sectionDefenses")}>
+        <DefenseProfile defenses={target.defenses} t={t} />
       </SectionBox>
 
-      <SectionBox label="Familia evolutiva">
-        <h3>Familia evolutiva</h3>
-        <ol className="battle-family" aria-label="Familia evolutiva">
+      <SectionBox label={t("battle.family")}>
+        <h3>{t("battle.family")}</h3>
+        <ol className="battle-family" aria-label={t("battle.family")}>
           {target.family.map((stage) => (
             <li key={stage.stage} className="battle-family-stage">
               <ul className="battle-family-members">
@@ -117,11 +123,11 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect }
         </ol>
       </SectionBox>
 
-      <SectionBox label="Estadísticas">
-        <h3>Estadísticas</h3>
+      <SectionBox label={t("battle.sectionStats")}>
+        <h3>{t("battle.sectionStats")}</h3>
         <table className="battle-stats">
           <thead>
-            <tr><th>Estadística</th><th>Base</th><th>Nv. {target.level}: mín</th><th>máx</th></tr>
+            <tr><th>{t("battle.statsStat")}</th><th>{t("battle.statsBase")}</th><th>{t("battle.statsMin", { level: target.level })}</th><th>{t("battle.statsMax")}</th></tr>
           </thead>
           <tbody>
             {statNames.map((name, index) => (
@@ -134,16 +140,16 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect }
             ))}
           </tbody>
         </table>
-        <p className="muted small">Mín: IV 0, EV 0 y naturaleza desfavorable. Máx: IV 31, EV 252 y naturaleza favorable.</p>
+        <p className="muted small">{t("battle.rangeHint")}</p>
       </SectionBox>
 
-      <SectionBox label="Mejor opción de tu equipo">
-        <h3>Mejor opción de tu equipo</h3>
+      <SectionBox label={t("battle.best")}>
+        <h3>{t("battle.best")}</h3>
         {data.ranking.length === 0 ? (
-          <p className="muted">No tienes Pokémon en el equipo</p>
+          <p className="muted">{t("battle.noParty")}</p>
         ) : (
           <ol className="battle-ranking">
-            {data.ranking.map((entry) => <RankingRow key={entry.slot} entry={entry} />)}
+            {data.ranking.map((entry) => <RankingRow key={entry.slot} entry={entry} t={t} />)}
           </ol>
         )}
       </SectionBox>
@@ -151,17 +157,17 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect }
   );
 }
 
-function DefenseProfile({ defenses }: { defenses: TypeMultiplier[] }) {
+function DefenseProfile({ defenses, t }: { defenses: TypeMultiplier[]; t: T }) {
   const { weaknesses, strengths } = groupDefenses(defenses);
   return (
     <div className="battle-defenses">
-      <DefenseSection title="Debilidades" groups={weaknesses} />
-      <DefenseSection title="Fortalezas" groups={strengths} />
+      <DefenseSection title={t("battle.weaknesses")} groups={weaknesses} t={t} />
+      <DefenseSection title={t("battle.strengths")} groups={strengths} t={t} />
     </div>
   );
 }
 
-function DefenseSection({ title, groups }: { title: string; groups: DefenseGroup[] }) {
+function DefenseSection({ title, groups, t }: { title: string; groups: DefenseGroup[]; t: T }) {
   return (
     <section className="battle-defense-section" aria-label={title}>
       <h3>{title}</h3>
@@ -171,7 +177,7 @@ function DefenseSection({ title, groups }: { title: string; groups: DefenseGroup
             <dt>{group.label}</dt>
             <dd>
               {group.types.length === 0 ? (
-                <span className="muted small">Ninguna</span>
+                <span className="muted small">{t("battle.none")}</span>
               ) : (
                 group.types.map((type) => <TypeBadge key={type.type} type={type.type} name={type.name} />)
               )}
@@ -196,16 +202,17 @@ function FamilyMember({ member, current, onSelect }: { member: EvolutionMember; 
   );
 }
 
-function RankingRow({ entry }: { entry: MatchupEntry }) {
+function RankingRow({ entry, t }: { entry: MatchupEntry; t: T }) {
   const tier = TIERS[entry.tier];
+  const tierLabel = t(tier.labelKey);
   const name = entry.nickname && entry.nickname !== entry.speciesName ? `${entry.nickname} (${entry.speciesName})` : entry.speciesName;
   return (
     <li className={`battle-row tier-${entry.tier}`}>
-      <span className={`tier-arrow tier-${entry.tier}`} role="img" aria-label={tier.label} title={tier.label}>{tier.arrow}</span>
+      <span className={`tier-arrow tier-${entry.tier}`} role="img" aria-label={tierLabel} title={tierLabel}>{tier.arrow}</span>
       <PokemonSprite spriteKey={entry.spriteKey} label={entry.speciesName} size={48} />
       <div className="battle-row-main">
-        <strong>{name}</strong> <span className="muted small">Nv. {entry.level}</span>
-        <DangerPill defenseFactor={entry.defenseFactor} />
+        <strong>{name}</strong> <span className="muted small">{t("slot.level", { level: entry.level })}</span>
+        <DangerPill defenseFactor={entry.defenseFactor} t={t} />
         <div className="battle-types">
           {entry.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}
         </div>
@@ -220,7 +227,7 @@ function RankingRow({ entry }: { entry: MatchupEntry }) {
             </span>
           </>
         ) : (
-          <span className="muted small">Sin movimientos de daño</span>
+          <span className="muted small">{t("battle.noDamage")}</span>
         )}
       </div>
     </li>

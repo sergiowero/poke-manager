@@ -7,18 +7,21 @@ import { BattleView } from "./components/BattleView";
 import { PokemonEditor } from "./components/PokemonEditor";
 import { BackupsView, GameList, InventoryView, TrainerView } from "./components/OtherViews";
 import { ErrorBanner } from "./components/common";
+import { LanguageSelect, useT } from "./I18nProvider";
+import type { MessageKey } from "./i18n";
 
 type View = "boxes" | "battle" | "trainer" | "inventory" | "backups";
 
-const VIEWS: { id: View; label: string }[] = [
-  { id: "boxes", label: "Cajas" },
-  { id: "battle", label: "Combate" },
-  { id: "trainer", label: "Entrenador" },
-  { id: "inventory", label: "Mochila" },
-  { id: "backups", label: "Backups" },
+const VIEWS: { id: View; label: MessageKey }[] = [
+  { id: "boxes", label: "nav.boxes" },
+  { id: "battle", label: "nav.battle" },
+  { id: "trainer", label: "nav.trainer" },
+  { id: "inventory", label: "nav.inventory" },
+  { id: "backups", label: "nav.backups" },
 ];
 
 export function App() {
+  const t = useT();
   const client = useQueryClient();
   const [saveId, setSaveId] = useState<string | null>(null);
   const [view, setView] = useState<View>("boxes");
@@ -83,9 +86,7 @@ export function App() {
     setBusy(true);
     try {
       const result = await api.write(saveId, force);
-      setNotice(result.backup
-        ? `Partida guardada. Backup previo: ${result.backup.id}.`
-        : "Partida guardada.");
+      setNotice(result.backup ? t("app.savedBackup", { id: result.backup.id }) : t("app.saved"));
       refresh();
       void client.invalidateQueries({ queryKey: ["backups"] });
     } catch (e) {
@@ -98,9 +99,9 @@ export function App() {
 
   const revert = async () => {
     if (!saveId) return;
-    if (dirty && !window.confirm("¿Descartar todos los cambios sin guardar y volver a cargar la partida del disco?")) return;
+    if (dirty && !window.confirm(t("app.confirmDiscard"))) return;
     await open(saveId, true);
-    setNotice("Partida recargada desde el disco.");
+    setNotice(t("app.reloaded"));
   };
 
   const transfer = async (from: SlotRef, to: SlotRef, copy: boolean) => {
@@ -121,7 +122,8 @@ export function App() {
         <header className="topbar">
           <span className="brand">Poke Manager</span>
           <span className="spacer" />
-          <span className="muted small">Editor de partidas para Azahar · PKHeX.Core</span>
+          <span className="muted small">{t("app.tagline")}</span>
+          <LanguageSelect />
         </header>
         <main>
           <GameList status={status.data} games={games.data} loading={games.isLoading} onOpen={(id) => void open(id)}
@@ -135,42 +137,43 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <span className="brand">Poke Manager</span>
-        <button type="button" className="game-chip" onClick={close} title="Cambiar de partida">
+        <button type="button" className="game-chip" onClick={close} title={t("app.changeGame")}>
           {info.data.gameName} · {info.data.trainerName} ▾
         </button>
         <nav className="views">
           {VIEWS.filter((v) => v.id !== "inventory" || info.data.hasInventory).map((v) => (
             <button key={v.id} type="button" className={view === v.id ? "active" : ""} onClick={() => setView(v.id)}>
-              {v.label}
+              {t(v.label)}
             </button>
           ))}
         </nav>
         <span className="spacer" />
-        <span className={dirty ? "save-state dirty" : "save-state"}>{dirty ? "● Cambios sin guardar" : "Sin cambios pendientes"}</span>
-        <button type="button" disabled={busy} onClick={() => void revert()}>{dirty ? "Descartar" : "Recargar"}</button>
-        <button type="button" className="primary" disabled={!dirty || busy} onClick={() => void save(false)} title="Hace un backup y escribe los cambios en el archivo de la partida">
-          Guardar partida
+        <span className={dirty ? "save-state dirty" : "save-state"}>{dirty ? t("app.unsaved") : t("app.noPending")}</span>
+        <button type="button" disabled={busy} onClick={() => void revert()}>{dirty ? t("app.discard") : t("app.reload")}</button>
+        <button type="button" className="primary" disabled={!dirty || busy} onClick={() => void save(false)} title={t("app.saveTitle")}>
+          {t("app.saveGame")}
         </button>
+        <LanguageSelect />
       </header>
 
       {status.data?.azaharRunning && (
-        <div className="banner banner-warn">Azahar está abierto. Ciérralo antes de guardar: si el juego guarda después, sobrescribirá tus cambios.</div>
+        <div className="banner banner-warn">{t("app.azaharOpen")}</div>
       )}
       {error && (
         <div className="banner banner-error" role="alert">
           <span>{error}</span>
-          {canForce && <button type="button" onClick={() => void save(true)}>Guardar de todos modos</button>}
-          <button type="button" className="link-button" onClick={clearMessages}>Cerrar</button>
+          {canForce && <button type="button" onClick={() => void save(true)}>{t("app.saveAnyway")}</button>}
+          <button type="button" className="link-button" onClick={clearMessages}>{t("common.close")}</button>
         </div>
       )}
       {notice && (
         <div className="banner banner-ok">
           <span>{notice}</span>
-          <button type="button" className="link-button" onClick={() => setNotice(null)}>Cerrar</button>
+          <button type="button" className="link-button" onClick={() => setNotice(null)}>{t("common.close")}</button>
         </div>
       )}
       {!info.data.checksumsValid && !dirty && (
-        <div className="banner banner-warn">Las sumas de verificación de esta partida no son válidas. Se corregirán al guardar.</div>
+        <div className="banner banner-warn">{t("app.badChecksums")}</div>
       )}
 
       <main>
@@ -181,7 +184,7 @@ export function App() {
               <PokemonEditor key={`${selected.kind}-${selected.box}-${selected.slot}`} saveId={saveId} meta={meta.data} loc={selected} onChanged={refresh} />
             ) : (
               <section className="panel editor placeholder">
-                <p>{meta.isLoading ? "Cargando datos del juego…" : "Selecciona un Pokémon o un hueco vacío para editarlo."}</p>
+                <p>{meta.isLoading ? t("app.loadingData") : t("app.selectPokemon")}</p>
                 <ErrorBanner message={meta.error ? errorMessage(meta.error) : null} />
               </section>
             )}
@@ -189,7 +192,7 @@ export function App() {
         )}
         {view === "battle" && (meta.data
           ? <BattleView saveId={saveId} meta={meta.data} />
-          : <section className="panel placeholder"><p>{meta.isLoading ? "Cargando datos del juego…" : "No se pudieron cargar los datos del juego."}</p></section>)}
+          : <section className="panel placeholder"><p>{meta.isLoading ? t("app.loadingData") : t("app.dataFailed")}</p></section>)}
         {view === "trainer" && <TrainerView saveId={saveId} onChanged={refresh} />}
         {view === "inventory" && <InventoryView saveId={saveId} onChanged={refresh} />}
         {view === "backups" && <BackupsView gameId={saveId} onRestored={close} />}

@@ -2,6 +2,7 @@ import type {
   BackupManifest, BoxDto, BoxInfo, GameDto, Legality, Matchup, Meta, PokemonDetail, PokemonEdit, PokemonSummary,
   Pouch, SaveInfo, SlotRef, SpeciesOptions, Status, Trainer, TrainerEdit, WriteResponse,
 } from "./types";
+import { tr, type Language } from "./i18n";
 
 /** An error whose message comes from the server and is meant to be shown to the user. */
 export class ApiError extends Error {
@@ -19,10 +20,10 @@ async function request<T>(method: string, url: string, body?: unknown, raw?: Bod
       body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
     });
   } catch {
-    throw new ApiError("No se pudo conectar con Poke Manager. ¿Sigue en marcha el servidor?", 0);
+    throw new ApiError(tr("error.connect"), 0);
   }
   if (!response.ok) {
-    let message = `Error ${response.status}`;
+    let message = tr("error.generic", { status: response.status });
     try {
       const data = await response.json();
       if (typeof data?.error === "string") message = data.error;
@@ -40,6 +41,7 @@ const slotPath = (id: string, loc: SlotRef) => `/api/saves/${id}/slots/${loc.kin
 export const api = {
   status: () => request<Status>("GET", "/api/status"),
   games: () => request<GameDto[]>("GET", "/api/games"),
+  setLanguage: (language: Language) => request<{ language: Language }>("PUT", "/api/language", { language }),
 
   open: (gameId: string, reload = false) =>
     request<{ id: string; info: SaveInfo }>("POST", "/api/saves/open", { gameId, reload }),

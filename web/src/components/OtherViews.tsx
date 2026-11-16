@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
 import type { GameDto, ItemSlot, Pouch, Status, Trainer, TrainerEdit } from "../types";
+import { useI18n, useT } from "../I18nProvider";
+import type { MessageKey } from "../i18n";
 import { ErrorBanner, HelpLink, ItemSprite, Picker, type PickerOption } from "./common";
 
 const numberOr = (text: string, fallback: number) => {
@@ -18,23 +20,24 @@ export function GameList({ status, games, loading, onOpen, error }: {
   onOpen: (gameId: string) => void;
   error: string | null;
 }) {
+  const { t, rich, locale } = useI18n();
   return (
     <div className="page narrow">
-      <h1>Tus partidas</h1>
+      <h1>{t("games.title")}</h1>
       <ErrorBanner message={error} />
       {status && !status.azaharFound && (
         <div className="banner banner-warn">
-          No se encontró la carpeta de datos de Azahar. Arranca Poke Manager con <code>--azahar-user &lt;carpeta&gt;</code>.
+          {rich("games.noAzahar", { command: <code>--azahar-user &lt;dir&gt;</code> })}
         </div>
       )}
       {status?.azaharRunning && (
         <div className="banner banner-warn">
-          Azahar está abierto. Puedes explorar y editar, pero ciérralo antes de guardar los cambios en la partida.
+          {t("games.azaharRunning")}
         </div>
       )}
-      {loading && <p className="muted">Buscando partidas…</p>}
+      {loading && <p className="muted">{t("games.searching")}</p>}
       {games && games.length === 0 && status?.azaharFound && (
-        <p>No hay ninguna partida de Pokémon en la tarjeta SD de Azahar ({status.sdmcDir}).</p>
+        <p>{t("games.none", { dir: status.sdmcDir ?? "" })}</p>
       )}
       <ul className="game-list">
         {games?.map(({ game, dirty, backups }) => (
@@ -43,19 +46,19 @@ export function GameList({ status, games, loading, onOpen, error }: {
               <h2>{game.gameName}</h2>
               {game.valid ? (
                 <p>
-                  Entrenador <strong>{game.trainerName}</strong> · {game.playTime} jugadas · Gen {game.generation}
+                  {t("games.trainer", { name: game.trainerName, time: game.playTime, gen: game.generation })}
                 </p>
               ) : (
                 <p className="problem">{game.problem}</p>
               )}
               <p className="muted small">
-                Guardado el {new Date(game.lastModified).toLocaleString()} · {backups} backup{backups === 1 ? "" : "s"}
-                {dirty && " · cambios sin guardar"}
+                {t("games.saved", { date: new Date(game.lastModified).toLocaleString(locale), backups: t(backups === 1 ? "games.backups.one" : "games.backups.other", { count: backups }) })}
+                {dirty && t("games.unsavedChanges")}
               </p>
               <p className="muted small mono">{game.savePath}</p>
             </div>
             <button type="button" className="primary" disabled={!game.valid} onClick={() => onOpen(game.id)}>
-              Abrir
+              {t("games.open")}
             </button>
           </li>
         ))}
@@ -67,6 +70,7 @@ export function GameList({ status, games, loading, onOpen, error }: {
 // ----- Trainer --------------------------------------------------------------------------------
 
 export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: () => void }) {
+  const { t, locale } = useI18n();
   const trainer = useQuery({ queryKey: ["trainer", saveId], queryFn: () => api.trainer(saveId) });
   const [draft, setDraft] = useState<TrainerEdit>({});
   const [error, setError] = useState<string | null>(null);
@@ -74,8 +78,8 @@ export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: 
 
   useEffect(() => setDraft({}), [trainer.data]);
 
-  if (!trainer.data) return <div className="page narrow"><p className="muted">Cargando…</p></div>;
-  const t: Trainer = trainer.data;
+  if (!trainer.data) return <div className="page narrow"><p className="muted">{t("common.loading")}</p></div>;
+  const tr: Trainer = trainer.data;
   const dirty = Object.keys(draft).length > 0;
   const patch = (changes: TrainerEdit) => {
     setSaved(false);
@@ -96,49 +100,47 @@ export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: 
 
   return (
     <div className="page narrow">
-      <h1>Entrenador</h1>
+      <h1>{t("trainer.title")}</h1>
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       <section className="panel form-grid">
         <label className="field">
-          <span>Nombre</span>
-          <input value={draft.name ?? t.name} maxLength={t.maxNameLength} onChange={(event) => patch({ name: event.target.value })} />
+          <span>{t("trainer.name")}</span>
+          <input value={draft.name ?? tr.name} maxLength={tr.maxNameLength} onChange={(event) => patch({ name: event.target.value })} />
         </label>
         <label className="field">
-          <span>Género</span>
-          <select value={draft.gender ?? t.gender} onChange={(event) => patch({ gender: Number(event.target.value) })}>
-            <option value={0}>Chico</option>
-            <option value={1}>Chica</option>
+          <span>{t("trainer.gender")}</span>
+          <select value={draft.gender ?? tr.gender} onChange={(event) => patch({ gender: Number(event.target.value) })}>
+            <option value={0}>{t("origin.boy")}</option>
+            <option value={1}>{t("origin.girl")}</option>
           </select>
         </label>
         <label className="field">
-          <span>ID de entrenador ({t.tidDigits} dígitos)</span>
-          <input type="number" min={0} value={draft.tid ?? t.tid} onChange={(event) => patch({ tid: numberOr(event.target.value, t.tid) })} />
+          <span>{t("trainer.tid", { digits: tr.tidDigits })}</span>
+          <input type="number" min={0} value={draft.tid ?? tr.tid} onChange={(event) => patch({ tid: numberOr(event.target.value, tr.tid) })} />
         </label>
         <label className="field">
-          <span>ID secreto</span>
-          <input type="number" min={0} value={draft.sid ?? t.sid} onChange={(event) => patch({ sid: numberOr(event.target.value, t.sid) })} />
+          <span>{t("trainer.sid")}</span>
+          <input type="number" min={0} value={draft.sid ?? tr.sid} onChange={(event) => patch({ sid: numberOr(event.target.value, tr.sid) })} />
         </label>
         <label className="field">
-          <span>Dinero (máx. {t.maxMoney.toLocaleString()})</span>
-          <input type="number" min={0} max={t.maxMoney} value={draft.money ?? t.money} onChange={(event) => patch({ money: numberOr(event.target.value, t.money) })} />
+          <span>{t("trainer.money", { max: tr.maxMoney.toLocaleString(locale) })}</span>
+          <input type="number" min={0} max={tr.maxMoney} value={draft.money ?? tr.money} onChange={(event) => patch({ money: numberOr(event.target.value, tr.money) })} />
         </label>
         <div className="field">
-          <span>Tiempo jugado (h : min : s)</span>
+          <span>{t("trainer.playTime")}</span>
           <div className="inline-inputs">
-            <input type="number" min={0} max={999} aria-label="Horas" value={draft.playedHours ?? t.playedHours} onChange={(event) => patch({ playedHours: numberOr(event.target.value, t.playedHours) })} />
-            <input type="number" min={0} max={59} aria-label="Minutos" value={draft.playedMinutes ?? t.playedMinutes} onChange={(event) => patch({ playedMinutes: numberOr(event.target.value, t.playedMinutes) })} />
-            <input type="number" min={0} max={59} aria-label="Segundos" value={draft.playedSeconds ?? t.playedSeconds} onChange={(event) => patch({ playedSeconds: numberOr(event.target.value, t.playedSeconds) })} />
+            <input type="number" min={0} max={999} aria-label={t("trainer.hours")} value={draft.playedHours ?? tr.playedHours} onChange={(event) => patch({ playedHours: numberOr(event.target.value, tr.playedHours) })} />
+            <input type="number" min={0} max={59} aria-label={t("trainer.minutes")} value={draft.playedMinutes ?? tr.playedMinutes} onChange={(event) => patch({ playedMinutes: numberOr(event.target.value, tr.playedMinutes) })} />
+            <input type="number" min={0} max={59} aria-label={t("trainer.seconds")} value={draft.playedSeconds ?? tr.playedSeconds} onChange={(event) => patch({ playedSeconds: numberOr(event.target.value, tr.playedSeconds) })} />
           </div>
         </div>
-        <p className="muted wide">Idioma de la partida: {t.languageName || t.language}</p>
-        <p className="hint wide">
-          Cambiar el nombre o los ID no actualiza a los Pokémon que ya tienes: seguirán con el entrenador original anterior.
-        </p>
+        <p className="muted wide">{t("trainer.gameLanguage", { name: tr.languageName || tr.language })}</p>
+        <p className="hint wide">{t("trainer.hint")}</p>
       </section>
       <div className="editor-actions">
-        <button type="button" className="primary" disabled={!dirty} onClick={() => void apply()}>Aplicar cambios</button>
-        <button type="button" disabled={!dirty} onClick={() => setDraft({})}>Deshacer</button>
-        {saved && <span className="muted">Aplicado. Pulsa “Guardar partida” para escribirlo en el archivo.</span>}
+        <button type="button" className="primary" disabled={!dirty} onClick={() => void apply()}>{t("common.apply")}</button>
+        <button type="button" disabled={!dirty} onClick={() => setDraft({})}>{t("common.undo")}</button>
+        {saved && <span className="muted">{t("trainer.applied")}</span>}
       </div>
     </div>
   );
@@ -147,16 +149,17 @@ export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: 
 // ----- Inventory ------------------------------------------------------------------------------
 
 export function InventoryView({ saveId, onChanged }: { saveId: string; onChanged: () => void }) {
+  const t = useT();
   const inventory = useQuery({ queryKey: ["inventory", saveId], queryFn: () => api.inventory(saveId) });
   const [active, setActive] = useState<string | null>(null);
 
-  if (!inventory.data) return <div className="page"><p className="muted">Cargando…</p></div>;
-  if (inventory.data.length === 0) return <div className="page"><p>Esta partida no tiene mochila editable.</p></div>;
+  if (!inventory.data) return <div className="page"><p className="muted">{t("common.loading")}</p></div>;
+  if (inventory.data.length === 0) return <div className="page"><p>{t("inventory.none")}</p></div>;
   const pouch = inventory.data.find((p) => p.type === active) ?? inventory.data[0];
 
   return (
     <div className="page">
-      <h1>Mochila</h1>
+      <h1>{t("inventory.title")}</h1>
       <nav className="tabs">
         {inventory.data.map((p) => (
           <button key={p.type} type="button" className={p.type === pouch.type ? "active" : ""} onClick={() => setActive(p.type)}>
@@ -178,6 +181,7 @@ export function InventoryView({ saveId, onChanged }: { saveId: string; onChanged
 }
 
 function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch; onSaved: () => void }) {
+  const t = useT();
   const [items, setItems] = useState<ItemSlot[]>(pouch.items);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -222,20 +226,20 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       <div className="pouch-toolbar">
         <div className="pouch-add">
-          <Picker options={available} value={null} placeholder={full ? "Bolsillo lleno" : "Añadir objeto…"} disabled={full || available.length === 0} ariaLabel="Añadir objeto" onChange={add} />
+          <Picker options={available} value={null} placeholder={full ? t("inventory.full") : t("inventory.add")} disabled={full || available.length === 0} ariaLabel={t("inventory.addLabel")} onChange={add} />
         </div>
-        <span className="muted">{items.length} / {pouch.capacity} objetos distintos</span>
+        <span className="muted">{t("inventory.count", { count: items.length, capacity: pouch.capacity })}</span>
         <span className="spacer" />
-        <button type="button" onClick={() => change(items.map((i) => ({ ...i, count: i.maxCount })))} disabled={items.length === 0}>Todo al máximo</button>
-        <button type="button" disabled={!dirty} onClick={() => { setItems(pouch.items); setDirty(false); }}>Deshacer</button>
-        <button type="button" className="primary" disabled={!dirty} onClick={() => void save()}>Aplicar cambios</button>
+        <button type="button" onClick={() => change(items.map((i) => ({ ...i, count: i.maxCount })))} disabled={items.length === 0}>{t("inventory.maxAll")}</button>
+        <button type="button" disabled={!dirty} onClick={() => { setItems(pouch.items); setDirty(false); }}>{t("common.undo")}</button>
+        <button type="button" className="primary" disabled={!dirty} onClick={() => void save()}>{t("common.apply")}</button>
       </div>
       {items.length === 0 ? (
-        <p className="muted">Este bolsillo está vacío.</p>
+        <p className="muted">{t("inventory.empty")}</p>
       ) : (
         <table className="item-table">
           <thead>
-            <tr><th>Objeto</th><th>Cantidad</th><th /><th /></tr>
+            <tr><th>{t("inventory.item")}</th><th>{t("inventory.quantity")}</th><th /><th /></tr>
           </thead>
           <tbody>
             {items.map((item, index) => (
@@ -250,16 +254,16 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
                     min={1}
                     max={item.maxCount}
                     value={item.count}
-                    aria-label={`Cantidad de ${item.name}`}
+                    aria-label={t("inventory.quantityOf", { name: item.name })}
                     onChange={(event) =>
                       change(items.map((it, i) => (i === index ? { ...it, count: Math.max(1, Math.min(it.maxCount, numberOr(event.target.value, 1))) } : it)))
                     }
                   />
                   <span className="muted small"> / {item.maxCount}</span>
                 </td>
-                <td><HelpLink url={item.helpUrl} label="Ayuda" title={`Ver ${item.name} en Dittobase`} /></td>
+                <td><HelpLink url={item.helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name: item.name })} /></td>
                 <td>
-                  <button type="button" className="link-button danger-text" onClick={() => change(items.filter((_, i) => i !== index))}>Quitar</button>
+                  <button type="button" className="link-button danger-text" onClick={() => change(items.filter((_, i) => i !== index))}>{t("inventory.remove")}</button>
                 </td>
               </tr>
             ))}
@@ -272,14 +276,15 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
 
 // ----- Backups --------------------------------------------------------------------------------
 
-const REASONS: Record<string, string> = {
-  manual: "Manual",
-  "before-write": "Automático (antes de guardar)",
-  "before-restore": "Automático (antes de restaurar)",
-  "before-trade": "Automático (antes de intercambio)",
+const REASON_KEYS: Record<string, MessageKey> = {
+  manual: "backups.reason.manual",
+  "before-write": "backups.reason.before-write",
+  "before-restore": "backups.reason.before-restore",
+  "before-trade": "backups.reason.before-trade",
 };
 
 export function BackupsView({ gameId, onRestored }: { gameId: string; onRestored: () => void }) {
+  const { t, locale } = useI18n();
   const client = useQueryClient();
   const backups = useQuery({ queryKey: ["backups", gameId], queryFn: () => api.backups(gameId) });
   const [label, setLabel] = useState("");
@@ -302,50 +307,50 @@ export function BackupsView({ gameId, onRestored }: { gameId: string; onRestored
   };
 
   const restore = async (id: string) => {
-    if (!window.confirm("¿Restaurar este backup? La partida actual se guardará antes como otro backup. Los cambios sin guardar del editor se perderán.")) return;
-    if (await run(() => api.restoreBackup(id, false), "Backup restaurado. El estado anterior quedó guardado como un backup automático.")) onRestored();
+    if (!window.confirm(t("backups.confirmRestore"))) return;
+    if (await run(() => api.restoreBackup(id, false), t("backups.restored"))) onRestored();
   };
 
   return (
     <div className="page">
-      <h1>Backups</h1>
+      <h1>{t("backups.title")}</h1>
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       {notice && <div className="banner banner-ok">{notice}</div>}
       <section className="panel pouch-toolbar">
-        <input className="grow" placeholder="Etiqueta (opcional), p. ej. antes de la Liga" value={label} onChange={(event) => setLabel(event.target.value)} />
+        <input className="grow" placeholder={t("backups.labelPlaceholder")} value={label} onChange={(event) => setLabel(event.target.value)} />
         <button
           type="button"
           className="primary"
-          onClick={() => void run(() => api.createBackup(gameId, label), "Backup creado a partir del archivo en disco.").then((ok) => ok && setLabel(""))}
+          onClick={() => void run(() => api.createBackup(gameId, label), t("backups.created")).then((ok) => ok && setLabel(""))}
         >
-          Crear backup ahora
+          {t("backups.createNow")}
         </button>
       </section>
-      <p className="hint">Los backups copian el archivo de la partida tal como está en disco, sin los cambios del editor que aún no hayas guardado.</p>
-      {backups.data?.length === 0 && <p className="muted">Todavía no hay backups de esta partida.</p>}
+      <p className="hint">{t("backups.hint")}</p>
+      {backups.data?.length === 0 && <p className="muted">{t("backups.none")}</p>}
       {backups.data && backups.data.length > 0 && (
         <table className="item-table">
           <thead>
-            <tr><th>Fecha</th><th>Tipo</th><th>Entrenador</th><th>Tiempo</th><th>Etiqueta</th><th /></tr>
+            <tr><th>{t("backups.date")}</th><th>{t("backups.type")}</th><th>{t("backups.trainer")}</th><th>{t("backups.time")}</th><th>{t("backups.label")}</th><th /></tr>
           </thead>
           <tbody>
             {backups.data.map((b) => (
               <tr key={b.id}>
-                <td>{new Date(b.createdUtc).toLocaleString()}</td>
-                <td>{REASONS[b.reason] ?? b.reason}</td>
+                <td>{new Date(b.createdUtc).toLocaleString(locale)}</td>
+                <td>{REASON_KEYS[b.reason] ? t(REASON_KEYS[b.reason]) : b.reason}</td>
                 <td>{b.trainerName || "—"}</td>
                 <td>{b.playTime || "—"}</td>
                 <td>{b.label ?? ""}</td>
                 <td className="row-actions">
-                  <button type="button" onClick={() => void restore(b.id)}>Restaurar</button>
+                  <button type="button" onClick={() => void restore(b.id)}>{t("backups.restore")}</button>
                   <button
                     type="button"
                     className="link-button danger-text"
                     onClick={() => {
-                      if (window.confirm("¿Borrar este backup? No se puede deshacer.")) void run(() => api.deleteBackup(b.id));
+                      if (window.confirm(t("backups.confirmDelete"))) void run(() => api.deleteBackup(b.id));
                     }}
                   >
-                    Borrar
+                    {t("backups.delete")}
                   </button>
                 </td>
               </tr>
