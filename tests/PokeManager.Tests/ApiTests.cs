@@ -164,6 +164,21 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.False((await Get<SaveInfo>($"/api/saves/{_game}")).Dirty);
     }
 
+    [Fact]
+    public async Task Matchup_includes_the_defensive_profile_without_dirtying_the_save()
+    {
+        await OpenSave();
+
+        var matchup = await Get<MatchupDto>($"/api/saves/{_game}/matchup/6?level=50");
+
+        var rock = Assert.Single(matchup.Target.Defenses, d => d.Type == 5);
+        Assert.Equal(4, rock.Multiplier);
+        Assert.False(string.IsNullOrEmpty(rock.Name));
+        Assert.Equal(0, Assert.Single(matchup.Target.Defenses, d => d.Type == 4).Multiplier);
+        Assert.DoesNotContain(matchup.Target.Defenses, d => d.Multiplier == 1);
+        Assert.False((await Get<SaveInfo>($"/api/saves/{_game}")).Dirty);
+    }
+
     [Theory]
     [InlineData("0")]
     [InlineData("999")]

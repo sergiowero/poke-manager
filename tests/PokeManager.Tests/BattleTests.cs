@@ -6,6 +6,7 @@ namespace PokeManager.Tests;
 
 public sealed class BattleTests : IDisposable
 {
+    private const int Snorlax = 143, Dragonair = 148, Dragonite = 149;
     private const int Bulbasaur = 1, Squirtle = 7, Charizard = 6, Pikachu = 25, Rotom = 479;
     private const int Charmander = 4, Charmeleon = 5, Pichu = 172, Raichu = 26, Vulpix = 37, Ninetales = 38, Tauros = 128;
     private const int Eevee = 133, Vaporeon = 134, Jolteon = 135, Flareon = 136, Espeon = 196, Umbreon = 197, Leafeon = 470, Glaceon = 471, Sylveon = 700;
@@ -33,6 +34,51 @@ public sealed class BattleTests : IDisposable
         Assert.Equal(4, chart.Effectiveness(TypeChart.Fire, [TypeChart.Grass, TypeChart.Bug]));
         Assert.Equal(0, chart.Effectiveness(TypeChart.Dragon, [TypeChart.Fairy]));
         Assert.Equal(1, chart.Effectiveness(TypeChart.Normal, [TypeChart.Normal]));
+    }
+
+    [Fact]
+    public void Defensive_profile_of_a_dual_type_multiplies_every_attacking_type_of_the_generation()
+    {
+        var profile = TypeChart.ForGeneration(7).DefensiveProfile([TypeChart.Fire, TypeChart.Flying]);
+
+        Assert.Equal(18, profile.Count);
+        Assert.Equal(4, profile[TypeChart.Rock]);
+        Assert.Equal(2, profile[TypeChart.Water]);
+        Assert.Equal(2, profile[TypeChart.Electric]);
+        Assert.Equal(0, profile[TypeChart.Ground]);
+        Assert.Equal(0.25, profile[TypeChart.Grass]);
+        Assert.Equal(0.25, profile[TypeChart.Bug]);
+        Assert.Equal(0.5, profile[TypeChart.Fairy]);
+        Assert.Equal(1, profile[TypeChart.Normal]);
+    }
+
+    [Fact]
+    public void Defensive_profile_of_a_single_type_uses_its_own_multipliers()
+    {
+        var profile = TypeChart.ForGeneration(7).DefensiveProfile([TypeChart.Normal]);
+
+        Assert.Equal(2, profile[TypeChart.Fighting]);
+        Assert.Equal(0, profile[TypeChart.Ghost]);
+        Assert.Equal(1, profile[TypeChart.Fire]);
+    }
+
+    [Fact]
+    public void Classic_defensive_profile_has_no_fairy_and_keeps_dragon_and_ice_super_effective_on_dragon()
+    {
+        var profile = TypeChart.ForGeneration(5).DefensiveProfile([TypeChart.Dragon]);
+
+        Assert.Equal(17, profile.Count);
+        Assert.DoesNotContain(TypeChart.Fairy, profile.Keys);
+        Assert.Equal(2, profile[TypeChart.Dragon]);
+        Assert.Equal(2, profile[TypeChart.Ice]);
+    }
+
+    [Fact]
+    public void Attacking_types_of_a_generation_exclude_fairy_before_gen6()
+    {
+        Assert.Contains(TypeChart.Fairy, TypeChart.ForGeneration(6).AttackingTypes);
+        Assert.DoesNotContain(TypeChart.Fairy, TypeChart.ForGeneration(4).AttackingTypes);
+        Assert.Equal(17, TypeChart.ForGeneration(4).AttackingTypes.Count);
     }
 
     // ----- Matchup tiers -----------------------------------------------------------------------
@@ -174,6 +220,56 @@ public sealed class BattleTests : IDisposable
         Assert.Equal(Surf, water.BestMove!.Move);
         Assert.Equal(2, water.BestMove.Effectiveness);
         Assert.Equal(MatchupTier.Unfavorable, ranking[1].Tier);
+    }
+
+    [Fact]
+    public void The_defensive_profile_of_a_dual_type_target_lists_its_weaknesses_resistances_and_immunities()
+    {
+        var defenses = OpenUltraSun().GetMatchup(Charizard, 0, 50).Target.Defenses;
+
+        double Of(int type) => Assert.Single(defenses, d => d.Type == type).Multiplier;
+        Assert.Equal(4, Of(TypeChart.Rock));
+        Assert.Equal(2, Of(TypeChart.Water));
+        Assert.Equal(2, Of(TypeChart.Electric));
+        Assert.All([TypeChart.Fire, TypeChart.Fighting, TypeChart.Steel, TypeChart.Fairy], t => Assert.Equal(0.5, Of(t)));
+        Assert.All([TypeChart.Grass, TypeChart.Bug], t => Assert.Equal(0.25, Of(t)));
+        Assert.Equal(0, Of(TypeChart.Ground));
+        Assert.Equal("Roca", defenses.Single(d => d.Type == TypeChart.Rock).Name);
+    }
+
+    [Fact]
+    public void The_defensive_profile_leaves_out_neutral_types_and_lists_each_type_once()
+    {
+        var defenses = OpenUltraSun().GetMatchup(Snorlax, 0, 50).Target.Defenses;
+
+        Assert.DoesNotContain(defenses, d => d.Multiplier == 1);
+        Assert.Equal(defenses.Count, defenses.Select(d => d.Type).Distinct().Count());
+        Assert.Equal([(TypeChart.Fighting, 2d), (TypeChart.Ghost, 0d)], defenses.Select(d => (d.Type, d.Multiplier)).ToArray());
+    }
+
+    [Fact]
+    public void The_defensive_profile_of_a_gen4_save_has_no_fairy_and_dragon_is_weak_to_dragon_and_ice()
+    {
+        var sav = BlankSaveFile.Get(GameVersion.D, "Tester", LanguageID.Spanish);
+        var session = SaveSession.FromSaveFile(sav, Path.Combine(_azahar.Root, "gen4-defenses.sav"));
+
+        var defenses = session.GetMatchup(Dragonite, 0, 50).Target.Defenses;
+        var dragon = session.GetMatchup(Dragonair, 0, 50).Target.Defenses;
+
+        Assert.DoesNotContain(defenses, d => d.Type == TypeChart.Fairy);
+        Assert.DoesNotContain(dragon, d => d.Type == TypeChart.Fairy);
+        Assert.Equal(2, Assert.Single(dragon, d => d.Type == TypeChart.Dragon).Multiplier);
+        Assert.Equal(2, Assert.Single(dragon, d => d.Type == TypeChart.Ice).Multiplier);
+    }
+
+    [Fact]
+    public void Computing_the_defensive_profile_does_not_dirty_the_save()
+    {
+        var session = OpenUltraSun();
+
+        session.GetMatchup(Charizard, 0, 50);
+
+        Assert.False(session.Dirty);
     }
 
     [Fact]

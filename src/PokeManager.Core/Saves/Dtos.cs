@@ -229,6 +229,9 @@ public sealed record EvolutionMember(int Species, string SpeciesName, int Form, 
 /// <summary>One stage of an evolution family: 0 is the root, 1 its direct evolutions, and so on. Never empty.</summary>
 public sealed record EvolutionStage(int Stage, IReadOnlyList<EvolutionMember> Members);
 
+/// <summary>How much damage an attacking type deals to the target (x4, x2, x0.5, x0.25 or x0). Neutral types are not listed.</summary>
+public sealed record TypeMultiplier(int Type, string Name, double Multiplier);
+
 /// <summary>The species/form looked up in the sandbox, with its stats at the chosen level.</summary>
 public sealed record MatchupTarget(
     int Species,
@@ -241,7 +244,8 @@ public sealed record MatchupTarget(
     IReadOnlyList<int> BaseStats,
     IReadOnlyList<StatRangeDto> StatRanges,
     IReadOnlyList<FormOption> Forms,
-    IReadOnlyList<EvolutionStage> Family);
+    IReadOnlyList<EvolutionStage> Family,
+    IReadOnlyList<TypeMultiplier> Defenses);
 
 public sealed record MatchupMove(int Move, string Name, int Type, string TypeName, int Power, bool Stab, double Effectiveness, double Score);
 

@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
-import type { EvolutionMember, Meta, MatchupEntry } from "../types";
-import { DEFAULT_LEVEL, MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, isSameMember, searchSpecies } from "../matchup";
+import type { EvolutionMember, Meta, MatchupEntry, TypeMultiplier } from "../types";
+import type { DefenseGroup } from "../matchup";
+import { DEFAULT_LEVEL, MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefenses, isSameMember, searchSpecies } from "../matchup";
+import { DangerPill } from "./DangerPill";
 import { ErrorBanner, PokemonSprite, TypeBadge } from "./common";
 
 interface Selection {
@@ -113,6 +115,8 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
               </div>
             </div>
 
+            <DefenseProfile defenses={data.target.defenses} />
+
             <h3>Familia evolutiva</h3>
             <ol className="battle-family" aria-label="Familia evolutiva">
               {data.target.family.map((stage) => (
@@ -163,6 +167,38 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
   );
 }
 
+function DefenseProfile({ defenses }: { defenses: TypeMultiplier[] }) {
+  const { weaknesses, strengths } = groupDefenses(defenses);
+  return (
+    <div className="battle-defenses">
+      <DefenseSection title="Debilidades" groups={weaknesses} />
+      <DefenseSection title="Fortalezas" groups={strengths} />
+    </div>
+  );
+}
+
+function DefenseSection({ title, groups }: { title: string; groups: DefenseGroup[] }) {
+  return (
+    <section className="battle-defense-section" aria-label={title}>
+      <h3>{title}</h3>
+      <dl>
+        {groups.map((group) => (
+          <div key={group.multiplier} className="battle-defense-group">
+            <dt>{group.label}</dt>
+            <dd>
+              {group.types.length === 0 ? (
+                <span className="muted small">Ninguna</span>
+              ) : (
+                group.types.map((type) => <TypeBadge key={type.type} type={type.type} name={type.name} />)
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function FamilyMember({ member, current, onSelect }: { member: EvolutionMember; current: boolean; onSelect: () => void }) {
   const label = member.formName ? `${member.speciesName} · ${member.formName}` : member.speciesName;
   return (
@@ -185,6 +221,7 @@ function RankingRow({ entry }: { entry: MatchupEntry }) {
       <PokemonSprite spriteKey={entry.spriteKey} label={entry.speciesName} size={48} />
       <div className="battle-row-main">
         <strong>{name}</strong> <span className="muted small">Nv. {entry.level}</span>
+        <DangerPill defenseFactor={entry.defenseFactor} />
         <div className="battle-types">
           {entry.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}
         </div>

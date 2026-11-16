@@ -1,4 +1,4 @@
-import type { MatchupTier } from "./types";
+import type { MatchupTier, TypeMultiplier } from "./types";
 
 export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 100;
@@ -37,3 +37,39 @@ export const formatEffectiveness = (value: number) => `×${value}`;
 /** Whether a family member is the species/form currently being looked up. */
 export const isSameMember = (member: { species: number; form: number }, target: { species: number; form: number }) =>
   member.species === target.species && member.form === target.form;
+
+export interface DefenseGroup {
+  multiplier: number;
+  label: string;
+  types: TypeMultiplier[];
+}
+
+/** Multipliers shown as weaknesses and as strengths (resistances and immunities), in display order. */
+export const WEAKNESS_MULTIPLIERS = [4, 2];
+export const STRENGTH_MULTIPLIERS = [0.5, 0.25, 0];
+
+/** Minimum defensive factor at which a party member is flagged as taking extra damage. */
+export const DANGER_THRESHOLD = 2;
+
+const groupBy = (defenses: TypeMultiplier[], multipliers: number[]): DefenseGroup[] =>
+  multipliers.map((multiplier) => ({
+    multiplier,
+    label: formatEffectiveness(multiplier),
+    types: defenses.filter((d) => d.multiplier === multiplier),
+  }));
+
+/** Splits the target's defensive profile into weaknesses (×4, ×2) and strengths (×0.5, ×0.25, ×0), keeping empty groups. */
+export const groupDefenses = (defenses: TypeMultiplier[]) => ({
+  weaknesses: groupBy(defenses, WEAKNESS_MULTIPLIERS),
+  strengths: groupBy(defenses, STRENGTH_MULTIPLIERS),
+});
+
+/** The danger pill of a party member, or null when the target's types cannot hit it super effectively. */
+export function dangerPill(defenseFactor: number): { text: string; label: string } | null {
+  if (defenseFactor < DANGER_THRESHOLD) return null;
+  const factor = formatEffectiveness(defenseFactor);
+  return {
+    text: `Recibe ${factor}`,
+    label: `Recibe ${factor} de daño: los tipos del rival le hacen daño superefectivo`,
+  };
+}

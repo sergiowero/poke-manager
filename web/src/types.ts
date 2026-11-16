@@ -337,6 +337,13 @@ export interface EvolutionStage {
   members: EvolutionMember[];
 }
 
+/** How much damage an attacking type deals to the target; neutral (×1) types are not listed. */
+export interface TypeMultiplier {
+  type: number;
+  name: string;
+  multiplier: number;
+}
+
 export interface MatchupTarget {
   species: number;
   speciesName: string;
@@ -349,6 +356,7 @@ export interface MatchupTarget {
   statRanges: StatRange[];
   forms: FormOption[];
   family: EvolutionStage[];
+  defenses: TypeMultiplier[];
 }
 
 export interface MatchupMove {
