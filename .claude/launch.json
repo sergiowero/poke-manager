@@ -15,6 +15,22 @@
         "5177"
       ],
       "port": 5177
+    },
+    {
+      "name": "poke-manager-dev",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "src/PokeManager.Cli",
+        "--",
+        "serve",
+        "--dev",
+        "--no-browser",
+        "--port",
+        "5177"
+      ],
+      "port": 5173
     }
   ]
 }

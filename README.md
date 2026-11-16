@@ -98,7 +98,7 @@ Los cambios viven en memoria hasta el paso 4. **Descartar** recarga la partida d
 ## Línea de comandos
 
 ```
-poke-manager serve [--port 5177] [--no-browser]
+poke-manager serve [--port 5177] [--no-browser] [--dev]
 poke-manager games
 poke-manager doctor
 poke-manager backup create [juego] [--label texto]
@@ -111,7 +111,7 @@ poke-manager trade [juego] [--source main|empty|backup:<id>] [--rom ruta] [--por
 
 | Comando | Descripción |
 | --- | --- |
-| `serve` | Arranca el editor web. |
+| `serve` | Arranca el editor web. Con `--dev` (solo desde el repositorio) arranca también Vite con recarga en caliente; ver [Desarrollo](#desarrollo). |
 | `games` | Lista las partidas detectadas, con entrenador, tiempo jugado y ruta. |
 | `doctor` | Muestra las rutas de Azahar detectadas y el ROM asociado a cada partida. |
 | `backup create` | Copia la partida tal como está en disco. |
@@ -216,6 +216,19 @@ con la API, de modo que toda la lógica de las partidas vive en `PokeManager.Cor
 
 ```bash
 dotnet test                                                      # Tests de Core y de la API
+dotnet run --project src/PokeManager.Cli -- serve --dev          # API + interfaz con recarga en caliente
+```
+
+`serve --dev` arranca la API (puerto 5177, o el de `--port`) y el servidor de Vite
+(`bun run dev` en `web`, puerto 5173 fijo), muestra la salida de ambos en la misma consola y abre
+el navegador en <http://localhost:5173> (salvo con `--no-browser`). Vite reenvía `/api` a la API de
+la misma sesión. No hace falta compilar la interfaz (`bun run build`) ni se modifica `web/dist`.
+Ctrl+C detiene la API y Vite; si Vite termina, la API también. Requiere [bun](https://bun.sh), haber
+ejecutado `bun install` en `web` y lanzarlo desde el repositorio, no desde un ejecutable publicado.
+
+Si prefieres dos terminales, el modo manual sigue funcionando:
+
+```bash
 dotnet run --project src/PokeManager.Cli -- serve --no-browser   # API en el puerto 5177
 cd web && bun run dev                                            # Interfaz con recarga en caliente
 ```

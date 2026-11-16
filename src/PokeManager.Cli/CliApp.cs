@@ -3,6 +3,7 @@ using System.Diagnostics;
 using PokeManager.Core;
 using PokeManager.Core.Azahar;
 using PokeManager.Core.Backups;
+using PokeManager.Core.Dev;
 using PokeManager.Core.Saves;
 using PokeManager.Core.Trade;
 using PokeManager.Server;
@@ -13,7 +14,7 @@ public static class CliApp
 {
     private static readonly HashSet<string> Flags = new(StringComparer.OrdinalIgnoreCase)
     {
-        "no-browser", "force", "keep", "no-room", "help", "all",
+        "no-browser", "dev", "force", "keep", "no-room", "help", "all",
     };
 
     private const string Help = """
@@ -21,7 +22,9 @@ public static class CliApp
 
         Uso: poke-manager <comando> [opciones]
 
-          serve [--port 5177] [--no-browser]        Abre el editor web en el navegador
+          serve [--port 5177] [--no-browser] [--dev]
+                                                    Abre el editor web en el navegador
+                                                    (--dev: API + Vite con recarga en caliente, solo desde el repositorio)
           games                                     Lista las partidas de Pokémon detectadas
           doctor                                    Muestra las rutas de Azahar detectadas
           backup create [juego] [--label texto]     Crea un backup de la partida
@@ -76,7 +79,7 @@ public static class CliApp
             Console.Error.WriteLine("Ejecuta `poke-manager help` para ver la ayuda.");
             return 2;
         }
-        catch (Exception e) when (e is SaveSessionException or BackupException or TradeException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is SaveSessionException or BackupException or TradeException or DevUiException or IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"Error: {e.Message}");
             return 1;
@@ -87,29 +90,53 @@ public static class CliApp
     {
         var port = args.IntOption("port", 5177);
         var noBrowser = args.Flag("no-browser");
+        var dev = args.Flag("dev");
         args.EnsureConsumed();
 
-        var webRoot = FindWebRoot();
-        var app = ServerApp.Build(new ServerOptions
+        // In development the UI comes from Vite, so the compiled one is neither needed nor touched.
+        var webRoot = dev ? null : FindWebRoot();
+        var vite = dev ? DevUiLauncher.Launch(DevUiLauncher.CreateViteStartInfo(DevUiLauncher.FindWebFolder(AppContext.BaseDirectory), port)) : null;
+        try
         {
-            Port = port,
-            Language = context.Language,
-            AzaharUserDir = context.AzaharUserDir,
-            AzaharExecutable = context.AzaharExecutable,
-            Paths = context.Paths,
-            WebRoot = webRoot,
-        });
+            var app = ServerApp.Build(new ServerOptions
+            {
+                Port = port,
+                Language = context.Language,
+                AzaharUserDir = context.AzaharUserDir,
+                AzaharExecutable = context.AzaharExecutable,
+                Paths = context.Paths,
+                WebRoot = webRoot,
+            });
 
-        await app.StartAsync();
-        var url = $"http://localhost:{port}";
-        Console.WriteLine($"Poke Manager en marcha: {url}");
-        if (webRoot is null)
-            Console.WriteLine("Aviso: la interfaz web no está compilada (ejecuta `bun run build` en la carpeta web). Solo está disponible la API.");
-        Console.WriteLine("Pulsa Ctrl+C para detenerlo.");
-        if (!noBrowser)
-            OpenBrowser(url);
-        await app.WaitForShutdownAsync();
-        return 0;
+            await app.StartAsync();
+            var url = dev ? DevUiLauncher.Url : $"http://localhost:{port}";
+            Console.WriteLine(dev ? $"Poke Manager en modo desarrollo: {url} (API en http://localhost:{port})" : $"Poke Manager en marcha: {url}");
+            if (!dev && webRoot is null)
+                Console.WriteLine("Aviso: la interfaz web no está compilada (ejecuta `bun run build` en la carpeta web). Solo está disponible la API.");
+            Console.WriteLine("Pulsa Ctrl+C para detenerlo.");
+            if (!noBrowser)
+                OpenBrowser(url);
+
+            if (vite is null)
+            {
+                await app.WaitForShutdownAsync();
+                return 0;
+            }
+
+            var viteEnded = vite.Exited;
+            var shutdown = app.WaitForShutdownAsync();
+            if (await Task.WhenAny(shutdown, viteEnded) == viteEnded)
+            {
+                Console.Error.WriteLine($"El servidor de Vite terminó (código {viteEnded.Result}). Si bun no está instalado, instálalo y ejecuta `bun install` en la carpeta web.");
+                await app.StopAsync();
+                return viteEnded.Result == 0 ? 1 : viteEnded.Result;
+            }
+            return 0;
+        }
+        finally
+        {
+            vite?.Dispose();
+        }
     }
 
     private static int Games(Arguments args, CliContext context)
