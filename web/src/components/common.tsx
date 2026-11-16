@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { itemSprite, pokemonSprite } from "../api";
-import { useT } from "../I18nProvider";
+import { useI18n, useT } from "../I18nProvider";
+import { noticeText, type Notice } from "../message";
 import { filterOptions } from "../search";
 
 /** Image that falls back to a labelled placeholder, so nothing is ever shown as an empty hole. */
@@ -177,12 +178,13 @@ export function GenderIcon({ gender }: { gender: number }) {
   return null;
 }
 
-export function ErrorBanner({ message, onDismiss }: { message: string | null; onDismiss?: () => void }) {
-  const t = useT();
-  if (!message) return null;
+export function ErrorBanner({ message, onDismiss }: { message: string | Notice | null; onDismiss?: () => void }) {
+  const { t, language } = useI18n();
+  const text = typeof message === "string" ? message : noticeText(message, language);
+  if (!text) return null;
   return (
     <div className="banner banner-error" role="alert">
-      <span>{message}</span>
+      <span>{text}</span>
       {onDismiss && <button type="button" className="link-button" onClick={onDismiss}>{t("common.close")}</button>}
     </div>
   );

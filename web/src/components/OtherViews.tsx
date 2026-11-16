@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, errorMessage } from "../api";
+import { api } from "../api";
 import type { GameDto, ItemSlot, Pouch, Status, Trainer, TrainerEdit } from "../types";
 import { useI18n, useT } from "../I18nProvider";
 import type { MessageKey } from "../i18n";
+import { errorNotice, keyNotice, noticeText, type Notice } from "../message";
 import { relabelSlots } from "../pouch";
 import { ErrorBanner, HelpLink, ItemSprite, Picker, type PickerOption } from "./common";
 
@@ -75,7 +76,7 @@ export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: 
   const { t, locale } = useI18n();
   const trainer = useQuery({ queryKey: ["trainer", saveId], queryFn: () => api.trainer(saveId) });
   const [draft, setDraft] = useState<TrainerEdit>({});
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Notice | null>(null);
   const [saved, setSaved] = useState(false);
 
   if (!trainer.data) return <div className="page narrow"><p className="muted">{t("common.loading")}</p></div>;
@@ -95,7 +96,7 @@ export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: 
       onChanged();
       setSaved(true);
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorNotice(e));
     }
   };
 
@@ -185,7 +186,7 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
   const t = useT();
   // Pending edits live apart from the server data, so a refetch (e.g. a language switch) never discards them.
   const [edited, setEdited] = useState<ItemSlot[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Notice | null>(null);
   const dirty = edited !== null;
   const items = useMemo(() => relabelSlots(edited ?? pouch.items, pouch.legalItems), [edited, pouch.items, pouch.legalItems]);
 
@@ -213,7 +214,7 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
       await onSaved();
       setEdited(null);
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorNotice(e));
     }
   };
 
@@ -282,44 +283,44 @@ const REASON_KEYS: Record<string, MessageKey> = {
 };
 
 export function BackupsView({ gameId, onRestored }: { gameId: string; onRestored: () => void }) {
-  const { t, locale } = useI18n();
+  const { t, locale, language } = useI18n();
   const client = useQueryClient();
   const backups = useQuery({ queryKey: ["backups", gameId], queryFn: () => api.backups(gameId) });
   const [label, setLabel] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
-  const run = async (action: () => Promise<unknown>, done?: string) => {
+  const run = async (action: () => Promise<unknown>, done?: MessageKey) => {
     setError(null);
     setNotice(null);
     try {
       await action();
       await backups.refetch();
       void client.invalidateQueries({ queryKey: ["games"] });
-      if (done) setNotice(done);
+      if (done) setNotice(keyNotice(done));
       return true;
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorNotice(e));
       return false;
     }
   };
 
   const restore = async (id: string) => {
     if (!window.confirm(t("backups.confirmRestore"))) return;
-    if (await run(() => api.restoreBackup(id, false), t("backups.restored"))) onRestored();
+    if (await run(() => api.restoreBackup(id, false), "backups.restored")) onRestored();
   };
 
   return (
     <div className="page">
       <h1>{t("backups.title")}</h1>
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
-      {notice && <div className="banner banner-ok">{notice}</div>}
+      {noticeText(notice, language) && <div className="banner banner-ok">{noticeText(notice, language)}</div>}
       <section className="panel pouch-toolbar">
         <input className="grow" placeholder={t("backups.labelPlaceholder")} value={label} onChange={(event) => setLabel(event.target.value)} />
         <button
           type="button"
           className="primary"
-          onClick={() => void run(() => api.createBackup(gameId, label), t("backups.created")).then((ok) => ok && setLabel(""))}
+          onClick={() => void run(() => api.createBackup(gameId, label), "backups.created").then((ok) => ok && setLabel(""))}
         >
           {t("backups.createNow")}
         </button>

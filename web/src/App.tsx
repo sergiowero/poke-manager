@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "./api";
+import { errorNotice, keyNotice, noticeText, type Notice } from "./message";
 import type { SlotRef } from "./types";
 import { BoxView } from "./components/BoxView";
 import { BattleView } from "./components/BattleView";
@@ -8,7 +9,7 @@ import { PokemonEditor } from "./components/PokemonEditor";
 import { editorKey, editorScopeReducer, initialEditorScope, transferInto } from "./editorKey";
 import { BackupsView, GameList, InventoryView, TrainerView } from "./components/OtherViews";
 import { ErrorBanner } from "./components/common";
-import { LanguageSelect, useT } from "./I18nProvider";
+import { LanguageSelect, useI18n } from "./I18nProvider";
 import type { MessageKey } from "./i18n";
 
 type View = "boxes" | "battle" | "trainer" | "inventory" | "backups";
@@ -22,7 +23,7 @@ const VIEWS: { id: View; label: MessageKey }[] = [
 ];
 
 export function App() {
-  const t = useT();
+  const { t, language } = useI18n();
   const client = useQueryClient();
   const [saveId, setSaveId] = useState<string | null>(null);
   const [view, setView] = useState<View>("boxes");
@@ -30,8 +31,8 @@ export function App() {
   const [scope, dispatchScope] = useReducer(editorScopeReducer, initialEditorScope);
   const selected = scope.selected;
   const setSelected = useCallback((slot: SlotRef | null) => dispatchScope({ type: "select", slot }), []);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [canForce, setCanForce] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -72,7 +73,7 @@ export function App() {
       setSelected(null);
       setView("boxes");
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorNotice(e));
     }
   };
 
@@ -89,11 +90,11 @@ export function App() {
     setBusy(true);
     try {
       const result = await api.write(saveId, force);
-      setNotice(result.backup ? t("app.savedBackup", { id: result.backup.id }) : t("app.saved"));
+      setNotice(result.backup ? keyNotice("app.savedBackup", { id: result.backup.id }) : keyNotice("app.saved"));
       refresh();
       void client.invalidateQueries({ queryKey: ["backups"] });
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorNotice(e));
       setCanForce(true);
     } finally {
       setBusy(false);
@@ -104,7 +105,7 @@ export function App() {
     if (!saveId) return;
     if (dirty && !window.confirm(t("app.confirmDiscard"))) return;
     await open(saveId, true);
-    setNotice(t("app.reloaded"));
+    setNotice(keyNotice("app.reloaded"));
   };
 
   const transfer = async (from: SlotRef, to: SlotRef, copy: boolean) => {
@@ -113,10 +114,13 @@ export function App() {
     try {
       await transferInto(client, dispatchScope, saveId, to, () => (copy ? api.clone(saveId, from, to) : api.move(saveId, from, to)));
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorNotice(e));
     }
     refresh();
   };
+
+  const errorText = noticeText(error, language);
+  const noticeBody = noticeText(notice, language);
 
   if (!saveId || !info.data) {
     return (
@@ -129,7 +133,7 @@ export function App() {
         </header>
         <main>
           <GameList status={status.data} games={games.data} loading={games.isLoading} onOpen={(id) => void open(id)}
-            error={error ?? (games.error ? errorMessage(games.error) : null)} />
+            error={errorText ?? (games.error ? errorMessage(games.error) : null)} />
         </main>
       </div>
     );
@@ -161,16 +165,16 @@ export function App() {
       {status.data?.azaharRunning && (
         <div className="banner banner-warn">{t("app.azaharOpen")}</div>
       )}
-      {error && (
+      {errorText && (
         <div className="banner banner-error" role="alert">
-          <span>{error}</span>
+          <span>{errorText}</span>
           {canForce && <button type="button" onClick={() => void save(true)}>{t("app.saveAnyway")}</button>}
           <button type="button" className="link-button" onClick={clearMessages}>{t("common.close")}</button>
         </div>
       )}
-      {notice && (
+      {noticeBody && (
         <div className="banner banner-ok">
-          <span>{notice}</span>
+          <span>{noticeBody}</span>
           <button type="button" className="link-button" onClick={() => setNotice(null)}>{t("common.close")}</button>
         </div>
       )}

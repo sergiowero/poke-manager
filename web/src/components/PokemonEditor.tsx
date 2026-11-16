@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api, errorMessage } from "../api";
+import { api } from "../api";
 import type { Meta, PokemonDetail, PokemonEdit, SlotRef } from "../types";
 import { useT } from "../I18nProvider";
+import { errorNotice, type Notice } from "../message";
 import type { MessageKey, Params } from "../i18n";
 import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, type PickerOption } from "./common";
 
@@ -34,7 +35,7 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
 
   const [draft, setDraft] = useState<PokemonEdit>({});
   const [tab, setTab] = useState<Tab>("main");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -58,7 +59,7 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
       onChanged();
       await detail.refetch();
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorNotice(e));
     } finally {
       setBusy(false);
     }
