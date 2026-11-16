@@ -2,14 +2,17 @@ import type {
   BackupManifest, BoxDto, BoxInfo, GameDto, Legality, Matchup, Meta, PokemonDetail, PokemonEdit, PokemonSummary,
   Pouch, SaveInfo, SlotRef, SpeciesOptions, Status, Trainer, TrainerEdit, WriteResponse,
 } from "./types";
-import { tr, type Language } from "./i18n";
+import { tr, type Language, type MessageKey, type Params } from "./i18n";
 
 /** An error whose message comes from the server and is meant to be shown to the user. */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  /** `text` is what the server said; a client-owned error carries a catalog key instead and is translated when drawn. */
+  constructor(message: string, readonly status: number, readonly key?: MessageKey, readonly params?: Params) {
     super(message);
   }
 }
+
+const clientError = (status: number, key: MessageKey, params?: Params) => new ApiError(tr(key, params), status, key, params);
 
 async function request<T>(method: string, url: string, body?: unknown, raw?: BodyInit): Promise<T> {
   let response: Response;
@@ -20,17 +23,17 @@ async function request<T>(method: string, url: string, body?: unknown, raw?: Bod
       body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
     });
   } catch {
-    throw new ApiError(tr("error.connect"), 0);
+    throw clientError(0, "error.connect");
   }
   if (!response.ok) {
-    let message = tr("error.generic", { status: response.status });
     try {
       const data = await response.json();
-      if (typeof data?.error === "string") message = data.error;
-    } catch {
+      if (typeof data?.error === "string") throw new ApiError(data.error, response.status);
+    } catch (e) {
+      if (e instanceof ApiError) throw e;
       // keep the generic message
     }
-    throw new ApiError(message, response.status);
+    throw clientError(response.status, "error.generic", { status: response.status });
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
@@ -95,4 +98,6 @@ export const itemSprite = (key: string) => `/api/sprites/items/${key}.png`;
 export const sameSlot = (a: SlotRef | null, b: SlotRef | null) =>
   !!a && !!b && a.kind === b.kind && a.slot === b.slot && (a.kind === "party" || a.box === b.box);
 
-export const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
+/** The text of an error; a client-owned one is translated now, so it follows the active language. */
+export const errorMessage = (error: unknown) =>
+  error instanceof ApiError && error.key ? tr(error.key, error.params) : error instanceof Error ? error.message : String(error);

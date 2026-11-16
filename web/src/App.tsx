@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "./api";
-import { errorNotice, keyNotice, noticeText, savedNotice, type Notice } from "./message";
+import { errorNotice, noticeText, reloadedNotice, type Notice } from "./message";
+import { saveFlow } from "./flows";
 import type { SlotRef } from "./types";
 import { BoxView } from "./components/BoxView";
 import { BattleView } from "./components/BattleView";
@@ -96,24 +97,22 @@ export function App({ start = {} }: { start?: AppStart }) {
     if (!saveId) return;
     clearMessages();
     setBusy(true);
-    try {
-      const result = await api.write(saveId, force);
-      setNotice(savedNotice(result.backup));
+    const outcome = await saveFlow(() => api.write(saveId, force));
+    setNotice(outcome.notice);
+    setError(outcome.error);
+    setCanForce(outcome.canForce);
+    if (!outcome.error) {
       refresh();
       void client.invalidateQueries({ queryKey: ["backups"] });
-    } catch (e) {
-      setError(errorNotice(e));
-      setCanForce(true);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   const revert = async () => {
     if (!saveId) return;
     if (dirty && !window.confirm(t("app.confirmDiscard"))) return;
     await open(saveId, true);
-    setNotice(keyNotice("app.reloaded"));
+    setNotice(reloadedNotice());
   };
 
   const transfer = async (from: SlotRef, to: SlotRef, copy: boolean) => {

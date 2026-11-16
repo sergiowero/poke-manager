@@ -4,7 +4,8 @@ import { api } from "../api";
 import type { GameDto, ItemSlot, Pouch, Status, Trainer, TrainerEdit } from "../types";
 import { useI18n, useT } from "../I18nProvider";
 import type { MessageKey } from "../i18n";
-import { errorNotice, keyNotice, type Notice } from "../message";
+import { errorNotice, type Notice } from "../message";
+import { backupFlow } from "../flows";
 import { relabelSlots } from "../pouch";
 import { ErrorBanner, HelpLink, NoticeBanner, ItemSprite, Picker, type PickerOption } from "./common";
 
@@ -298,16 +299,14 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
   const run = async (action: () => Promise<unknown>, done?: MessageKey) => {
     setError(null);
     setNotice(null);
-    try {
+    const outcome = await backupFlow(async () => {
       await action();
       await backups.refetch();
       void client.invalidateQueries({ queryKey: ["games"] });
-      if (done) setNotice(keyNotice(done));
-      return true;
-    } catch (e) {
-      setError(errorNotice(e));
-      return false;
-    }
+    }, done);
+    setNotice(outcome.notice);
+    setError(outcome.error);
+    return outcome.ok;
   };
 
   const restore = async (id: string) => {
