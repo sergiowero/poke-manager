@@ -128,6 +128,32 @@ public sealed class BattleTests : IDisposable
     }
 
     [Fact]
+    public void A_gen4_save_ranks_with_the_classic_chart_where_ghost_is_resisted_by_steel()
+    {
+        const int Gastly = 92, Registeel = 379, ShadowBall = 247;
+        var sav = BlankSaveFile.Get(GameVersion.D, "Tester", LanguageID.Spanish);
+        var session = SaveSession.FromSaveFile(sav, Path.Combine(_azahar.Root, "gen4.sav"));
+        AddToParty(session, 0, Gastly, [ShadowBall, 0, 0, 0]);
+
+        var best = Assert.Single(session.GetMatchup(Registeel, 0, 50).Ranking).BestMove!;
+
+        Assert.Equal(ShadowBall, best.Move);
+        Assert.Equal(0.5, best.Effectiveness);
+    }
+
+    [Fact]
+    public void A_gen7_save_ranks_with_the_modern_chart_where_ghost_is_neutral_against_steel()
+    {
+        const int Gastly = 92, Registeel = 379, ShadowBall = 247;
+        var session = OpenUltraSun();
+        AddToParty(session, 0, Gastly, [ShadowBall, 0, 0, 0]);
+
+        var best = Assert.Single(session.GetMatchup(Registeel, 0, 50).Ranking).BestMove!;
+
+        Assert.Equal(1, best.Effectiveness);
+    }
+
+    [Fact]
     public void A_member_with_only_status_moves_has_no_best_move_and_is_unfavorable()
     {
         var session = OpenUltraSun();
