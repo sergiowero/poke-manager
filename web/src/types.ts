@@ -316,3 +316,57 @@ export interface WriteResponse {
   info: SaveInfo;
   backup: BackupManifest | null;
 }
+
+// ----- Battle sandbox -------------------------------------------------------------------------
+
+export interface StatRange {
+  min: number;
+  max: number;
+}
+
+export interface MatchupTarget {
+  species: number;
+  speciesName: string;
+  form: number;
+  formName: string;
+  spriteKey: string;
+  level: number;
+  types: NamedOption[];
+  baseStats: number[];
+  statRanges: StatRange[];
+  forms: FormOption[];
+}
+
+export interface MatchupMove {
+  move: number;
+  name: string;
+  type: number;
+  typeName: string;
+  power: number;
+  stab: boolean;
+  effectiveness: number;
+  score: number;
+}
+
+export type MatchupTier = "favorable" | "neutral" | "unfavorable";
+
+export interface MatchupEntry {
+  slot: number;
+  species: number;
+  speciesName: string;
+  form: number;
+  nickname: string;
+  spriteKey: string;
+  level: number;
+  types: NamedOption[];
+  bestMove: MatchupMove | null;
+  offenseScore: number;
+  defenseFactor: number;
+  score: number;
+  tier: MatchupTier;
+}
+
+export interface Matchup {
+  target: MatchupTarget;
+  ranking: MatchupEntry[];
+}

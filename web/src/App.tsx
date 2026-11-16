@@ -3,14 +3,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "./api";
 import type { SlotRef } from "./types";
 import { BoxView } from "./components/BoxView";
+import { BattleView } from "./components/BattleView";
 import { PokemonEditor } from "./components/PokemonEditor";
 import { BackupsView, GameList, InventoryView, TrainerView } from "./components/OtherViews";
 import { ErrorBanner } from "./components/common";
 
-type View = "boxes" | "trainer" | "inventory" | "backups";
+type View = "boxes" | "battle" | "trainer" | "inventory" | "backups";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "boxes", label: "Cajas" },
+  { id: "battle", label: "Combate" },
   { id: "trainer", label: "Entrenador" },
   { id: "inventory", label: "Mochila" },
   { id: "backups", label: "Backups" },
@@ -43,7 +45,7 @@ export function App() {
 
   /** Refreshes everything derived from the open save after an edit. */
   const refresh = useCallback(() => {
-    for (const key of ["info", "boxes", "box", "party", "pokemon", "legality", "trainer", "inventory"])
+    for (const key of ["info", "boxes", "box", "party", "matchup", "pokemon", "legality", "trainer", "inventory"])
       void client.invalidateQueries({ queryKey: [key, saveId] });
     void client.invalidateQueries({ queryKey: ["games"] });
   }, [client, saveId]);
@@ -185,6 +187,9 @@ export function App() {
             )}
           </div>
         )}
+        {view === "battle" && (meta.data
+          ? <BattleView saveId={saveId} meta={meta.data} />
+          : <section className="panel placeholder"><p>{meta.isLoading ? "Cargando datos del juego…" : "No se pudieron cargar los datos del juego."}</p></section>)}
         {view === "trainer" && <TrainerView saveId={saveId} onChanged={refresh} />}
         {view === "inventory" && <InventoryView saveId={saveId} onChanged={refresh} />}
         {view === "backups" && <BackupsView gameId={saveId} onRestored={close} />}

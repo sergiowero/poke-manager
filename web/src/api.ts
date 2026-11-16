@@ -1,5 +1,5 @@
 import type {
-  BackupManifest, BoxDto, BoxInfo, GameDto, Legality, Meta, PokemonDetail, PokemonEdit, PokemonSummary,
+  BackupManifest, BoxDto, BoxInfo, GameDto, Legality, Matchup, Meta, PokemonDetail, PokemonEdit, PokemonSummary,
   Pouch, SaveInfo, SlotRef, SpeciesOptions, Status, Trainer, TrainerEdit, WriteResponse,
 } from "./types";
 
@@ -68,6 +68,9 @@ export const api = {
   clone: (id: string, from: SlotRef, to: SlotRef) => request<void>("POST", `/api/saves/${id}/slots/clone`, { from, to }),
   speciesOptions: (id: string, species: number, form: number) =>
     request<SpeciesOptions>("GET", `/api/saves/${id}/species/${species}?form=${form}`),
+
+  matchup: (id: string, species: number, form: number, level: number) =>
+    request<Matchup>("GET", `/api/saves/${id}/matchup/${species}?form=${form}&level=${level}`),
 
   trainer: (id: string) => request<Trainer>("GET", `/api/saves/${id}/trainer`),
   updateTrainer: (id: string, edit: TrainerEdit) => request<Trainer>("PUT", `/api/saves/${id}/trainer`, edit),

@@ -139,6 +139,32 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Matchup_returns_the_target_without_dirtying_the_save()
+    {
+        await OpenSave();
+
+        var matchup = await Get<MatchupDto>($"/api/saves/{_game}/matchup/25?level=50");
+
+        Assert.Equal(25, matchup.Target.Species);
+        Assert.Equal([35, 55, 40, 50, 50, 90], matchup.Target.BaseStats);
+        Assert.Empty(matchup.Ranking);
+        Assert.False((await Get<SaveInfo>($"/api/saves/{_game}")).Dirty);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("999")]
+    public async Task Matchup_of_an_unknown_species_is_a_bad_request_in_spanish(string species)
+    {
+        await OpenSave();
+
+        var response = await _http.GetAsync($"/api/saves/{_game}/matchup/{species}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("especie", (await response.Content.ReadFromJsonAsync<ErrorResponse>(Json))!.Error);
+    }
+
+    [Fact]
     public async Task Restore_closes_the_open_session_so_stale_edits_cannot_be_written()
     {
         await OpenSave();
