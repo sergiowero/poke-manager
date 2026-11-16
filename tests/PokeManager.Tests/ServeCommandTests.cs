@@ -158,6 +158,34 @@ public sealed class ServeCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task A_vite_exit_while_the_host_is_still_shutting_down_slowly_is_a_normal_stop()
+    {
+        var hostStillStopping = new TaskCompletionSource().Task; // shutdown outlasts the grace period
+
+        var normal = await ServeCommand.ViteEndedWithTheHostAsync(hostStillStopping, hostIsStopping: true, TimeSpan.FromMilliseconds(50));
+
+        Assert.True(normal);
+    }
+
+    [Fact]
+    public async Task A_vite_exit_with_no_stop_requested_and_the_host_still_running_is_a_crash()
+    {
+        var hostRunning = new TaskCompletionSource().Task;
+
+        var normal = await ServeCommand.ViteEndedWithTheHostAsync(hostRunning, hostIsStopping: false, TimeSpan.FromMilliseconds(50));
+
+        Assert.False(normal);
+    }
+
+    [Fact]
+    public async Task A_vite_exit_just_before_the_host_finishes_stopping_is_a_normal_stop()
+    {
+        var normal = await ServeCommand.ViteEndedWithTheHostAsync(Task.CompletedTask, hostIsStopping: false, TimeSpan.FromSeconds(5));
+
+        Assert.True(normal);
+    }
+
+    [Fact]
     public async Task A_missing_bun_fails_with_a_spanish_hint_and_leaves_no_api_running()
     {
         var run = Serve(dev: true, vite: _ => DevUiLauncher.Launch(new ProcessStartInfo("poke-manager-no-such-bun-" + Guid.NewGuid().ToString("N"))));

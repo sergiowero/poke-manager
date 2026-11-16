@@ -12,6 +12,13 @@ public static class ServeCommand
     /// <summary>How long a Vite exit may precede the host's own shutdown before it counts as a crash (Ctrl+C reaches both at once).</summary>
     private static readonly TimeSpan ShutdownGrace = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// Whether a Vite exit is part of the host's own shutdown (Ctrl+C reaches both): the host is already stopping,
+    /// or finishes stopping within <paramref name="grace"/>. A slow host shutdown must not turn Ctrl+C into a Vite failure.
+    /// </summary>
+    public static async Task<bool> ViteEndedWithTheHostAsync(Task shutdown, bool hostIsStopping, TimeSpan grace) =>
+        hostIsStopping || await Task.WhenAny(shutdown, Task.Delay(grace)) == shutdown;
+
     /// <param name="webRoot">The compiled UI to serve; ignored in development, where Vite serves it.</param>
     /// <param name="launchVite">Starts Vite for the given API port (development only).</param>
     /// <param name="stop">Requests shutdown, like Ctrl+C.</param>
@@ -63,7 +70,7 @@ public static class ServeCommand
                 return 0;
 
             // Vite also ends on Ctrl+C: that is a normal stop, not a failure.
-            if (app.Lifetime.ApplicationStopping.IsCancellationRequested || await Task.WhenAny(shutdown, Task.Delay(ShutdownGrace)) == shutdown)
+            if (await ViteEndedWithTheHostAsync(shutdown, app.Lifetime.ApplicationStopping.IsCancellationRequested, ShutdownGrace))
             {
                 await shutdown;
                 return 0;
