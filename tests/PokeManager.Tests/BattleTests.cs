@@ -35,6 +35,51 @@ public sealed class BattleTests : IDisposable
         Assert.Equal(1, chart.Effectiveness(TypeChart.Normal, [TypeChart.Normal]));
     }
 
+    [Fact]
+    public void Defensive_profile_of_a_dual_type_multiplies_every_attacking_type_of_the_generation()
+    {
+        var profile = TypeChart.ForGeneration(7).DefensiveProfile([TypeChart.Fire, TypeChart.Flying]);
+
+        Assert.Equal(18, profile.Count);
+        Assert.Equal(4, profile[TypeChart.Rock]);
+        Assert.Equal(2, profile[TypeChart.Water]);
+        Assert.Equal(2, profile[TypeChart.Electric]);
+        Assert.Equal(0, profile[TypeChart.Ground]);
+        Assert.Equal(0.25, profile[TypeChart.Grass]);
+        Assert.Equal(0.25, profile[TypeChart.Bug]);
+        Assert.Equal(0.5, profile[TypeChart.Fairy]);
+        Assert.Equal(1, profile[TypeChart.Normal]);
+    }
+
+    [Fact]
+    public void Defensive_profile_of_a_single_type_uses_its_own_multipliers()
+    {
+        var profile = TypeChart.ForGeneration(7).DefensiveProfile([TypeChart.Normal]);
+
+        Assert.Equal(2, profile[TypeChart.Fighting]);
+        Assert.Equal(0, profile[TypeChart.Ghost]);
+        Assert.Equal(1, profile[TypeChart.Fire]);
+    }
+
+    [Fact]
+    public void Classic_defensive_profile_has_no_fairy_and_keeps_dragon_and_ice_super_effective_on_dragon()
+    {
+        var profile = TypeChart.ForGeneration(5).DefensiveProfile([TypeChart.Dragon]);
+
+        Assert.Equal(17, profile.Count);
+        Assert.DoesNotContain(TypeChart.Fairy, profile.Keys);
+        Assert.Equal(2, profile[TypeChart.Dragon]);
+        Assert.Equal(2, profile[TypeChart.Ice]);
+    }
+
+    [Fact]
+    public void Attacking_types_of_a_generation_exclude_fairy_before_gen6()
+    {
+        Assert.Contains(TypeChart.Fairy, TypeChart.ForGeneration(6).AttackingTypes);
+        Assert.DoesNotContain(TypeChart.Fairy, TypeChart.ForGeneration(4).AttackingTypes);
+        Assert.Equal(17, TypeChart.ForGeneration(4).AttackingTypes.Count);
+    }
+
     // ----- Matchup tiers -----------------------------------------------------------------------
 
     private static MatchupResult Evaluate(int[] targetTypes, int[] memberTypes, int move) =>
