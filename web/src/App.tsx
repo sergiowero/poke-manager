@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "./api";
-import { errorNotice, keyNotice, noticeText, type Notice } from "./message";
+import { errorNotice, keyNotice, noticeText, savedNotice, type Notice } from "./message";
 import type { SlotRef } from "./types";
 import { BoxView } from "./components/BoxView";
 import { BattleView } from "./components/BattleView";
@@ -22,18 +22,26 @@ const VIEWS: { id: View; label: MessageKey }[] = [
   { id: "backups", label: "nav.backups" },
 ];
 
-export function App() {
+/** Where the page starts; only tests need to set it, to draw the open-game screen with messages already showing. */
+export interface AppStart {
+  saveId?: string | null;
+  error?: Notice | null;
+  notice?: Notice | null;
+  canForce?: boolean;
+}
+
+export function App({ start = {} }: { start?: AppStart }) {
   const { t, language } = useI18n();
   const client = useQueryClient();
-  const [saveId, setSaveId] = useState<string | null>(null);
+  const [saveId, setSaveId] = useState<string | null>(start.saveId ?? null);
   const [view, setView] = useState<View>("boxes");
   const [box, setBox] = useState(0);
   const [scope, dispatchScope] = useReducer(editorScopeReducer, initialEditorScope);
   const selected = scope.selected;
   const setSelected = useCallback((slot: SlotRef | null) => dispatchScope({ type: "select", slot }), []);
-  const [error, setError] = useState<Notice | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const [canForce, setCanForce] = useState(false);
+  const [error, setError] = useState<Notice | null>(start.error ?? null);
+  const [notice, setNotice] = useState<Notice | null>(start.notice ?? null);
+  const [canForce, setCanForce] = useState(start.canForce ?? false);
   const [busy, setBusy] = useState(false);
 
   const status = useQuery({ queryKey: ["status"], queryFn: api.status, refetchInterval: 10_000 });
@@ -90,7 +98,7 @@ export function App() {
     setBusy(true);
     try {
       const result = await api.write(saveId, force);
-      setNotice(result.backup ? keyNotice("app.savedBackup", { id: result.backup.id }) : keyNotice("app.saved"));
+      setNotice(savedNotice(result.backup));
       refresh();
       void client.invalidateQueries({ queryKey: ["backups"] });
     } catch (e) {

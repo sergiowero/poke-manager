@@ -282,13 +282,18 @@ const REASON_KEYS: Record<string, MessageKey> = {
   "before-trade": "backups.reason.before-trade",
 };
 
-export function BackupsView({ gameId, onRestored }: { gameId: string; onRestored: () => void }) {
+export function BackupsView({ gameId, onRestored, start = {} }: {
+  gameId: string;
+  onRestored: () => void;
+  /** Messages already showing; only tests set it. */
+  start?: { error?: Notice | null; notice?: Notice | null };
+}) {
   const { t, locale } = useI18n();
   const client = useQueryClient();
   const backups = useQuery({ queryKey: ["backups", gameId], queryFn: () => api.backups(gameId) });
   const [label, setLabel] = useState("");
-  const [error, setError] = useState<Notice | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [error, setError] = useState<Notice | null>(start.error ?? null);
+  const [notice, setNotice] = useState<Notice | null>(start.notice ?? null);
 
   const run = async (action: () => Promise<unknown>, done?: MessageKey) => {
     setError(null);

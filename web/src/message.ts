@@ -17,3 +17,7 @@ export function noticeText(notice: Notice | null | undefined, language: Language
   if ("key" in notice) return translate(language, notice.key, notice.params);
   return notice.text;
 }
+
+/** What the page says after a successful save: the backup taken first, if there was one. */
+export const savedNotice = (backup: { id: string } | null): Notice =>
+  backup ? keyNotice("app.savedBackup", { id: backup.id }) : keyNotice("app.saved");
