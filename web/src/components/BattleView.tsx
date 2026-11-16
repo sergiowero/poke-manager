@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
-import type { Meta, MatchupEntry } from "../types";
-import { DEFAULT_LEVEL, MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, searchSpecies } from "../matchup";
+import type { EvolutionMember, Meta, MatchupEntry } from "../types";
+import { DEFAULT_LEVEL, MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, isSameMember, searchSpecies } from "../matchup";
 import { ErrorBanner, PokemonSprite, TypeBadge } from "./common";
 
 interface Selection {
@@ -113,6 +113,24 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
               </div>
             </div>
 
+            <h3>Familia evolutiva</h3>
+            <ol className="battle-family" aria-label="Familia evolutiva">
+              {data.target.family.map((stage) => (
+                <li key={stage.stage} className="battle-family-stage">
+                  <ul className="battle-family-members">
+                    {stage.members.map((member) => (
+                      <FamilyMember
+                        key={`${member.species}-${member.form}`}
+                        member={member}
+                        current={isSameMember(member, data.target)}
+                        onSelect={() => setSelection({ species: member.species, form: member.form })}
+                      />
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+
             <table className="battle-stats">
               <thead>
                 <tr><th>Estadística</th><th>Base</th><th>Nv. {data.target.level}: mín</th><th>máx</th></tr>
@@ -142,6 +160,19 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
         )}
       </section>
     </div>
+  );
+}
+
+function FamilyMember({ member, current, onSelect }: { member: EvolutionMember; current: boolean; onSelect: () => void }) {
+  const label = member.formName ? `${member.speciesName} · ${member.formName}` : member.speciesName;
+  return (
+    <li>
+      <button type="button" className={current ? "active" : ""} aria-pressed={current} title={label} onClick={onSelect}>
+        <PokemonSprite spriteKey={member.spriteKey} label={member.speciesName} size={48} />
+        <span className="small">{member.speciesName}</span>
+        {member.formName && <span className="muted small">{member.formName}</span>}
+      </button>
+    </li>
   );
 }
 

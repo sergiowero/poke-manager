@@ -28,7 +28,8 @@ public sealed partial class SaveSession
                 options.Types,
                 options.BaseStats,
                 [.. StatCalculator.Ranges(options.BaseStats, level, _sav.Generation).Select(r => new StatRangeDto(r.Min, r.Max))],
-                options.Forms);
+                options.Forms,
+                BuildFamily((ushort)species, (byte)options.Form));
 
             var calculator = new MatchupCalculator(TypeChart.ForGeneration(_sav.Generation));
             var targetTypes = options.Types.Select(t => t.Id).ToList();
@@ -44,6 +45,51 @@ public sealed partial class SaveSession
 
             return new MatchupDto(target, [.. ranking.OrderByDescending(r => r.Score).Select(r => r.Entry)]);
         }
+    }
+
+    /// <summary>
+    /// The evolution family of a species/form: climbs to its root and walks every branch downwards, grouped by depth.
+    /// Only members present in this game are listed; depths left empty by that filter are collapsed.
+    /// </summary>
+    private List<EvolutionStage> BuildFamily(ushort species, byte form)
+    {
+        var tree = EvolutionTree.GetEvolutionTree(_sav.Context);
+        var (rootSpecies, rootForm) = tree.GetBaseSpeciesForm(species, form);
+
+        var depths = new List<List<(ushort Species, byte Form)>>();
+        var seen = new HashSet<(ushort, byte)> { (rootSpecies, rootForm) };
+        var current = new List<(ushort Species, byte Form)> { (rootSpecies, rootForm) };
+        while (current.Count > 0)
+        {
+            depths.Add(current);
+            var next = new List<(ushort Species, byte Form)>();
+            foreach (var (sp, fm) in current)
+                foreach (var method in tree.Forward.GetForward(sp, fm).Span)
+                {
+                    var evolution = (method.Species, method.GetDestinationForm(fm));
+                    if (seen.Add(evolution))
+                        next.Add(evolution);
+                }
+            current = next;
+        }
+
+        var stages = new List<EvolutionStage>();
+        foreach (var depth in depths)
+        {
+            var members = depth
+                .Where(m => m.Species <= _sav.MaxSpeciesID && _sav.Personal.IsPresentInGame(m.Species, m.Form))
+                .Select(m => new EvolutionMember(
+                    m.Species,
+                    Name(_strings.specieslist, m.Species),
+                    m.Form,
+                    FormName(m.Species, m.Form),
+                    SpriteSources.PokemonKey(m.Species, m.Form, false, false, _sav.Context)))
+                .ToList();
+            if (members.Count > 0)
+                stages.Add(new EvolutionStage(stages.Count, members));
+        }
+
+        return stages;
     }
 
     private (MatchupEntry, double) BuildEntry(MatchupCalculator calculator, List<int> targetTypes, PKM pk, int slot)

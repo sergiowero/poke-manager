@@ -33,3 +33,7 @@ export const TIERS: Record<MatchupTier, { arrow: string; label: string }> = {
 
 /** "×2", "×0.5", "×0" */
 export const formatEffectiveness = (value: number) => `×${value}`;
+
+/** Whether a family member is the species/form currently being looked up. */
+export const isSameMember = (member: { species: number; form: number }, target: { species: number; form: number }) =>
+  member.species === target.species && member.form === target.form;

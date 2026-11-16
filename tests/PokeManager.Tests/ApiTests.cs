@@ -151,6 +151,19 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.False((await Get<SaveInfo>($"/api/saves/{_game}")).Dirty);
     }
 
+    [Fact]
+    public async Task Matchup_includes_the_evolution_family_without_dirtying_the_save()
+    {
+        await OpenSave();
+
+        var matchup = await Get<MatchupDto>($"/api/saves/{_game}/matchup/133?level=50");
+
+        Assert.Equal([0, 1], matchup.Target.Family.Select(s => s.Stage));
+        Assert.Equal(133, Assert.Single(matchup.Target.Family[0].Members).Species);
+        Assert.Equal(8, matchup.Target.Family[1].Members.Count);
+        Assert.False((await Get<SaveInfo>($"/api/saves/{_game}")).Dirty);
+    }
+
     [Theory]
     [InlineData("0")]
     [InlineData("999")]

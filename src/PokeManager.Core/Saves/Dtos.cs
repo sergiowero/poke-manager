@@ -223,6 +223,12 @@ public sealed record MetaDto(
 
 public sealed record StatRangeDto(int Min, int Max);
 
+/// <summary>A species/form of an evolution family.</summary>
+public sealed record EvolutionMember(int Species, string SpeciesName, int Form, string FormName, string SpriteKey);
+
+/// <summary>One stage of an evolution family: 0 is the root, 1 its direct evolutions, and so on. Never empty.</summary>
+public sealed record EvolutionStage(int Stage, IReadOnlyList<EvolutionMember> Members);
+
 /// <summary>The species/form looked up in the sandbox, with its stats at the chosen level.</summary>
 public sealed record MatchupTarget(
     int Species,
@@ -234,7 +240,8 @@ public sealed record MatchupTarget(
     IReadOnlyList<NamedOption> Types,
     IReadOnlyList<int> BaseStats,
     IReadOnlyList<StatRangeDto> StatRanges,
-    IReadOnlyList<FormOption> Forms);
+    IReadOnlyList<FormOption> Forms,
+    IReadOnlyList<EvolutionStage> Family);
 
 public sealed record MatchupMove(int Move, string Name, int Type, string TypeName, int Power, bool Stab, double Effectiveness, double Score);
 
