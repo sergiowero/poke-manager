@@ -158,6 +158,42 @@ public sealed class ServeCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Ctrl_C_that_reaches_vite_while_the_host_is_still_shutting_down_is_a_normal_stop()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+        Directory.CreateDirectory(_root);
+        var viteMayExit = Path.Combine(_root, "vite-may-exit");
+        var hostMayFinish = new ManualResetEventSlim();
+        DevUiProcess? vite = null;
+        var run = Task.Run(() => ServeCommand.RunAsync(
+            new ServeSettings(_port, Dev: true, NoBrowser: true),
+            Context(),
+            webRoot: null,
+            _ => vite = Shell($"while [ ! -f '{viteMayExit}' ]; do sleep 0.05; done; exit 130"),
+            _browser.Add,
+            _output,
+            _error,
+            _ctrlC.Token,
+            shutdownGrace: TimeSpan.FromMilliseconds(50),
+            onHostBuilt: lifetime => lifetime.ApplicationStopping.Register(() => hostMayFinish.Wait(TimeSpan.FromSeconds(20)))));
+        await WaitUntilAsync(() => IsListening(_port));
+
+        // Ctrl+C: the host starts stopping but its shutdown is held up; then Vite, which got Ctrl+C too, exits.
+        _ = Task.Run(_ctrlC.Cancel);
+        await WaitUntilAsync(() => vite is not null);
+        File.WriteAllText(viteMayExit, "");
+        await vite!.Exited.WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.Delay(TimeSpan.FromMilliseconds(500)); // far longer than the grace period
+        hostMayFinish.Set();
+
+        var exitCode = await run.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal("", _error.ToString());
+    }
+
+    [Fact]
     public async Task A_vite_exit_while_the_host_is_still_shutting_down_slowly_is_a_normal_stop()
     {
         var hostStillStopping = new TaskCompletionSource().Task; // shutdown outlasts the grace period

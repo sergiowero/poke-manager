@@ -10,7 +10,7 @@ public sealed record ServeSettings(int Port, bool Dev, bool NoBrowser);
 public static class ServeCommand
 {
     /// <summary>How long a Vite exit may precede the host's own shutdown before it counts as a crash (Ctrl+C reaches both at once).</summary>
-    private static readonly TimeSpan ShutdownGrace = TimeSpan.FromSeconds(1);
+    public static readonly TimeSpan DefaultShutdownGrace = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// Whether a Vite exit is part of the host's own shutdown (Ctrl+C reaches both): the host is already stopping,
@@ -22,6 +22,8 @@ public static class ServeCommand
     /// <param name="webRoot">The compiled UI to serve; ignored in development, where Vite serves it.</param>
     /// <param name="launchVite">Starts Vite for the given API port (development only).</param>
     /// <param name="stop">Requests shutdown, like Ctrl+C.</param>
+    /// <param name="shutdownGrace">See <see cref="ViteEndedWithTheHostAsync"/>; defaults to <see cref="DefaultShutdownGrace"/>.</param>
+    /// <param name="onHostBuilt">Lets tests hook the host's lifetime, e.g. to make its shutdown slow.</param>
     public static async Task<int> RunAsync(
         ServeSettings settings,
         CliContext context,
@@ -30,7 +32,9 @@ public static class ServeCommand
         Action<string> openBrowser,
         TextWriter output,
         TextWriter error,
-        CancellationToken stop)
+        CancellationToken stop,
+        TimeSpan? shutdownGrace = null,
+        Action<IHostApplicationLifetime>? onHostBuilt = null)
     {
         DevUiProcess? vite = null;
         try
@@ -48,6 +52,7 @@ public static class ServeCommand
                 Paths = context.Paths,
                 WebRoot = settings.Dev ? null : webRoot,
             });
+            onHostBuilt?.Invoke(app.Lifetime);
             await app.StartAsync(CancellationToken.None);
 
             var url = settings.Dev ? DevUiLauncher.Url : $"http://localhost:{settings.Port}";
@@ -70,7 +75,7 @@ public static class ServeCommand
                 return 0;
 
             // Vite also ends on Ctrl+C: that is a normal stop, not a failure.
-            if (await ViteEndedWithTheHostAsync(shutdown, app.Lifetime.ApplicationStopping.IsCancellationRequested, ShutdownGrace))
+            if (await ViteEndedWithTheHostAsync(shutdown, app.Lifetime.ApplicationStopping.IsCancellationRequested, shutdownGrace ?? DefaultShutdownGrace))
             {
                 await shutdown;
                 return 0;
