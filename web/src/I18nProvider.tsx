@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "./api";
+import { changeLanguage } from "./languageChange";
 import {
   DEFAULT_LANGUAGE, LANGUAGES, isLanguage, setCurrentLanguage, splitPlaceholders, translate,
   type Language, type MessageKey, type Params,
@@ -56,12 +57,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [language]);
 
   const setLanguage = useCallback(async (next: Language) => {
-    await api.setLanguage(next);
-    setCurrentLanguage(next);
+    await changeLanguage(client, api.setLanguage, next);
     setLanguageState(next);
-    client.setQueryData(["status"], (old: unknown) => (old ? { ...(old as object), language: next } : old));
-    // Names, errors and texts coming from the server are in the old language: load them again.
-    await client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "status" });
   }, [client]);
 
   const value = useMemo<I18n>(() => ({

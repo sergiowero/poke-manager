@@ -293,7 +293,8 @@ main { padding: 1rem; flex: 1; }
 
 .picker { position: relative; min-width: 0; }
 .picker-button { width: 100%; justify-content: flex-start; background: var(--panel); min-height: 2.4rem; padding: .2rem .55rem; }
-.picker-name { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+/* Moves and items show both languages, so the name wraps instead of being cut. */
+.picker-name { flex: 1; min-width: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .picker-placeholder { flex: 1; text-align: left; color: var(--muted); }
 .picker-caret { color: var(--muted); }
 .picker-popover {

@@ -41,7 +41,7 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
   useEffect(() => {
     setDraft({});
     setError(null);
-  }, [loc.kind, loc.box, loc.slot, detail.data]);
+  }, [loc.kind, loc.box, loc.slot]);
 
   const speciesOptions = useMemo<PickerOption[]>(
     () => meta.species.map((s) => ({
@@ -59,6 +59,7 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
     setError(null);
     try {
       await action();
+      setDraft({});
       onChanged();
       await detail.refetch();
     } catch (e) {

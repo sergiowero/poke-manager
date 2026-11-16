@@ -4,6 +4,7 @@ import { api, errorMessage } from "../api";
 import type { GameDto, ItemSlot, Pouch, Status, Trainer, TrainerEdit } from "../types";
 import { useI18n, useT } from "../I18nProvider";
 import type { MessageKey } from "../i18n";
+import { relabelSlots } from "../pouch";
 import { ErrorBanner, HelpLink, ItemSprite, Picker, type PickerOption } from "./common";
 
 const numberOr = (text: string, fallback: number) => {
@@ -76,7 +77,7 @@ export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: 
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => setDraft({}), [trainer.data]);
+  useEffect(() => setDraft({}), [saveId]);
 
   if (!trainer.data) return <div className="page narrow"><p className="muted">{t("common.loading")}</p></div>;
   const tr: Trainer = trainer.data;
@@ -90,6 +91,7 @@ export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: 
     setError(null);
     try {
       await api.updateTrainer(saveId, draft);
+      setDraft({});
       await trainer.refetch();
       onChanged();
       setSaved(true);
@@ -171,8 +173,8 @@ export function InventoryView({ saveId, onChanged }: { saveId: string; onChanged
         key={pouch.type}
         saveId={saveId}
         pouch={pouch}
-        onSaved={() => {
-          void inventory.refetch();
+        onSaved={async () => {
+          await inventory.refetch();
           onChanged();
         }}
       />
@@ -180,16 +182,13 @@ export function InventoryView({ saveId, onChanged }: { saveId: string; onChanged
   );
 }
 
-function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch; onSaved: () => void }) {
+function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch; onSaved: () => Promise<void> }) {
   const t = useT();
-  const [items, setItems] = useState<ItemSlot[]>(pouch.items);
-  const [dirty, setDirty] = useState(false);
+  // Pending edits live apart from the server data, so a refetch (e.g. a language switch) never discards them.
+  const [edited, setEdited] = useState<ItemSlot[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setItems(pouch.items);
-    setDirty(false);
-  }, [pouch]);
+  const dirty = edited !== null;
+  const items = useMemo(() => relabelSlots(edited ?? pouch.items, pouch.legalItems), [edited, pouch.items, pouch.legalItems]);
 
   const available = useMemo<PickerOption[]>(() => {
     const used = new Set(items.map((i) => i.item));
@@ -199,8 +198,7 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
   }, [pouch.legalItems, items]);
 
   const change = (next: ItemSlot[]) => {
-    setItems(next);
-    setDirty(true);
+    setEdited(next);
   };
 
   const add = (id: number) => {
@@ -213,7 +211,8 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
     setError(null);
     try {
       await api.setPouch(saveId, pouch.type, items.map((i) => ({ item: i.item, count: i.count })));
-      onSaved();
+      await onSaved();
+      setEdited(null);
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -231,7 +230,7 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
         <span className="muted">{t("inventory.count", { count: items.length, capacity: pouch.capacity })}</span>
         <span className="spacer" />
         <button type="button" onClick={() => change(items.map((i) => ({ ...i, count: i.maxCount })))} disabled={items.length === 0}>{t("inventory.maxAll")}</button>
-        <button type="button" disabled={!dirty} onClick={() => { setItems(pouch.items); setDirty(false); }}>{t("common.undo")}</button>
+        <button type="button" disabled={!dirty} onClick={() => setEdited(null)}>{t("common.undo")}</button>
         <button type="button" className="primary" disabled={!dirty} onClick={() => void save()}>{t("common.apply")}</button>
       </div>
       {items.length === 0 ? (

@@ -118,7 +118,7 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
         {current ? (
           <>
             {current.icon}
-            <span className="picker-name">{current.name}</span>
+            <span className="picker-name" title={current.name}>{current.name}</span>
           </>
         ) : (
           <span className="picker-placeholder">{placeholder ?? t("common.choose")}</span>
@@ -152,7 +152,7 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
                 onClick={() => choose(option)}
               >
                 {option.icon}
-                <span className="picker-name">{option.name}</span>
+                <span className="picker-name" title={option.name}>{option.name}</span>
                 {option.detail && <span className="picker-detail">{option.detail}</span>}
                 <HelpLink url={option.helpUrl} label="?" title={t("common.dittobaseItem", { name: option.name })} />
               </li>
