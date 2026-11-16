@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Matchup } from "../types";
@@ -96,5 +97,23 @@ describe("battle detail sections", () => {
     );
     const header = html.slice(html.indexOf('aria-label="Datos del Pokémon"'), html.indexOf('aria-label="Debilidades y fortalezas"'));
     expect(header.indexOf("<select")).toBeGreaterThan(header.indexOf("Nivel"));
+  });
+});
+
+describe("battle detail styles", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const rule = (selector: string) => css.split("\n").find((line) => line.startsWith(`${selector} {`)) ?? "";
+
+  test("section boxes have border, radius and padding from theme tokens, with a gap between them", () => {
+    const box = rule(".battle-box");
+    expect(box).toContain("border: 1px solid var(--border)");
+    expect(box).toContain("border-radius: var(--radius)");
+    expect(box).toContain("padding:");
+    expect(box).toContain("background: var(--panel-2)");
+    expect(rule(".battle-sections")).toContain("gap: 1rem");
+  });
+
+  test("the controls container is a column", () => {
+    expect(rule(".battle-controls")).toContain("flex-direction: column");
   });
 });
