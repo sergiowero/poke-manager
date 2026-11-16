@@ -4,9 +4,9 @@ import { api } from "../api";
 import type { GameDto, ItemSlot, Pouch, Status, Trainer, TrainerEdit } from "../types";
 import { useI18n, useT } from "../I18nProvider";
 import type { MessageKey } from "../i18n";
-import { errorNotice, keyNotice, noticeText, type Notice } from "../message";
+import { errorNotice, keyNotice, type Notice } from "../message";
 import { relabelSlots } from "../pouch";
-import { ErrorBanner, HelpLink, ItemSprite, Picker, type PickerOption } from "./common";
+import { ErrorBanner, HelpLink, NoticeBanner, ItemSprite, Picker, type PickerOption } from "./common";
 
 const numberOr = (text: string, fallback: number) => {
   const value = Number.parseInt(text, 10);
@@ -283,7 +283,7 @@ const REASON_KEYS: Record<string, MessageKey> = {
 };
 
 export function BackupsView({ gameId, onRestored }: { gameId: string; onRestored: () => void }) {
-  const { t, locale, language } = useI18n();
+  const { t, locale } = useI18n();
   const client = useQueryClient();
   const backups = useQuery({ queryKey: ["backups", gameId], queryFn: () => api.backups(gameId) });
   const [label, setLabel] = useState("");
@@ -314,7 +314,7 @@ export function BackupsView({ gameId, onRestored }: { gameId: string; onRestored
     <div className="page">
       <h1>{t("backups.title")}</h1>
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
-      {noticeText(notice, language) && <div className="banner banner-ok">{noticeText(notice, language)}</div>}
+      <NoticeBanner kind="ok" message={notice} />
       <section className="panel pouch-toolbar">
         <input className="grow" placeholder={t("backups.labelPlaceholder")} value={label} onChange={(event) => setLabel(event.target.value)} />
         <button

@@ -8,7 +8,7 @@ import { BattleView } from "./components/BattleView";
 import { PokemonEditor } from "./components/PokemonEditor";
 import { editorKey, editorScopeReducer, initialEditorScope, transferInto } from "./editorKey";
 import { BackupsView, GameList, InventoryView, TrainerView } from "./components/OtherViews";
-import { ErrorBanner } from "./components/common";
+import { ErrorBanner, NoticeBanner } from "./components/common";
 import { LanguageSelect, useI18n } from "./I18nProvider";
 import type { MessageKey } from "./i18n";
 
@@ -120,7 +120,6 @@ export function App() {
   };
 
   const errorText = noticeText(error, language);
-  const noticeBody = noticeText(notice, language);
 
   if (!saveId || !info.data) {
     return (
@@ -165,19 +164,10 @@ export function App() {
       {status.data?.azaharRunning && (
         <div className="banner banner-warn">{t("app.azaharOpen")}</div>
       )}
-      {errorText && (
-        <div className="banner banner-error" role="alert">
-          <span>{errorText}</span>
-          {canForce && <button type="button" onClick={() => void save(true)}>{t("app.saveAnyway")}</button>}
-          <button type="button" className="link-button" onClick={clearMessages}>{t("common.close")}</button>
-        </div>
-      )}
-      {noticeBody && (
-        <div className="banner banner-ok">
-          <span>{noticeBody}</span>
-          <button type="button" className="link-button" onClick={() => setNotice(null)}>{t("common.close")}</button>
-        </div>
-      )}
+      <NoticeBanner kind="error" message={error} onDismiss={clearMessages}>
+        {canForce && <button type="button" onClick={() => void save(true)}>{t("app.saveAnyway")}</button>}
+      </NoticeBanner>
+      <NoticeBanner kind="ok" message={notice} onDismiss={() => setNotice(null)} />
       {!info.data.checksumsValid && !dirty && (
         <div className="banner banner-warn">{t("app.badChecksums")}</div>
       )}

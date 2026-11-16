@@ -20,7 +20,7 @@ interface I18n {
   setLanguage: (language: Language) => Promise<void>;
 }
 
-const I18nContext = createContext<I18n | null>(null);
+export const I18nContext = createContext<I18n | null>(null);
 
 function remembered(): Language {
   try {
@@ -31,6 +31,17 @@ function remembered(): Language {
   }
   return DEFAULT_LANGUAGE;
 }
+
+/** The translation helpers for a language. */
+export const makeI18n = (language: Language, setLanguage: (language: Language) => Promise<void>): I18n => ({
+  language,
+  locale: language,
+  t: (key, params) => translate(language, key, params),
+  rich: (key, nodes) =>
+    splitPlaceholders(translate(language, key)).map((part, index) =>
+      typeof part === "string" ? part : <span key={index}>{nodes[part.placeholder]}</span>),
+  setLanguage,
+});
 
 /**
  * Keeps the active language. The server owns it (it also names moves, items and errors), so the page follows
@@ -61,15 +72,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLanguageState(next);
   }, [client]);
 
-  const value = useMemo<I18n>(() => ({
-    language,
-    locale: language,
-    t: (key, params) => translate(language, key, params),
-    rich: (key, nodes) =>
-      splitPlaceholders(translate(language, key)).map((part, index) =>
-        typeof part === "string" ? part : <span key={index}>{nodes[part.placeholder]}</span>),
-    setLanguage,
-  }), [language, setLanguage]);
+  const value = useMemo<I18n>(() => makeI18n(language, setLanguage), [language, setLanguage]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

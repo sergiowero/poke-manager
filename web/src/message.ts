@@ -1,19 +1,19 @@
 import { errorMessage } from "./api";
-import { getLanguage, translate, type Language, type Params } from "./i18n";
+import { translate, type Language, type Params } from "./i18n";
 
 /**
  * A message on screen (error or notice). Application texts are kept as catalog key + params and
- * translated when drawn, so they follow a language switch. A server error is text already written
- * in the language that was active when it arrived; it is only shown while that language is active.
+ * translated when drawn, so they follow a language switch. A server error is text the server already
+ * wrote; it stays on screen as received (with its actions) until dismissed, whatever the language is.
  */
-export type Notice = { key: string; params?: Params } | { text: string; language: Language };
+export type Notice = { key: string; params?: Params } | { text: string };
 
 export const keyNotice = (key: string, params?: Params): Notice => ({ key, params });
 
-export const errorNotice = (error: unknown): Notice => ({ text: errorMessage(error), language: getLanguage() });
+export const errorNotice = (error: unknown): Notice => ({ text: errorMessage(error) });
 
 export function noticeText(notice: Notice | null | undefined, language: Language): string | null {
   if (!notice) return null;
   if ("key" in notice) return translate(language, notice.key, notice.params);
-  return notice.language === language ? notice.text : null;
+  return notice.text;
 }

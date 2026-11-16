@@ -178,14 +178,25 @@ export function GenderIcon({ gender }: { gender: number }) {
   return null;
 }
 
-export function ErrorBanner({ message, onDismiss }: { message: string | Notice | null; onDismiss?: () => void }) {
+/** A banner for a message (error or notice); the text is translated when drawn, so it follows the active language. */
+export function NoticeBanner({ kind, message, onDismiss, children }: {
+  kind: "error" | "ok";
+  message: Notice | null;
+  onDismiss?: () => void;
+  children?: ReactNode;
+}) {
   const { t, language } = useI18n();
-  const text = typeof message === "string" ? message : noticeText(message, language);
+  const text = noticeText(message, language);
   if (!text) return null;
   return (
-    <div className="banner banner-error" role="alert">
+    <div className={kind === "error" ? "banner banner-error" : "banner banner-ok"} role={kind === "error" ? "alert" : undefined}>
       <span>{text}</span>
+      {children}
       {onDismiss && <button type="button" className="link-button" onClick={onDismiss}>{t("common.close")}</button>}
     </div>
   );
+}
+
+export function ErrorBanner({ message, onDismiss }: { message: string | Notice | null; onDismiss?: () => void }) {
+  return <NoticeBanner kind="error" message={typeof message === "string" ? { text: message } : message} onDismiss={onDismiss} />;
 }
