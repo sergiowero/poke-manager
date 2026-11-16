@@ -344,3 +344,26 @@ main { padding: 1rem; flex: 1; }
 .type-15 { background: #5a2ed8; }
 .type-16 { background: #5f4a3e; }
 .type-17 { background: #c06a8a; }
+
+/* ----- Battle sandbox ("Combate") ----- */
+.battle-layout { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 1rem; align-items: start; }
+.battle-query { width: 100%; margin-bottom: .6rem; }
+.battle-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .2rem; max-height: 70vh; overflow-y: auto; }
+.battle-results button { width: 100%; display: flex; align-items: center; gap: .5rem; text-align: left; }
+.battle-results button.active { background: var(--accent-soft); border-color: var(--accent); }
+.battle-target { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.battle-types { display: flex; gap: .3rem; flex-wrap: wrap; margin: .3rem 0; }
+.battle-controls { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.battle-controls label { display: flex; gap: .5rem; align-items: center; }
+.battle-controls input[type="number"] { width: 4.5rem; }
+.battle-stats { border-collapse: collapse; margin-top: 1rem; width: 100%; max-width: 480px; }
+.battle-stats th, .battle-stats td { text-align: left; padding: .25rem .6rem; border-bottom: 1px solid var(--border); }
+.battle-ranking { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.battle-row { display: flex; align-items: center; gap: .7rem; padding: .4rem .6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel-2); }
+.battle-row-main { flex: 1; min-width: 0; }
+.battle-row-move { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+.tier-arrow { font-size: 1.6rem; width: 1.6rem; text-align: center; line-height: 1; }
+.tier-arrow.tier-favorable { color: var(--ok); }
+.tier-arrow.tier-neutral { color: #e0a800; }
+.tier-arrow.tier-unfavorable { color: var(--danger); }
+@media (max-width: 800px) { .battle-layout { grid-template-columns: 1fr; } }
