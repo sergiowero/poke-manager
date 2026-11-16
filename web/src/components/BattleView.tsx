@@ -3,7 +3,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
 import type { EvolutionMember, Meta, MatchupEntry, TypeMultiplier } from "../types";
 import type { DefenseGroup } from "../matchup";
-import { DEFAULT_LEVEL, MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, dangerPill, formatEffectiveness, groupDefenses, isSameMember, searchSpecies } from "../matchup";
+import { DEFAULT_LEVEL, MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefenses, isSameMember, searchSpecies } from "../matchup";
+import { DangerPill } from "./DangerPill";
 import { ErrorBanner, PokemonSprite, TypeBadge } from "./common";
 
 interface Selection {
@@ -213,7 +214,6 @@ function FamilyMember({ member, current, onSelect }: { member: EvolutionMember; 
 
 function RankingRow({ entry }: { entry: MatchupEntry }) {
   const tier = TIERS[entry.tier];
-  const danger = dangerPill(entry.defenseFactor);
   const name = entry.nickname && entry.nickname !== entry.speciesName ? `${entry.nickname} (${entry.speciesName})` : entry.speciesName;
   return (
     <li className={`battle-row tier-${entry.tier}`}>
@@ -221,7 +221,7 @@ function RankingRow({ entry }: { entry: MatchupEntry }) {
       <PokemonSprite spriteKey={entry.spriteKey} label={entry.speciesName} size={48} />
       <div className="battle-row-main">
         <strong>{name}</strong> <span className="muted small">Nv. {entry.level}</span>
-        {danger && <span className="danger-pill" title={danger.label} aria-label={danger.label}>{danger.text}</span>}
+        <DangerPill defenseFactor={entry.defenseFactor} />
         <div className="battle-types">
           {entry.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}
         </div>
