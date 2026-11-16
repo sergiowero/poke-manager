@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Hosting;
 using System.Diagnostics;
 using PokeManager.Core;
 using PokeManager.Core.Azahar;
@@ -94,49 +93,15 @@ public static class CliApp
         args.EnsureConsumed();
 
         // In development the UI comes from Vite, so the compiled one is neither needed nor touched.
-        var webRoot = dev ? null : FindWebRoot();
-        var vite = dev ? DevUiLauncher.Launch(DevUiLauncher.CreateViteStartInfo(DevUiLauncher.FindWebFolder(AppContext.BaseDirectory), port)) : null;
-        try
-        {
-            var app = ServerApp.Build(new ServerOptions
-            {
-                Port = port,
-                Language = context.Language,
-                AzaharUserDir = context.AzaharUserDir,
-                AzaharExecutable = context.AzaharExecutable,
-                Paths = context.Paths,
-                WebRoot = webRoot,
-            });
-
-            await app.StartAsync();
-            var url = dev ? DevUiLauncher.Url : $"http://localhost:{port}";
-            Console.WriteLine(dev ? $"Poke Manager en modo desarrollo: {url} (API en http://localhost:{port})" : $"Poke Manager en marcha: {url}");
-            if (!dev && webRoot is null)
-                Console.WriteLine("Aviso: la interfaz web no está compilada (ejecuta `bun run build` en la carpeta web). Solo está disponible la API.");
-            Console.WriteLine("Pulsa Ctrl+C para detenerlo.");
-            if (!noBrowser)
-                OpenBrowser(url);
-
-            if (vite is null)
-            {
-                await app.WaitForShutdownAsync();
-                return 0;
-            }
-
-            var viteEnded = vite.Exited;
-            var shutdown = app.WaitForShutdownAsync();
-            if (await Task.WhenAny(shutdown, viteEnded) == viteEnded)
-            {
-                Console.Error.WriteLine($"El servidor de Vite terminó (código {viteEnded.Result}). Si bun no está instalado, instálalo y ejecuta `bun install` en la carpeta web.");
-                await app.StopAsync();
-                return viteEnded.Result == 0 ? 1 : viteEnded.Result;
-            }
-            return 0;
-        }
-        finally
-        {
-            vite?.Dispose();
-        }
+        return await ServeCommand.RunAsync(
+            new ServeSettings(port, dev, noBrowser),
+            context,
+            dev ? null : FindWebRoot(),
+            apiPort => DevUiLauncher.Launch(DevUiLauncher.CreateViteStartInfo(DevUiLauncher.FindWebFolder(AppContext.BaseDirectory), apiPort)),
+            OpenBrowser,
+            Console.Out,
+            Console.Error,
+            CancellationToken.None);
     }
 
     private static int Games(Arguments args, CliContext context)

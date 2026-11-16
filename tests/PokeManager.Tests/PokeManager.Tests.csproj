@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PokeManager.Server\PokeManager.Server.csproj" />
     <ProjectReference Include="..\..\src\PokeManager.Core\PokeManager.Core.csproj" />
+    <ProjectReference Include="..\..\src\PokeManager.Cli\PokeManager.Cli.csproj" />
   </ItemGroup>
 
 </Project>

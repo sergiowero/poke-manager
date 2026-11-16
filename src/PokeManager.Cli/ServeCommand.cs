@@ -1,0 +1,87 @@
+using Microsoft.Extensions.Hosting;
+using PokeManager.Core.Dev;
+using PokeManager.Server;
+
+namespace PokeManager.Cli;
+
+public sealed record ServeSettings(int Port, bool Dev, bool NoBrowser);
+
+/// <summary><c>poke-manager serve</c>: the API plus, with --dev, a Vite session that lives and dies with it.</summary>
+public static class ServeCommand
+{
+    /// <summary>How long a Vite exit may precede the host's own shutdown before it counts as a crash (Ctrl+C reaches both at once).</summary>
+    private static readonly TimeSpan ShutdownGrace = TimeSpan.FromSeconds(1);
+
+    /// <param name="webRoot">The compiled UI to serve; ignored in development, where Vite serves it.</param>
+    /// <param name="launchVite">Starts Vite for the given API port (development only).</param>
+    /// <param name="stop">Requests shutdown, like Ctrl+C.</param>
+    public static async Task<int> RunAsync(
+        ServeSettings settings,
+        CliContext context,
+        string? webRoot,
+        Func<int, DevUiProcess> launchVite,
+        Action<string> openBrowser,
+        TextWriter output,
+        TextWriter error,
+        CancellationToken stop)
+    {
+        DevUiProcess? vite = null;
+        try
+        {
+            // Vite goes first: without bun or the web folder nothing is left running.
+            if (settings.Dev)
+                vite = launchVite(settings.Port);
+
+            await using var app = ServerApp.Build(new ServerOptions
+            {
+                Port = settings.Port,
+                Language = context.Language,
+                AzaharUserDir = context.AzaharUserDir,
+                AzaharExecutable = context.AzaharExecutable,
+                Paths = context.Paths,
+                WebRoot = settings.Dev ? null : webRoot,
+            });
+            await app.StartAsync(CancellationToken.None);
+
+            var url = settings.Dev ? DevUiLauncher.Url : $"http://localhost:{settings.Port}";
+            output.WriteLine(settings.Dev ? $"Poke Manager en modo desarrollo: {url} (API en http://localhost:{settings.Port})" : $"Poke Manager en marcha: {url}");
+            if (!settings.Dev && webRoot is null)
+                output.WriteLine("Aviso: la interfaz web no está compilada (ejecuta `bun run build` en la carpeta web). Solo está disponible la API.");
+            output.WriteLine("Pulsa Ctrl+C para detenerlo.");
+            if (!settings.NoBrowser)
+                openBrowser(url);
+
+            var shutdown = app.WaitForShutdownAsync(stop);
+            if (vite is null)
+            {
+                await shutdown;
+                return 0;
+            }
+
+            var viteEnded = vite.Exited;
+            if (await Task.WhenAny(shutdown, viteEnded) == shutdown)
+                return 0;
+
+            // Vite also ends on Ctrl+C: that is a normal stop, not a failure.
+            if (app.Lifetime.ApplicationStopping.IsCancellationRequested || await Task.WhenAny(shutdown, Task.Delay(ShutdownGrace)) == shutdown)
+            {
+                await shutdown;
+                return 0;
+            }
+
+            var exitCode = viteEnded.Result;
+            error.WriteLine($"El servidor de Vite terminó (código {exitCode}). Si bun no está instalado, instálalo y ejecuta `bun install` en la carpeta web.");
+            await app.StopAsync(CancellationToken.None);
+            return exitCode == 0 ? 1 : exitCode;
+        }
+        catch (DevUiException e)
+        {
+            error.WriteLine($"Error: {e.Message}");
+            return 1;
+        }
+        finally
+        {
+            vite?.Dispose();
+        }
+    }
+}
