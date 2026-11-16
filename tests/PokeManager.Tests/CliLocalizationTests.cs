@@ -136,4 +136,15 @@ public sealed class CliLocalizationTests : IDisposable
         Assert.False(implicitLanguage);
         Assert.Equal("es", CliApp.DetectLanguage(["games", "--lang"], out _));
     }
+
+    [Fact]
+    public void Dev_mode_errors_read_in_the_cli_language()
+    {
+        var outside = Path.Combine(Path.GetTempPath(), "poke-manager-no-web-" + Guid.NewGuid().ToString("N"));
+        var error = Assert.Throws<PokeManager.Core.Dev.DevUiException>(() => PokeManager.Core.Dev.DevUiLauncher.FindWebFolder(outside));
+
+        Assert.Contains("repositorio", error.Message);
+        Assert.Contains("repository", error.Localize("en"));
+        Assert.Contains("--dev", error.Localize("en"));
+    }
 }
