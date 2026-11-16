@@ -32,6 +32,52 @@ public sealed class BattleTests : IDisposable
         Assert.Equal(1, chart.Effectiveness(TypeChart.Normal, [TypeChart.Normal]));
     }
 
+    // ----- Matchup tiers -----------------------------------------------------------------------
+
+    private static MatchupResult Evaluate(int[] targetTypes, int[] memberTypes, int move) =>
+        new MatchupCalculator(TypeChart.Modern6).Evaluate(
+            targetTypes, memberTypes, [new KnownMove(move, TypeOf(move), MoveData.Get(move))]);
+
+    private static int TypeOf(int move) => move switch
+    {
+        BodySlam => TypeChart.Normal,
+        Tackle => TypeChart.Normal,
+        Surf => TypeChart.Water,
+        _ => throw new ArgumentOutOfRangeException(nameof(move)),
+    };
+
+    [Fact]
+    public void A_neutral_hit_against_a_target_that_cannot_exploit_the_member_is_neutral()
+    {
+        var result = Evaluate([TypeChart.Normal], [TypeChart.Normal], Tackle);
+
+        Assert.Equal(1, result.Best!.Effectiveness);
+        Assert.Equal(1, result.DefenseFactor);
+        Assert.Equal(MatchupTier.Neutral, result.Tier);
+    }
+
+    [Fact]
+    public void A_neutral_hit_against_a_target_that_is_super_effective_on_the_member_is_unfavorable()
+    {
+        // Fire/Flying hits a Grass member for x2 while the member's Normal move is only neutral.
+        var result = Evaluate([TypeChart.Fire, TypeChart.Flying], [TypeChart.Grass], BodySlam);
+
+        Assert.Equal(1, result.Best!.Effectiveness);
+        Assert.Equal(2, result.DefenseFactor);
+        Assert.Equal(MatchupTier.Unfavorable, result.Tier);
+    }
+
+    [Fact]
+    public void A_super_effective_hit_keeps_the_member_neutral_when_the_target_is_also_super_effective_on_it()
+    {
+        // Ground/Fighting hits a Rock member for x2, but Surf is x2 on Ground/Fighting too.
+        var result = Evaluate([TypeChart.Ground, TypeChart.Fighting], [TypeChart.Rock], Surf);
+
+        Assert.Equal(2, result.Best!.Effectiveness);
+        Assert.Equal(2, result.DefenseFactor);
+        Assert.Equal(MatchupTier.Neutral, result.Tier);
+    }
+
     [Fact]
     public void Virtual_console_saves_use_the_classic_chart_without_fairy()
     {
