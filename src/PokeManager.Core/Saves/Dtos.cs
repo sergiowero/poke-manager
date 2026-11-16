@@ -218,3 +218,40 @@ public sealed record MetaDto(
     int MaxEvTotal,
     int MaxNicknameLength,
     int MaxTrainerNameLength);
+
+// ----- Battle sandbox (read-only) -------------------------------------------------------------
+
+public sealed record StatRangeDto(int Min, int Max);
+
+/// <summary>The species/form looked up in the sandbox, with its stats at the chosen level.</summary>
+public sealed record MatchupTarget(
+    int Species,
+    string SpeciesName,
+    int Form,
+    string FormName,
+    string SpriteKey,
+    int Level,
+    IReadOnlyList<NamedOption> Types,
+    IReadOnlyList<int> BaseStats,
+    IReadOnlyList<StatRangeDto> StatRanges,
+    IReadOnlyList<FormOption> Forms);
+
+public sealed record MatchupMove(int Move, string Name, int Type, string TypeName, int Power, bool Stab, double Effectiveness, double Score);
+
+/// <summary>A party member in the ranking. <see cref="Tier"/> is "favorable", "neutral" or "unfavorable".</summary>
+public sealed record MatchupEntry(
+    int Slot,
+    int Species,
+    string SpeciesName,
+    int Form,
+    string Nickname,
+    string SpriteKey,
+    int Level,
+    IReadOnlyList<NamedOption> Types,
+    MatchupMove? BestMove,
+    double OffenseScore,
+    double DefenseFactor,
+    double Score,
+    string Tier);
+
+public sealed record MatchupDto(MatchupTarget Target, IReadOnlyList<MatchupEntry> Ranking);

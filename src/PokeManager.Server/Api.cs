@@ -26,6 +26,7 @@ public sealed record RestoreResponse(BackupManifest Restored, BackupManifest Saf
 public static class Api
 {
     private const int MaxImportBytes = 4096;
+    private const int DefaultMatchupLevel = 50;
 
     public static void Map(WebApplication app)
     {
@@ -92,6 +93,9 @@ public static class Api
 
         save.MapGet("/species/{species:int}", (string id, int species, int? form, SessionStore s) =>
             Session(s, id).GetSpeciesOptions(species, form ?? 0));
+
+        save.MapGet("/matchup/{species:int}", (string id, int species, int? form, int? level, SessionStore s) =>
+            Session(s, id).GetMatchup(species, form ?? 0, level ?? DefaultMatchupLevel));
 
         const string slot = "/slots/{kind}/{box:int}/{slot:int}";
         save.MapGet(slot, (string id, string kind, int box, int slot, SessionStore s) =>

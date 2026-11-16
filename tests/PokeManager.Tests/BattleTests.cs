@@ -1,0 +1,217 @@
+using PKHeX.Core;
+using PokeManager.Core.Battle;
+using PokeManager.Core.Saves;
+
+namespace PokeManager.Tests;
+
+public sealed class BattleTests : IDisposable
+{
+    private const int Bulbasaur = 1, Squirtle = 7, Charizard = 6, Pikachu = 25, Rotom = 479;
+    private const int Tackle = 33, Growl = 45, TailWhip = 39, Surf = 57, Thunderbolt = 85, RazorLeaf = 75, WaterGun = 55, BodySlam = 34;
+
+    private readonly FakeAzahar _azahar = new();
+
+    public void Dispose() => _azahar.Dispose();
+
+    private SaveSession OpenUltraSun() => SaveSession.Open(_azahar.AddGame(GameVersion.US));
+
+    private static void AddToParty(SaveSession session, int slot, int species, int[] moves, string? nickname = null, bool egg = false) =>
+        session.Update(SlotRef.InParty(slot), new PokemonEdit { Species = species, Level = 50, Moves = moves, Nickname = nickname, IsEgg = egg ? true : null });
+
+    // ----- Type chart --------------------------------------------------------------------------
+
+    [Fact]
+    public void Gen6_chart_multiplies_both_defending_types()
+    {
+        var chart = TypeChart.ForGeneration(7);
+
+        Assert.Equal(0, chart.Effectiveness(TypeChart.Ground, [TypeChart.Electric, TypeChart.Flying]));
+        Assert.Equal(4, chart.Effectiveness(TypeChart.Water, [TypeChart.Fire, TypeChart.Ground]));
+        Assert.Equal(4, chart.Effectiveness(TypeChart.Fire, [TypeChart.Grass, TypeChart.Bug]));
+        Assert.Equal(0, chart.Effectiveness(TypeChart.Dragon, [TypeChart.Fairy]));
+        Assert.Equal(1, chart.Effectiveness(TypeChart.Normal, [TypeChart.Normal]));
+    }
+
+    [Fact]
+    public void Virtual_console_saves_use_the_classic_chart_without_fairy()
+    {
+        var chart = TypeChart.ForGeneration(2);
+
+        Assert.Equal(2, chart.Effectiveness(TypeChart.Dragon, [TypeChart.Dragon]));
+        Assert.Equal(1, chart.Effectiveness(TypeChart.Dragon, [TypeChart.Fairy]));
+        Assert.Equal(0.5, chart.Effectiveness(TypeChart.Ghost, [TypeChart.Steel]));
+        Assert.Equal(1, TypeChart.ForGeneration(7).Effectiveness(TypeChart.Ghost, [TypeChart.Steel]));
+    }
+
+    // ----- Move data ---------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(Tackle, 40, MoveCategory.Physical)]
+    [InlineData(Surf, 90, MoveCategory.Special)]
+    [InlineData(Thunderbolt, 90, MoveCategory.Special)]
+    [InlineData(Growl, 0, MoveCategory.Status)]
+    public void Embedded_move_data_matches_the_official_values(int move, int power, MoveCategory category)
+    {
+        var stats = MoveData.Get(move);
+
+        Assert.Equal(power, stats.Power);
+        Assert.Equal(category, stats.Category);
+    }
+
+    // ----- Stat ranges ---------------------------------------------------------------------------
+
+    [Fact]
+    public void Pikachu_at_level_50_has_its_types_base_stats_and_ordered_ranges()
+    {
+        var target = OpenUltraSun().GetMatchup(Pikachu, 0, 50).Target;
+
+        Assert.Equal([12], target.Types.Select(t => t.Id));
+        Assert.Equal("Eléctrico", target.Types[0].Name);
+        Assert.Equal([35, 55, 40, 50, 50, 90], target.BaseStats);
+        Assert.Equal(6, target.StatRanges.Count);
+        Assert.All(target.StatRanges, r => Assert.True(r.Min <= r.Max));
+        Assert.Equal(new StatRangeDto(95, 142), target.StatRanges[0]);
+        Assert.Equal(new StatRangeDto(54, 117), target.StatRanges[1]);
+    }
+
+    [Fact]
+    public void Stat_ranges_grow_with_the_level_and_the_level_is_clamped()
+    {
+        var session = OpenUltraSun();
+
+        var low = session.GetMatchup(Pikachu, 0, 1).Target;
+        var high = session.GetMatchup(Pikachu, 0, 100).Target;
+
+        for (var i = 0; i < 6; i++)
+        {
+            Assert.True(low.StatRanges[i].Max < high.StatRanges[i].Min || low.StatRanges[i].Max < high.StatRanges[i].Max);
+            Assert.True(low.StatRanges[i].Min < high.StatRanges[i].Min);
+        }
+        Assert.Equal(1, session.GetMatchup(Pikachu, 0, 0).Target.Level);
+        Assert.Equal(low.StatRanges, session.GetMatchup(Pikachu, 0, 0).Target.StatRanges);
+        Assert.Equal(100, session.GetMatchup(Pikachu, 0, 150).Target.Level);
+        Assert.Equal(high.StatRanges, session.GetMatchup(Pikachu, 0, 150).Target.StatRanges);
+    }
+
+    [Fact]
+    public void A_form_changes_types_and_stats()
+    {
+        var session = OpenUltraSun();
+
+        var normal = session.GetMatchup(Rotom, 0, 50).Target;
+        var wash = session.GetMatchup(Rotom, 2, 50).Target;
+
+        Assert.True(normal.Forms.Count > 1);
+        Assert.Equal(2, wash.Form);
+        Assert.Equal([12, 7], normal.Types.Select(t => t.Id));
+        Assert.Equal([12, 10], wash.Types.Select(t => t.Id));
+        Assert.NotEqual(normal.BaseStats, wash.BaseStats);
+    }
+
+    // ----- Ranking -------------------------------------------------------------------------------
+
+    [Fact]
+    public void Water_member_beats_a_grass_member_against_charizard()
+    {
+        var session = OpenUltraSun();
+        AddToParty(session, 0, Bulbasaur, [RazorLeaf, Growl, 0, 0]);
+        AddToParty(session, 1, Squirtle, [Surf, Growl, 0, 0]);
+
+        var ranking = session.GetMatchup(Charizard, 0, 50).Ranking;
+
+        Assert.Equal([Squirtle, Bulbasaur], ranking.Select(r => r.Species));
+        var water = ranking[0];
+        Assert.Equal(MatchupTier.Favorable, water.Tier);
+        Assert.Equal(Surf, water.BestMove!.Move);
+        Assert.Equal(2, water.BestMove.Effectiveness);
+        Assert.Equal(MatchupTier.Unfavorable, ranking[1].Tier);
+    }
+
+    [Fact]
+    public void A_member_with_only_status_moves_has_no_best_move_and_is_unfavorable()
+    {
+        var session = OpenUltraSun();
+        AddToParty(session, 0, Squirtle, [Growl, TailWhip, 0, 0]);
+
+        var entry = Assert.Single(session.GetMatchup(Pikachu, 0, 50).Ranking);
+
+        Assert.Equal(0, entry.OffenseScore);
+        Assert.Null(entry.BestMove);
+        Assert.Equal(MatchupTier.Unfavorable, entry.Tier);
+    }
+
+    [Fact]
+    public void Best_move_maximizes_power_times_stab_times_effectiveness()
+    {
+        var session = OpenUltraSun();
+        AddToParty(session, 0, Squirtle, [Tackle, WaterGun, 0, 0]);
+        AddToParty(session, 1, Squirtle, [WaterGun, BodySlam, 0, 0]);
+
+        var ranking = session.GetMatchup(Pikachu, 0, 50).Ranking;
+
+        // Same power: the STAB move wins (40 × 1.5 = 60 against 40).
+        Assert.Equal(WaterGun, ranking.Single(r => r.Slot == 0).BestMove!.Move);
+        Assert.True(ranking.Single(r => r.Slot == 0).BestMove!.Stab);
+        // Body Slam (85) outweighs Water Gun with STAB (60) at equal effectiveness.
+        Assert.Equal(BodySlam, ranking.Single(r => r.Slot == 1).BestMove!.Move);
+    }
+
+    [Fact]
+    public void Equal_scores_keep_party_slot_order()
+    {
+        var session = OpenUltraSun();
+        AddToParty(session, 0, Squirtle, [Tackle, 0, 0, 0], "Primero");
+        AddToParty(session, 1, Squirtle, [Tackle, 0, 0, 0], "Segundo");
+        AddToParty(session, 2, Squirtle, [Tackle, 0, 0, 0], "Tercero");
+
+        var ranking = session.GetMatchup(Pikachu, 0, 50).Ranking;
+
+        Assert.Equal(["Primero", "Segundo", "Tercero"], ranking.Select(r => r.Nickname));
+    }
+
+    [Fact]
+    public void Eggs_are_not_ranked()
+    {
+        var session = OpenUltraSun();
+        AddToParty(session, 0, Squirtle, [Surf, 0, 0, 0]);
+        AddToParty(session, 1, Bulbasaur, [RazorLeaf, 0, 0, 0], egg: true);
+
+        var ranking = session.GetMatchup(Charizard, 0, 50).Ranking;
+
+        Assert.Equal([Squirtle], ranking.Select(r => r.Species));
+    }
+
+    [Fact]
+    public void An_empty_party_returns_the_target_with_an_empty_ranking()
+    {
+        var session = OpenUltraSun();
+        Assert.Equal(0, session.GetInfo().PartyCount);
+
+        var matchup = session.GetMatchup(Pikachu, 0, 50);
+
+        Assert.Equal(Pikachu, matchup.Target.Species);
+        Assert.Empty(matchup.Ranking);
+    }
+
+    [Fact]
+    public void Requesting_a_matchup_does_not_modify_the_save()
+    {
+        var session = OpenUltraSun();
+
+        session.GetMatchup(Pikachu, 0, 50);
+
+        Assert.False(session.Dirty);
+        Assert.False(session.GetInfo().Dirty);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-3)]
+    [InlineData(5000)]
+    public void Species_that_are_not_in_the_game_are_rejected(int species)
+    {
+        var error = Assert.Throws<SaveSessionException>(() => OpenUltraSun().GetMatchup(species, 0, 50));
+
+        Assert.Contains("especie", error.Message);
+    }
+}
