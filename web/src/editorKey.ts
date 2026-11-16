@@ -29,3 +29,26 @@ export function editorScopeReducer(state: EditorScope, action: EditorScopeAction
 export function editorKey({ selected, transferRevision }: EditorScope): string | null {
   return selected ? `${selected.kind}-${selected.box}-${selected.slot}-${transferRevision}` : null;
 }
+
+/** The slice of the query client a transfer needs, so it can be tested without React. */
+export interface TransferClient {
+  removeQueries(filters: { queryKey: readonly unknown[] }): void;
+}
+
+/**
+ * Runs a move/clone and, only if it worked, moves the editor onto the destination as a new
+ * Pokémon. The cached details of the save are dropped first: the query key depends only on the
+ * slot, so a remounted editor would otherwise show the previous occupant (and accept edits for it)
+ * until the refetch lands. On failure nothing is dropped and the scope stays where it was.
+ */
+export async function transferInto(
+  client: TransferClient,
+  dispatch: (action: EditorScopeAction) => void,
+  saveId: string,
+  to: SlotRef,
+  run: () => Promise<unknown>,
+): Promise<void> {
+  await run();
+  client.removeQueries({ queryKey: ["pokemon", saveId] });
+  dispatch({ type: "transferred", to });
+}

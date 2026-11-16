@@ -5,7 +5,7 @@ import type { SlotRef } from "./types";
 import { BoxView } from "./components/BoxView";
 import { BattleView } from "./components/BattleView";
 import { PokemonEditor } from "./components/PokemonEditor";
-import { editorKey, editorScopeReducer, initialEditorScope } from "./editorKey";
+import { editorKey, editorScopeReducer, initialEditorScope, transferInto } from "./editorKey";
 import { BackupsView, GameList, InventoryView, TrainerView } from "./components/OtherViews";
 import { ErrorBanner } from "./components/common";
 import { LanguageSelect, useT } from "./I18nProvider";
@@ -111,8 +111,7 @@ export function App() {
     if (!saveId) return;
     clearMessages();
     try {
-      await (copy ? api.clone(saveId, from, to) : api.move(saveId, from, to));
-      dispatchScope({ type: "transferred", to });
+      await transferInto(client, dispatchScope, saveId, to, () => (copy ? api.clone(saveId, from, to) : api.move(saveId, from, to)));
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -196,7 +195,7 @@ export function App() {
         {view === "battle" && (meta.data
           ? <BattleView saveId={saveId} meta={meta.data} />
           : <section className="panel placeholder"><p>{meta.isLoading ? t("app.loadingData") : t("app.dataFailed")}</p></section>)}
-        {view === "trainer" && <TrainerView saveId={saveId} onChanged={refresh} />}
+        {view === "trainer" && <TrainerView key={saveId} saveId={saveId} onChanged={refresh} />}
         {view === "inventory" && <InventoryView saveId={saveId} onChanged={refresh} />}
         {view === "backups" && <BackupsView gameId={saveId} onRestored={close} />}
       </main>

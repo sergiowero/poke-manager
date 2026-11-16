@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
 import type { GameDto, ItemSlot, Pouch, Status, Trainer, TrainerEdit } from "../types";
@@ -70,14 +70,13 @@ export function GameList({ status, games, loading, onOpen, error }: {
 
 // ----- Trainer --------------------------------------------------------------------------------
 
+/** The draft belongs to one open save: App mounts this with `key={saveId}`, so only a new save drops it. */
 export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: () => void }) {
   const { t, locale } = useI18n();
   const trainer = useQuery({ queryKey: ["trainer", saveId], queryFn: () => api.trainer(saveId) });
   const [draft, setDraft] = useState<TrainerEdit>({});
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-
-  useEffect(() => setDraft({}), [saveId]);
 
   if (!trainer.data) return <div className="page narrow"><p className="muted">{t("common.loading")}</p></div>;
   const tr: Trainer = trainer.data;
