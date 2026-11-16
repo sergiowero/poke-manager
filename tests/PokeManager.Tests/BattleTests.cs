@@ -7,6 +7,9 @@ namespace PokeManager.Tests;
 public sealed class BattleTests : IDisposable
 {
     private const int Bulbasaur = 1, Squirtle = 7, Charizard = 6, Pikachu = 25, Rotom = 479;
+    private const int Charmander = 4, Charmeleon = 5, Pichu = 172, Raichu = 26, Vulpix = 37, Ninetales = 38, Tauros = 128;
+    private const int Eevee = 133, Vaporeon = 134, Jolteon = 135, Flareon = 136, Espeon = 196, Umbreon = 197, Leafeon = 470, Glaceon = 471, Sylveon = 700;
+    private const int AlolanForm = 1;
     private const int Tackle = 33, Growl = 45, TailWhip = 39, Surf = 57, Thunderbolt = 85, RazorLeaf = 75, WaterGun = 55, BodySlam = 34;
 
     private readonly FakeAzahar _azahar = new();
@@ -274,6 +277,101 @@ public sealed class BattleTests : IDisposable
 
         Assert.False(session.Dirty);
         Assert.False(session.GetInfo().Dirty);
+    }
+
+    // ----- Evolution family --------------------------------------------------------------------
+
+    private static List<List<(int Species, int Form)>> Stages(MatchupTarget target) =>
+        [.. target.Family.Select(stage => stage.Members.Select(m => (m.Species, m.Form)).ToList())];
+
+    [Fact]
+    public void Eevee_family_has_the_root_and_all_eight_branches()
+    {
+        var family = OpenUltraSun().GetMatchup(Eevee, 0, 50).Target.Family;
+
+        Assert.Equal([0, 1], family.Select(s => s.Stage));
+        Assert.Equal([Eevee], family[0].Members.Select(m => m.Species));
+        Assert.Equal(
+            new[] { Vaporeon, Jolteon, Flareon, Espeon, Umbreon, Leafeon, Glaceon, Sylveon }.Order(),
+            family[1].Members.Select(m => m.Species).Order());
+        Assert.Equal("Eevee", family[0].Members[0].SpeciesName);
+        Assert.False(string.IsNullOrEmpty(family[1].Members[0].SpriteKey));
+    }
+
+    [Fact]
+    public void Querying_a_branch_returns_the_same_family_as_its_root_with_the_member_once()
+    {
+        var session = OpenUltraSun();
+
+        var fromEevee = Stages(session.GetMatchup(Eevee, 0, 50).Target);
+        var fromUmbreon = Stages(session.GetMatchup(Umbreon, 0, 50).Target);
+
+        Assert.Equal(fromEevee, fromUmbreon);
+        Assert.Single(fromUmbreon.SelectMany(s => s), m => m.Species == Umbreon);
+        Assert.Equal(9, fromUmbreon.SelectMany(s => s).Count());
+    }
+
+    [Fact]
+    public void A_middle_evolution_lists_the_whole_line_in_order()
+    {
+        var family = OpenUltraSun().GetMatchup(Charmeleon, 0, 50).Target.Family;
+
+        Assert.Equal([[Charmander], [Charmeleon], [Charizard]], family.Select(s => s.Members.Select(m => m.Species).ToList()));
+        Assert.Equal([0, 1, 2], family.Select(s => s.Stage));
+    }
+
+    [Fact]
+    public void Pikachu_family_includes_Pichu_before_and_Raichu_after()
+    {
+        var stages = Stages(OpenUltraSun().GetMatchup(Pikachu, 0, 50).Target);
+
+        Assert.Equal(3, stages.Count);
+        Assert.Equal([Pichu], stages[0].Select(m => m.Species));
+        Assert.Equal([Pikachu], stages[1].Select(m => m.Species));
+        Assert.Contains((Raichu, 0), stages[2]);
+        Assert.All(stages[2], m => Assert.Equal(Raichu, m.Species));
+    }
+
+    [Fact]
+    public void A_species_without_evolutions_is_a_family_of_one()
+    {
+        var family = OpenUltraSun().GetMatchup(Tauros, 0, 50).Target.Family;
+
+        var stage = Assert.Single(family);
+        Assert.Equal(0, stage.Stage);
+        var member = Assert.Single(stage.Members);
+        Assert.Equal(Tauros, member.Species);
+    }
+
+    [Fact]
+    public void Regional_forms_follow_their_own_line()
+    {
+        var stages = Stages(OpenUltraSun().GetMatchup(Vulpix, AlolanForm, 50).Target);
+
+        Assert.Equal([[(Vulpix, AlolanForm)], [(Ninetales, AlolanForm)]], stages);
+    }
+
+    [Fact]
+    public void The_family_only_has_species_present_in_the_game()
+    {
+        var gen1 = SaveSession.FromSaveFile(BlankSaveFile.Get(GameVersion.RD, "Tester", LanguageID.English), Path.Combine(_azahar.Root, "red.sav"));
+
+        var species = gen1.GetMatchup(Eevee, 0, 50).Target.Family.SelectMany(s => s.Members).Select(m => m.Species).ToList();
+
+        Assert.Equal(new[] { Eevee, Vaporeon, Jolteon, Flareon }.Order(), species.Order());
+        Assert.DoesNotContain(Sylveon, species);
+        Assert.DoesNotContain(Leafeon, species);
+        Assert.DoesNotContain(Glaceon, species);
+    }
+
+    [Fact]
+    public void Requesting_the_family_does_not_modify_the_save()
+    {
+        var session = OpenUltraSun();
+
+        session.GetMatchup(Eevee, 0, 50);
+
+        Assert.False(session.Dirty);
     }
 
     [Theory]
