@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { clampLevel, searchSpecies, TIERS } from "./matchup";
+import { clampLevel, isSameMember, searchSpecies, TIERS } from "./matchup";
 
 const species = [
   { id: 25, name: "Pikachu" },
@@ -45,5 +45,14 @@ describe("tiers", () => {
     expect(TIERS.favorable.arrow).toBe("▲");
     expect(TIERS.neutral.arrow).toBe("►");
     expect(TIERS.unfavorable.arrow).toBe("▼");
+  });
+});
+
+describe("evolution family", () => {
+  test("only the member matching both species and form is the current target", () => {
+    const target = { species: 197, form: 0 };
+    expect(isSameMember({ species: 197, form: 0 }, target)).toBe(true);
+    expect(isSameMember({ species: 196, form: 0 }, target)).toBe(false);
+    expect(isSameMember({ species: 197, form: 1 }, target)).toBe(false);
   });
 });

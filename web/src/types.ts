@@ -324,6 +324,19 @@ export interface StatRange {
   max: number;
 }
 
+export interface EvolutionMember {
+  species: number;
+  speciesName: string;
+  form: number;
+  formName: string;
+  spriteKey: string;
+}
+
+export interface EvolutionStage {
+  stage: number;
+  members: EvolutionMember[];
+}
+
 export interface MatchupTarget {
   species: number;
   speciesName: string;
@@ -335,6 +348,7 @@ export interface MatchupTarget {
   baseStats: number[];
   statRanges: StatRange[];
   forms: FormOption[];
+  family: EvolutionStage[];
 }
 
 export interface MatchupMove {
