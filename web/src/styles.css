@@ -284,10 +284,15 @@ main { padding: 1rem; flex: 1; }
 .ev-total { font-size: .88rem; margin-top: .6rem; }
 .ev-total.over { color: var(--danger); font-weight: 700; }
 
-.move-list { display: grid; gap: .5rem; }
+.move-list { display: grid; gap: .5rem; container-type: inline-size; }
 .move-row { display: grid; grid-template-columns: minmax(0, 1fr) 6.2rem auto auto auto; gap: .5rem; align-items: center; }
 .pp-ups { display: flex; gap: .3rem; align-items: center; font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .pp-ups select { width: 3.6rem; }
+/* Judged on the list, not the window: the editor column can be as narrow as 380px. Below ~40rem the picker would be squeezed, so the row wraps and the picker takes its own line. */
+@container (max-width: 40rem) {
+  .move-row { display: flex; flex-wrap: wrap; }
+  .move-row > .picker { flex: 1 1 100%; }
+}
 
 .learn-box { margin-top: 1.2rem; container-type: inline-size; }
 .learn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
@@ -332,10 +337,10 @@ main { padding: 1rem; flex: 1; }
   padding: .5rem;
 }
 .picker-list { list-style: none; margin: .4rem 0 0; padding: 0; max-height: 320px; overflow-y: auto; }
-.picker-option { display: flex; align-items: center; gap: .5rem; padding: .25rem .4rem; border-radius: 6px; cursor: pointer; }
+.picker-option { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; row-gap: .1rem; padding: .25rem .4rem; border-radius: 6px; cursor: pointer; }
 .picker-option.active { background: var(--accent-soft); }
 .picker-option.selected .picker-name { font-weight: 700; }
-.picker-detail { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.picker-detail { color: var(--muted); font-size: .8rem; margin-left: auto; }
 .picker-option .help-link { font-size: .75rem; padding: 0 .45rem; }
 .picker-empty, .picker-more { color: var(--muted); padding: .4rem; font-size: .85rem; }
 

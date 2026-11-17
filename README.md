@@ -209,8 +209,9 @@ Los datos de la aplicación se guardan en:
 - **Datos de movimientos y habilidades.** Cada movimiento muestra nombre, tipo, PP, categoría
   (Físico, Especial o Estado), potencia y precisión (en el editor, en las listas de aprendibles, en el
   selector y en el ranking de Combate). Potencia y precisión salen de una tabla embebida
-  (`moves.csv`, datos de PokeAPI): los movimientos de estado y los de potencia variable no tienen
-  potencia fija, y los que nunca fallan no tienen precisión; ambos casos se ven «—». Las
+  (`moves.csv`, datos de PokeAPI): los movimientos de estado no tienen potencia y los que nunca
+  fallan no tienen precisión; ambos casos se ven «—». Los de potencia variable (como Patada Baja o
+  Retroceso) muestran su potencia nominal. Las
   descripciones no están en PKHeX.Core; para eso están los enlaces a Dittobase.
 - **Sprites.** Se descargan la primera vez desde Pokémon Showdown y PokeAPI y quedan en caché local.
   Sin conexión se muestra un marcador con el nombre.
