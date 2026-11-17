@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { equipMove, firstEmptySlot, isEquipped, levelMark, type EquippedMoves, type LevelMark } from "../equip";
 import type { MessageKey } from "../i18n";
 import { useT } from "../I18nProvider";
@@ -14,6 +14,44 @@ interface Props {
   ppUps: number[];
   moveName: (move: number) => string;
   onEquip: (result: EquippedMoves) => void;
+}
+
+/** The handler of a slot button in the replace chooser: swaps the pending move into that slot and closes the chooser. */
+export function replaceHandler(
+  moves: number[],
+  ppUps: number[],
+  choosing: number | null,
+  done: { onEquip: (result: EquippedMoves) => void; close: () => void },
+) {
+  return (index: number) => {
+    const result = choosing === null ? null : equipMove(moves, ppUps, choosing, index);
+    done.close();
+    if (result) done.onEquip(result);
+  };
+}
+
+interface ChooserProps {
+  title: string;
+  slotLabels: string[];
+  cancelLabel: string;
+  onPick: (index: number) => void;
+  onCancel: () => void;
+  innerRef?: Ref<HTMLDivElement>;
+}
+
+/** Asks which of the four equipped moves the pending one replaces. */
+export function ReplaceChooser({ title, slotLabels, cancelLabel, onPick, onCancel, innerRef }: ChooserProps) {
+  return (
+    <div ref={innerRef} className="learn-replace" role="group" aria-label={title}>
+      <p>{title}</p>
+      <div className="learn-replace-options">
+        {slotLabels.map((label, i) => (
+          <button type="button" key={i} onClick={() => onPick(i)}>{label}</button>
+        ))}
+        <button type="button" className="link-button" onClick={onCancel}>{cancelLabel}</button>
+      </div>
+    </div>
+  );
 }
 
 const MARK_LABEL: Record<LevelMark, MessageKey> = {
@@ -74,11 +112,7 @@ export function Learnset({ learnset, level, moves, ppUps, moveName, onEquip }: P
     if (result) onEquip(result);
   };
 
-  const replace = (index: number) => {
-    const result = choosing === null ? null : equipMove(moves, ppUps, choosing, index);
-    setChoosing(null);
-    if (result) onEquip(result);
-  };
+  const replace = replaceHandler(moves, ppUps, choosing, { onEquip, close: () => setChoosing(null) });
 
   const machineLabel = (kind: string, number: number) =>
     t(kind === "HM" ? "learnset.hm" : "learnset.tm", { n: String(number).padStart(2, "0") });
@@ -86,15 +120,14 @@ export function Learnset({ learnset, level, moves, ppUps, moveName, onEquip }: P
   return (
     <>
       {choosing !== null && (
-        <div ref={chooser} className="learn-replace" role="group" aria-label={t("learnset.replaceTitle", { name: moveName(choosing) })}>
-          <p>{t("learnset.replaceTitle", { name: moveName(choosing) })}</p>
-          <div className="learn-replace-options">
-            {moves.map((move, i) => (
-              <button type="button" key={i} onClick={() => replace(i)}>{t("learnset.replaceSlot", { n: i + 1, name: moveName(move) })}</button>
-            ))}
-            <button type="button" className="link-button" onClick={() => setChoosing(null)}>{t("learnset.cancel")}</button>
-          </div>
-        </div>
+        <ReplaceChooser
+          innerRef={chooser}
+          title={t("learnset.replaceTitle", { name: moveName(choosing) })}
+          slotLabels={moves.map((move, i) => t("learnset.replaceSlot", { n: i + 1, name: moveName(move) }))}
+          cancelLabel={t("learnset.cancel")}
+          onPick={replace}
+          onCancel={() => setChoosing(null)}
+        />
       )}
 
       <section className="learn-box">

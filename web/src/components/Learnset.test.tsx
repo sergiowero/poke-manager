@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { I18nContext, makeI18n } from "../I18nProvider";
 import type { Language } from "../i18n";
 import type { Learnset as LearnsetData } from "../types";
-import { Learnset } from "./Learnset";
+import type { ReactElement, ReactNode } from "react";
+import { Learnset, ReplaceChooser, replaceHandler } from "./Learnset";
 
 const move = (id: number, name: string) => ({ move: id, name, type: 13, typeName: "Eléctrico", pp: 30, helpUrl: `https://help/${id}` });
 
@@ -104,5 +105,68 @@ describe("idioma y listas vacías", () => {
     expect(es).toContain("No hay movimientos que mostrar");
     expect(en).toContain("There are no moves to show");
     expect(es).not.toContain("<li");
+  });
+});
+
+/** Every <button> element of a rendered element tree (ReplaceChooser has no hooks, so it can be called directly). */
+const buttonsOf = (node: ReactNode): ReactElement<{ onClick?: () => void }>[] => {
+  if (!node || typeof node !== "object") return [];
+  if (Array.isArray(node)) return node.flatMap(buttonsOf);
+  const element = node as ReactElement<{ children?: ReactNode; onClick?: () => void }>;
+  const own = element.type === "button" ? [element] : [];
+  return [...own, ...buttonsOf(element.props.children)];
+};
+
+describe("elegir qué movimiento reemplazar", () => {
+  const moves = [33, 45, 98, 85];
+  const ppUps = [3, 3, 3, 3];
+
+  test("elegir el hueco 2 cambia solo ese hueco y su Más PP vuelve a 0", () => {
+    const equipped: { moves: number[]; ppUps: number[] }[] = [];
+    let closed = 0;
+    const pick = replaceHandler(moves, ppUps, 84, { onEquip: (r) => equipped.push(r), close: () => closed++ });
+    const chooser = ReplaceChooser({
+      title: "Reemplazar",
+      slotLabels: ["1", "2", "3", "4"],
+      cancelLabel: "Cancelar",
+      onPick: pick,
+      onCancel: () => {},
+    });
+    const [, slot2] = buttonsOf(chooser);
+    slot2.props.onClick?.();
+    expect(equipped).toEqual([{ moves: [33, 84, 98, 85], ppUps: [3, 0, 3, 3] }]);
+    expect(closed).toBe(1);
+  });
+
+  test("cada botón del selector elige su propio hueco y Cancelar no equipa nada", () => {
+    const equipped: number[][] = [];
+    let cancelled = 0;
+    const chooser = ReplaceChooser({
+      title: "Reemplazar",
+      slotLabels: ["1", "2", "3", "4"],
+      cancelLabel: "Cancelar",
+      onPick: replaceHandler(moves, ppUps, 84, { onEquip: (r) => equipped.push(r.moves), close: () => {} }),
+      onCancel: () => cancelled++,
+    });
+    const buttons = buttonsOf(chooser);
+    expect(buttons).toHaveLength(5);
+    buttons.slice(0, 4).forEach((b) => b.props.onClick?.());
+    expect(equipped).toEqual([
+      [84, 45, 98, 85],
+      [33, 84, 98, 85],
+      [33, 45, 84, 85],
+      [33, 45, 98, 84],
+    ]);
+    buttons[4].props.onClick?.();
+    expect(cancelled).toBe(1);
+    expect(equipped).toHaveLength(4);
+  });
+
+  test("sin movimiento pendiente no equipa nada y cierra el selector", () => {
+    let equipped = 0;
+    let closed = 0;
+    replaceHandler(moves, ppUps, null, { onEquip: () => equipped++, close: () => closed++ })(1);
+    expect(equipped).toBe(0);
+    expect(closed).toBe(1);
   });
 });
