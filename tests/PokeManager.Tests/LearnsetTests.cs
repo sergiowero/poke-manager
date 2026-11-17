@@ -120,6 +120,23 @@ public sealed class LearnsetTests : IDisposable
         Assert.Empty(egg.Learnset.Machines);
     }
 
+    [Fact]
+    public void Aplicar_un_movimiento_equipado_del_learnset_lo_guarda_en_el_hueco_elegido_con_Mas_PP_a_0()
+    {
+        var game = _azahar.AddGame(GameVersion.US);
+        var session = SaveSession.Open(game);
+        session.Update(Slot, new PokemonEdit { Species = Pikachu, Moves = [33, 45, 98, 86], PpUps = [3, 2, 1, 3] });
+        var thunderShock = session.GetPokemon(Slot).Learnset.LevelUp.First(m => m.Move == 84);
+
+        // El editor reemplaza el hueco 2 y pone su Más PP a 0; el resto del borrador se queda como estaba.
+        session.Update(Slot, new PokemonEdit { Moves = [33, thunderShock.Move, 98, 86], PpUps = [3, 0, 1, 3] });
+        session.WriteToDisk(backups: null, force: true);
+
+        var saved = SaveSession.Open(SaveDiscovery.FindGames(_azahar.Install).Single()).GetPokemon(Slot);
+        Assert.Equal([33, 84, 98, 86], saved.Moves.Select(m => m.Move));
+        Assert.Equal([3, 0, 1, 3], saved.Moves.Select(m => m.PpUps));
+    }
+
     private sealed class LearnsetComparer : IEqualityComparer<LearnsetDto>
     {
         public bool Equals(LearnsetDto? x, LearnsetDto? y) =>

@@ -1,0 +1,98 @@
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { I18nContext, makeI18n } from "../I18nProvider";
+import type { Language } from "../i18n";
+import type { Learnset as LearnsetData } from "../types";
+import { Learnset } from "./Learnset";
+
+const move = (id: number, name: string) => ({ move: id, name, type: 13, typeName: "Eléctrico", pp: 30, helpUrl: `https://help/${id}` });
+
+const learnset: LearnsetData = {
+  levelUp: [
+    { level: 0, ...move(94, "Psíquico") },
+    { level: 1, ...move(84, "Impactrueno") },
+    { level: 30, ...move(87, "Trueno") },
+  ],
+  machines: [
+    { kind: "TM", number: 24, ...move(85, "Rayo") },
+    { kind: "HM", number: 3, ...move(57, "Surf") },
+  ],
+};
+
+const draw = (language: Language, data: LearnsetData, moves: number[], level = 20) =>
+  renderToStaticMarkup(
+    <I18nContext.Provider value={makeI18n(language, async () => {})}>
+      <Learnset learnset={data} level={level} moves={moves} ppUps={[0, 0, 0, 0]} moveName={(id) => `#${id}`} onEquip={() => {}} />
+    </I18nContext.Provider>,
+  );
+
+const rowOf = (html: string, name: string) => {
+  const start = html.indexOf(name);
+  const open = html.lastIndexOf("<li", start);
+  return html.slice(open, html.indexOf("</li>", start));
+};
+
+describe("caja de movimientos por nivel", () => {
+  test("marca el nivel 1 como inicial, el 0 al evolucionar y el no alcanzado", () => {
+    const html = draw("es", learnset, [0, 0, 0, 0]);
+    expect(rowOf(html, "Impactrueno")).toContain("Inicial");
+    expect(rowOf(html, "Psíquico")).toContain("Al evolucionar");
+    expect(rowOf(html, "Trueno")).toContain("Aún no alcanzado");
+    expect(rowOf(html, "Impactrueno")).not.toContain("Aún no alcanzado");
+  });
+
+  test("cada fila trae su botón Equipar y el enlace de ayuda", () => {
+    const html = draw("es", learnset, [0, 0, 0, 0]);
+    expect(rowOf(html, "Impactrueno")).toContain("Equipar");
+    expect(rowOf(html, "Impactrueno")).toContain("https://help/84");
+  });
+
+  test("el botón Equipar está desactivado solo si el movimiento ya está equipado", () => {
+    const html = draw("es", learnset, [84, 0, 0, 0]);
+    expect(rowOf(html, "Impactrueno")).toMatch(/<button[^>]*disabled/);
+    expect(rowOf(html, "Trueno")).not.toMatch(/<button[^>]*disabled/);
+  });
+});
+
+describe("caja de MT y MO", () => {
+  test("etiqueta cada máquina con su número y deja las MO después de las MT", () => {
+    const html = draw("es", learnset, [0, 0, 0, 0]);
+    expect(rowOf(html, "Rayo")).toContain("MT24");
+    expect(rowOf(html, "Surf")).toContain("MO03");
+    expect(html.indexOf("Rayo")).toBeLessThan(html.indexOf("Surf"));
+  });
+
+  test("el botón Equipar de una MT está desactivado si el movimiento ya está equipado", () => {
+    const html = draw("es", learnset, [0, 85, 0, 0]);
+    expect(rowOf(html, "Rayo")).toMatch(/<button[^>]*disabled/);
+    expect(rowOf(html, "Surf")).not.toMatch(/<button[^>]*disabled/);
+  });
+});
+
+describe("idioma y listas vacías", () => {
+  test("los títulos, marcas, botón y etiquetas siguen el idioma activo", () => {
+    const es = draw("es", learnset, [0, 0, 0, 0]);
+    const en = draw("en", learnset, [0, 0, 0, 0]);
+    expect(es).toContain("Movimientos por nivel");
+    expect(es).toContain("MT y MO");
+    expect(en).toContain("Moves by level");
+    expect(en).toContain("TMs and HMs");
+    expect(rowOf(en, "Impactrueno")).toContain("Starting move");
+    expect(rowOf(en, "Impactrueno")).toContain("Equip");
+    expect(rowOf(en, "Rayo")).toContain("TM24");
+    expect(rowOf(en, "Surf")).toContain("HM03");
+    expect(en).not.toContain("Inicial");
+    expect(en).not.toContain("Equipar");
+  });
+
+  test("sin datos de aprendizaje muestra el texto de lista vacía en lugar de fallar", () => {
+    const empty = { levelUp: [], machines: [] };
+    const es = draw("es", empty, [0, 0, 0, 0]);
+    const en = draw("en", empty, [0, 0, 0, 0]);
+    expect(es).toContain("Movimientos por nivel");
+    expect(es).toContain("MT y MO");
+    expect(es).toContain("No hay movimientos que mostrar");
+    expect(en).toContain("There are no moves to show");
+    expect(es).not.toContain("<li");
+  });
+});
