@@ -60,6 +60,15 @@ public sealed record PokemonSummary(
 
 public sealed record MoveSlot(int Move, string Name, int Type, string TypeName, int Pp, int PpUps, int MaxPp, string? HelpUrl);
 
+/// <summary>A move learned by leveling up. Level 1 is the starting moveset and level 0 is learned when evolving (Gen 7).</summary>
+public sealed record LevelUpMove(int Level, int Move, string Name, int Type, string TypeName, int Pp, string? HelpUrl);
+
+/// <summary>A TM or HM the Pokémon is compatible with. <see cref="Kind"/> is "TM" or "HM" and <see cref="Number"/> starts at 1 within its kind.</summary>
+public sealed record MachineMove(string Kind, int Number, int Move, string Name, int Type, string TypeName, int Pp, string? HelpUrl);
+
+/// <summary>What a species/form can learn in the game of the open save: by level (ascending) and by TM/HM (TMs first, then HMs, by number).</summary>
+public sealed record LearnsetDto(IReadOnlyList<LevelUpMove> LevelUp, IReadOnlyList<MachineMove> Machines);
+
 public sealed record LegalityDto(bool Valid, string Report, string Encounter);
 
 public sealed record NamedOption(int Id, string Name);
@@ -102,7 +111,8 @@ public sealed record PokemonDetail(
     LegalityDto Legality,
     string HelpUrl,
     string? AbilityHelpUrl,
-    string? ItemHelpUrl);
+    string? ItemHelpUrl,
+    LearnsetDto Learnset);
 
 /// <summary>Choices that depend on the species/form: forms, abilities, genders.</summary>
 public sealed record SpeciesOptions(

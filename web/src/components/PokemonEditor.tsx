@@ -5,6 +5,7 @@ import type { Meta, PokemonDetail, PokemonEdit, SlotRef } from "../types";
 import { useT } from "../I18nProvider";
 import { errorNotice, type Notice } from "../message";
 import type { MessageKey, Params } from "../i18n";
+import { Learnset } from "./Learnset";
 import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, type PickerOption } from "./common";
 
 type Tab = "main" | "stats" | "moves" | "origin" | "legality";
@@ -389,6 +390,15 @@ function MovesTab({ pk, meta, draft, patch }: TabProps) {
           </div>
         </>
       )}
+
+      <Learnset
+        learnset={pk.learnset}
+        level={pk.summary.level}
+        moves={moves}
+        ppUps={ppUps}
+        moveName={(id) => (id === 0 ? "—" : byId.get(id)?.name ?? String(id))}
+        onEquip={(result) => patch(result)}
+      />
     </div>
   );
 }

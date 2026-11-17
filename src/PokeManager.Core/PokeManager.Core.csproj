@@ -11,6 +11,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="PokeManager.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="PKHeX.Core" Version="26.10.18" />
   </ItemGroup>
 

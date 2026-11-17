@@ -106,6 +106,21 @@ export interface MoveSlot {
   helpUrl: string | null;
 }
 
+export interface LevelUpMove extends Omit<MoveSlot, "ppUps" | "maxPp"> {
+  /** 1 is the starting moveset; 0 is learned when evolving. */
+  level: number;
+}
+
+export interface MachineMove extends Omit<MoveSlot, "ppUps" | "maxPp"> {
+  kind: "TM" | "HM";
+  number: number;
+}
+
+export interface Learnset {
+  levelUp: LevelUpMove[];
+  machines: MachineMove[];
+}
+
 export interface FormOption {
   form: number;
   name: string;
@@ -174,6 +189,7 @@ export interface PokemonDetail {
   helpUrl: string;
   abilityHelpUrl: string | null;
   itemHelpUrl: string | null;
+  learnset: Learnset;
 }
 
 export interface PokemonEdit {

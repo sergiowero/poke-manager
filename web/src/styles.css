@@ -289,6 +289,24 @@ main { padding: 1rem; flex: 1; }
 .pp-ups { display: flex; gap: .3rem; align-items: center; font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .pp-ups select { width: 3.6rem; }
 
+.learn-box { margin-top: 1.2rem; container-type: inline-size; }
+.learn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.learn-row { display: grid; grid-template-columns: 4.2rem minmax(9rem, 1fr) 6rem 4.2rem 5rem 5.5rem; gap: .5rem; align-items: center; padding: .25rem .4rem; border-radius: 6px; background: var(--panel-2); }
+.learn-row.locked { opacity: .6; }
+.learn-row .help-link { justify-self: start; }
+.learn-lead { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--muted); }
+.learn-name { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; min-width: 0; }
+.learn-pp { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.learn-mark { font-size: .72rem; padding: .05rem .4rem; border-radius: 999px; background: var(--accent-soft); color: var(--text); white-space: nowrap; }
+.learn-mark.locked { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }
+.learn-replace { margin-top: 1rem; padding: .7rem; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); }
+.learn-replace p { margin: 0 0 .5rem; }
+.learn-replace-options { display: flex; flex-wrap: wrap; gap: .4rem; }
+/* Judged on the box, not the window: the editor sits in columns of very different width. Below ~37.5rem the six tracks (34rem) plus gaps and padding no longer fit. */
+@container (max-width: 38rem) {
+  .learn-row { grid-template-columns: 3.6rem minmax(0, 1fr) auto; }
+}
+
 /* ----- Picker ------------------------------------------------------------------------------ */
 
 .picker { position: relative; min-width: 0; }
