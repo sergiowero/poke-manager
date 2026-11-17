@@ -162,6 +162,15 @@ describe("elegir qué movimiento reemplazar", () => {
     expect(equipped).toHaveLength(4);
   });
 
+  test("si un hueco se vació con el selector abierto no escribe en el hueco vacío y cierra el selector", () => {
+    const equipped: number[][] = [];
+    let closed = 0;
+    const emptied = [33, 0, 98, 85];
+    replaceHandler(emptied, ppUps, 84, { onEquip: (r) => equipped.push(r.moves), close: () => closed++ })(2);
+    expect(equipped).toEqual([]);
+    expect(closed).toBe(1);
+  });
+
   test("sin movimiento pendiente no equipa nada y cierra el selector", () => {
     let equipped = 0;
     let closed = 0;

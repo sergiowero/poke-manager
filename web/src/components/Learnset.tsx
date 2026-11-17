@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Ref } from "react";
-import { equipIntent, equipMove, isEquipped, levelMark, type EquippedMoves, type LevelMark } from "../equip";
+import { equipIntent, equipMove, firstEmptySlot, isEquipped, levelMark, type EquippedMoves, type LevelMark } from "../equip";
 import type { MessageKey } from "../i18n";
 import { useT } from "../I18nProvider";
 import type { Learnset as LearnsetData } from "../types";
@@ -24,7 +24,8 @@ export function replaceHandler(
   done: { onEquip: (result: EquippedMoves) => void; close: () => void },
 ) {
   return (index: number) => {
-    const result = choosing === null ? null : equipMove(moves, ppUps, choosing, index);
+    // Only a full row has something to replace: if a slot was emptied meanwhile, equipMove would fill that slot instead of the chosen one.
+    const result = choosing === null || firstEmptySlot(moves) >= 0 ? null : equipMove(moves, ppUps, choosing, index);
     done.close();
     if (result) done.onEquip(result);
   };
@@ -102,6 +103,11 @@ export function Learnset({ learnset, level, moves, ppUps, moveName, onEquip }: P
     chooser.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
     chooser.current?.querySelector("button")?.focus();
   }, [choosing]);
+
+  // The draft can change while the chooser is open (a slot emptied, or the move equipped elsewhere): the question no longer applies.
+  useEffect(() => {
+    if (choosing !== null && (firstEmptySlot(moves) >= 0 || isEquipped(moves, choosing))) setChoosing(null);
+  }, [choosing, moves]);
 
   const equip = (move: number) => {
     const intent = equipIntent(moves, ppUps, move);
