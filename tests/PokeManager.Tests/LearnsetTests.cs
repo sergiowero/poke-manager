@@ -101,23 +101,48 @@ public sealed class LearnsetTests : IDisposable
         var first = reopened.GetPokemon(Slot);
         var second = reopened.GetPokemon(Slot);
 
+        var bytesBefore = reopened.ToBytes();
+        var third = reopened.GetPokemon(Slot);
+
+        Assert.NotEmpty(first.Learnset.LevelUp); // the read really computed a learnset
+        Assert.NotEmpty(first.Learnset.Machines);
         Assert.False(reopened.Dirty);
         Assert.Equal([85, 86, 98, 0], first.Moves.Select(m => m.Move));
+        Assert.Equal([85, 86, 98, 0], third.Moves.Select(m => m.Move));
+        Assert.Equal(first.Moves.Select(m => m.PpUps), third.Moves.Select(m => m.PpUps));
         Assert.Equal(first.Moves.Select(m => m.Move), second.Moves.Select(m => m.Move));
         Assert.Equal(first.Learnset, second.Learnset, new LearnsetComparer());
+        Assert.Equal(bytesBefore, reopened.ToBytes());
+        Assert.False(reopened.Dirty);
     }
 
     [Fact]
     public void Un_huevo_trae_el_learnset_y_las_MT_vacios_sin_fallar()
     {
         var session = Open(GameVersion.US);
-        session.Update(Slot, new PokemonEdit { Species = Pikachu });
+        var hatched = session.Update(Slot, new PokemonEdit { Species = Pikachu });
+        Assert.NotEmpty(hatched.Learnset.LevelUp); // without the egg guard these would come back
+        Assert.NotEmpty(hatched.Learnset.Machines);
 
         var egg = session.Update(Slot, new PokemonEdit { IsEgg = true });
 
         Assert.True(egg.Summary.IsEgg);
         Assert.Empty(egg.Learnset.LevelUp);
         Assert.Empty(egg.Learnset.Machines);
+    }
+
+    [Fact]
+    public void Una_especie_sin_datos_en_el_juego_trae_el_learnset_y_las_MT_vacios_sin_fallar()
+    {
+        // Rowlet (722) exists in Gen 7 but has no data in X/Y; the editor never stores it, so describe it directly.
+        var session = Open(GameVersion.X, "0004000000055d00");
+        var pikachu = session.Update(Slot, new PokemonEdit { Species = Pikachu });
+        Assert.NotEmpty(pikachu.Learnset.LevelUp);
+
+        var learnset = session.DescribeLearnset(new PK6 { Species = 722 }, 0);
+
+        Assert.Empty(learnset.LevelUp);
+        Assert.Empty(learnset.Machines);
     }
 
     [Fact]

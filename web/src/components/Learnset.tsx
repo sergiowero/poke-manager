@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { equipMove, firstEmptySlot, isEquipped, levelMark, type EquippedMoves, type LevelMark } from "../equip";
 import type { MessageKey } from "../i18n";
 import { useT } from "../I18nProvider";
@@ -56,6 +56,14 @@ function MoveRow({ move, name, type, typeName, pp, helpUrl, lead, mark, equipped
 export function Learnset({ learnset, level, moves, ppUps, moveName, onEquip }: Props) {
   const t = useT();
   const [choosing, setChoosing] = useState<number | null>(null);
+  const chooser = useRef<HTMLDivElement>(null);
+
+  // The chooser sits above the boxes: bring it into view and focus it so a click on a low row has a visible reaction.
+  useEffect(() => {
+    if (choosing === null) return;
+    chooser.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    chooser.current?.querySelector("button")?.focus();
+  }, [choosing]);
 
   const equip = (move: number) => {
     if (firstEmptySlot(moves) < 0) {
@@ -78,7 +86,7 @@ export function Learnset({ learnset, level, moves, ppUps, moveName, onEquip }: P
   return (
     <>
       {choosing !== null && (
-        <div className="learn-replace" role="group" aria-label={t("learnset.replaceTitle", { name: moveName(choosing) })}>
+        <div ref={chooser} className="learn-replace" role="group" aria-label={t("learnset.replaceTitle", { name: moveName(choosing) })}>
           <p>{t("learnset.replaceTitle", { name: moveName(choosing) })}</p>
           <div className="learn-replace-options">
             {moves.map((move, i) => (

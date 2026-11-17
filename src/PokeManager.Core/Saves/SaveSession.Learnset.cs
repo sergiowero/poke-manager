@@ -10,7 +10,7 @@ public sealed partial class SaveSession
     private static readonly LearnsetDto EmptyLearnset = new([], []);
 
     /// <summary>Level-up moves and compatible TM/HM of the species and form in the game of the open save.</summary>
-    private LearnsetDto DescribeLearnset(PKM pk, byte form)
+    internal LearnsetDto DescribeLearnset(PKM pk, byte form)
     {
         if (pk.IsEgg || pk.Species == 0)
             return EmptyLearnset;
