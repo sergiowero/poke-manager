@@ -32,3 +32,58 @@ export async function backupFlow(action: () => Promise<unknown>, done?: MessageK
     return { ok: false, notice: null, error: errorNotice(e) };
   }
 }
+
+/** The banners a screen is showing. */
+export interface Messages {
+  error: Notice | null;
+  notice: Notice | null;
+  canForce: boolean;
+}
+
+export type MessagesAction =
+  | { type: "clear" }
+  | { type: "dismissNotice" }
+  | { type: "dismissError" }
+  | { type: "error"; error: Notice }
+  | { type: "notice"; notice: Notice }
+  | { type: "saved"; outcome: SaveOutcome }
+  | { type: "backedUp"; outcome: BackupOutcome };
+
+export const noMessages: Messages = { error: null, notice: null, canForce: false };
+
+export function messagesReducer(state: Messages, action: MessagesAction): Messages {
+  switch (action.type) {
+    case "clear":
+      return noMessages;
+    case "dismissNotice":
+      return { ...state, notice: null };
+    case "dismissError":
+      return { ...state, error: null };
+    case "error":
+      return { ...state, error: action.error };
+    case "notice":
+      return { ...state, notice: action.notice };
+    case "saved":
+      return { notice: action.outcome.notice, error: action.outcome.error, canForce: action.outcome.canForce };
+    case "backedUp":
+      return { notice: action.outcome.notice, error: action.outcome.error, canForce: false };
+  }
+}
+
+type Dispatch = (action: MessagesAction) => void;
+
+/** Saves and shows the result in the banners; what App's Save buttons run. */
+export async function runSave(write: () => Promise<{ backup: { id: string } | null }>, dispatch: Dispatch): Promise<SaveOutcome> {
+  dispatch({ type: "clear" });
+  const outcome = await saveFlow(write);
+  dispatch({ type: "saved", outcome });
+  return outcome;
+}
+
+/** Runs a backups action and shows the result in the banners; what the Backups screen's buttons run. */
+export async function runBackup(action: () => Promise<unknown>, done: MessageKey | undefined, dispatch: Dispatch): Promise<BackupOutcome> {
+  dispatch({ type: "clear" });
+  const outcome = await backupFlow(action, done);
+  dispatch({ type: "backedUp", outcome });
+  return outcome;
+}

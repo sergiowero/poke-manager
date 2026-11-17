@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "./api";
 import { errorNotice, noticeText, reloadedNotice, type Notice } from "./message";
-import { saveFlow } from "./flows";
+import { messagesReducer, noMessages, runSave } from "./flows";
 import type { SlotRef } from "./types";
 import { BoxView } from "./components/BoxView";
 import { BattleView } from "./components/BattleView";
@@ -40,9 +40,9 @@ export function App({ start = {} }: { start?: AppStart }) {
   const [scope, dispatchScope] = useReducer(editorScopeReducer, initialEditorScope);
   const selected = scope.selected;
   const setSelected = useCallback((slot: SlotRef | null) => dispatchScope({ type: "select", slot }), []);
-  const [error, setError] = useState<Notice | null>(start.error ?? null);
-  const [notice, setNotice] = useState<Notice | null>(start.notice ?? null);
-  const [canForce, setCanForce] = useState(start.canForce ?? false);
+  const [{ error, notice, canForce }, messages] = useReducer(messagesReducer, {
+    ...noMessages, error: start.error ?? null, notice: start.notice ?? null, canForce: start.canForce ?? false,
+  });
   const [busy, setBusy] = useState(false);
 
   const status = useQuery({ queryKey: ["status"], queryFn: api.status, refetchInterval: 10_000 });
@@ -67,9 +67,7 @@ export function App({ start = {} }: { start?: AppStart }) {
   }, [client, saveId]);
 
   const clearMessages = () => {
-    setError(null);
-    setNotice(null);
-    setCanForce(false);
+    messages({ type: "clear" });
   };
 
   const open = async (gameId: string, reload = false) => {
@@ -82,7 +80,7 @@ export function App({ start = {} }: { start?: AppStart }) {
       setSelected(null);
       setView("boxes");
     } catch (e) {
-      setError(errorNotice(e));
+      messages({ type: "error", error: errorNotice(e) });
     }
   };
 
@@ -95,12 +93,8 @@ export function App({ start = {} }: { start?: AppStart }) {
 
   const save = async (force: boolean) => {
     if (!saveId) return;
-    clearMessages();
     setBusy(true);
-    const outcome = await saveFlow(() => api.write(saveId, force));
-    setNotice(outcome.notice);
-    setError(outcome.error);
-    setCanForce(outcome.canForce);
+    const outcome = await runSave(() => api.write(saveId, force), messages);
     if (!outcome.error) {
       refresh();
       void client.invalidateQueries({ queryKey: ["backups"] });
@@ -112,7 +106,7 @@ export function App({ start = {} }: { start?: AppStart }) {
     if (!saveId) return;
     if (dirty && !window.confirm(t("app.confirmDiscard"))) return;
     await open(saveId, true);
-    setNotice(reloadedNotice());
+    messages({ type: "notice", notice: reloadedNotice() });
   };
 
   const transfer = async (from: SlotRef, to: SlotRef, copy: boolean) => {
@@ -121,7 +115,7 @@ export function App({ start = {} }: { start?: AppStart }) {
     try {
       await transferInto(client, dispatchScope, saveId, to, () => (copy ? api.clone(saveId, from, to) : api.move(saveId, from, to)));
     } catch (e) {
-      setError(errorNotice(e));
+      messages({ type: "error", error: errorNotice(e) });
     }
     refresh();
   };
@@ -174,7 +168,7 @@ export function App({ start = {} }: { start?: AppStart }) {
       <NoticeBanner kind="error" message={error} onDismiss={clearMessages}>
         {canForce && <button type="button" onClick={() => void save(true)}>{t("app.saveAnyway")}</button>}
       </NoticeBanner>
-      <NoticeBanner kind="ok" message={notice} onDismiss={() => setNotice(null)} />
+      <NoticeBanner kind="ok" message={notice} onDismiss={() => messages({ type: "dismissNotice" })} />
       {!info.data.checksumsValid && !dirty && (
         <div className="banner banner-warn">{t("app.badChecksums")}</div>
       )}

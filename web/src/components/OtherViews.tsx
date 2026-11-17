@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useReducer, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import type { GameDto, ItemSlot, Pouch, Status, Trainer, TrainerEdit } from "../types";
 import { useI18n, useT } from "../I18nProvider";
 import type { MessageKey } from "../i18n";
 import { errorNotice, type Notice } from "../message";
-import { backupFlow } from "../flows";
+import { messagesReducer, noMessages, runBackup } from "../flows";
 import { relabelSlots } from "../pouch";
 import { ErrorBanner, HelpLink, NoticeBanner, ItemSprite, Picker, type PickerOption } from "./common";
 
@@ -293,19 +293,16 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
   const client = useQueryClient();
   const backups = useQuery({ queryKey: ["backups", gameId], queryFn: () => api.backups(gameId) });
   const [label, setLabel] = useState("");
-  const [error, setError] = useState<Notice | null>(start.error ?? null);
-  const [notice, setNotice] = useState<Notice | null>(start.notice ?? null);
+  const [{ error, notice }, messages] = useReducer(messagesReducer, {
+    ...noMessages, error: start.error ?? null, notice: start.notice ?? null,
+  });
 
   const run = async (action: () => Promise<unknown>, done?: MessageKey) => {
-    setError(null);
-    setNotice(null);
-    const outcome = await backupFlow(async () => {
+    const outcome = await runBackup(async () => {
       await action();
       await backups.refetch();
       void client.invalidateQueries({ queryKey: ["games"] });
-    }, done);
-    setNotice(outcome.notice);
-    setError(outcome.error);
+    }, done, messages);
     return outcome.ok;
   };
 
@@ -317,7 +314,7 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
   return (
     <div className="page">
       <h1>{t("backups.title")}</h1>
-      <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      <ErrorBanner message={error} onDismiss={() => messages({ type: "dismissError" })} />
       <NoticeBanner kind="ok" message={notice} />
       <section className="panel pouch-toolbar">
         <input className="grow" placeholder={t("backups.labelPlaceholder")} value={label} onChange={(event) => setLabel(event.target.value)} />

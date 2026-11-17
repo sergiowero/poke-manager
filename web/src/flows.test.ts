@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { api, errorMessage } from "./api";
-import { backupFlow, saveFlow } from "./flows";
+import { backupFlow, messagesReducer, runBackup, runSave, saveFlow, type Messages, type MessagesAction } from "./flows";
 import { setCurrentLanguage } from "./i18n";
 import { errorNotice, noticeText, reloadedNotice, type Notice } from "./message";
 
@@ -92,5 +92,40 @@ describe("errors the page itself raises", () => {
     answerWith(async () => new Response(JSON.stringify({ error: "Partida inexistente" }), { status: 404 }));
     const error = await caught(() => api.status());
     expect(both(errorNotice(error))).toEqual(["Partida inexistente", "Partida inexistente"]);
+  });
+});
+
+describe("what the banners hold after a handler runs", () => {
+  const run = <T,>(handler: (dispatch: (action: MessagesAction) => void) => Promise<T>) => async () => {
+    let state: Messages = { error: errorNotice(new Error("old")), notice: reloadedNotice(), canForce: true };
+    await handler((action) => { state = messagesReducer(state, action); });
+    return state;
+  };
+
+  test("saving replaces whatever was showing with the confirmation, kept as a key", async () => {
+    const state = await run((d) => runSave(async () => ({ backup: { id: "b1" } }), d))();
+    expect(state.error).toBeNull();
+    expect(state.canForce).toBe(false);
+    followsLanguage(state.notice);
+  });
+
+  test("a failed save keeps the server error and offers to force", async () => {
+    const state = await run((d) => runSave(async () => { throw new Error("disk full"); }, d))();
+    expect(state.notice).toBeNull();
+    expect(state.canForce).toBe(true);
+    expect(both(state.error)).toEqual(["disk full", "disk full"]);
+  });
+
+  test("a backup action leaves its confirmation as a key and no force button", async () => {
+    const state = await run((d) => runBackup(async () => {}, "backups.created", d))();
+    expect(state.error).toBeNull();
+    expect(state.canForce).toBe(false);
+    followsLanguage(state.notice);
+  });
+
+  test("dismissing the error keeps the notice and dismissing the notice keeps the error", () => {
+    const state = { error: errorNotice(new Error("x")), notice: reloadedNotice(), canForce: false };
+    expect(messagesReducer(state, { type: "dismissError" }).notice).toBe(state.notice);
+    expect(messagesReducer(state, { type: "dismissNotice" }).error).toBe(state.error);
   });
 });

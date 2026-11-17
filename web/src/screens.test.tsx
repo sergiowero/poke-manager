@@ -6,6 +6,7 @@ import { BackupsView } from "./components/OtherViews";
 import { I18nContext, makeI18n } from "./I18nProvider";
 import type { Language } from "./i18n";
 import { errorNotice, keyNotice, savedNotice, noticeText } from "./message";
+import { messagesReducer, noMessages, runBackup, runSave, type Messages, type MessagesAction } from "./flows";
 import type { SaveInfo } from "./types";
 
 const info = {
@@ -28,7 +29,36 @@ function screen(language: Language, node: (client: QueryClient) => JSX.Element) 
 
 const openGame = (start: AppStart) => (language: Language) => screen(language, () => <App start={{ saveId: "s1", ...start }} />);
 
+/** What the banners hold after running the same handlers the buttons run, with the real reducer. */
+function store() {
+  let state: Messages = noMessages;
+  return {
+    dispatch: (action: MessagesAction) => { state = messagesReducer(state, action); },
+    get state() { return state; },
+  };
+}
+
 describe("the open game screen", () => {
+  test("the notice left by the Save handler is drawn in whichever language is active afterwards", async () => {
+    const banners = store();
+    await runSave(async () => ({ backup: { id: "b7" } }), banners.dispatch);
+    const start = { notice: banners.state.notice, error: banners.state.error, canForce: banners.state.canForce };
+    const es = openGame(start)("es");
+    const en = openGame(start)("en");
+    expect(es).toContain(noticeText(savedNotice({ id: "b7" }), "es")!);
+    expect(en).toContain(noticeText(savedNotice({ id: "b7" }), "en")!);
+    expect(en).not.toContain(noticeText(savedNotice({ id: "b7" }), "es")!);
+  });
+
+  test("a failed Save leaves the error and the Save anyway button, in the active language", async () => {
+    const banners = store();
+    await runSave(async () => { throw new Error("disk full"); }, banners.dispatch);
+    const start = { notice: banners.state.notice, error: banners.state.error, canForce: banners.state.canForce };
+    expect(openGame(start)("en")).toContain("Save anyway");
+    expect(openGame(start)("es")).toContain("Guardar de todos modos");
+    expect(openGame(start)("en")).toContain("disk full");
+  });
+
   test("a save confirmation and the Save anyway button follow the active language", () => {
     const start = { notice: savedNotice({ id: "b7" }), error: errorNotice(new Error("disk full")), canForce: true };
     const es = openGame(start)("es");
@@ -55,6 +85,17 @@ describe("the open game screen", () => {
 });
 
 describe("the backups screen", () => {
+  test("the notice left by the Restore handler is drawn in whichever language is active afterwards", async () => {
+    const banners = store();
+    await runBackup(async () => {}, "backups.restored", banners.dispatch);
+    const start = { notice: banners.state.notice, error: banners.state.error };
+    const en = screen("en", () => <BackupsView gameId="s1" onRestored={() => {}} start={start} />);
+    const es = screen("es", () => <BackupsView gameId="s1" onRestored={() => {}} start={start} />);
+    expect(en).toContain(noticeText(keyNotice("backups.restored"), "en")!);
+    expect(es).toContain(noticeText(keyNotice("backups.restored"), "es")!);
+    expect(en).not.toContain(noticeText(keyNotice("backups.restored"), "es")!);
+  });
+
   const backups = (language: Language, start: Parameters<typeof BackupsView>[0]["start"]) =>
     screen(language, () => <BackupsView gameId="s1" onRestored={() => {}} start={start} />);
 
