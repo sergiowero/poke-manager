@@ -1,4 +1,5 @@
 using PKHeX.Core;
+using PokeManager.Core.Battle;
 using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Saves;
@@ -31,11 +32,16 @@ public sealed partial class SaveSession
             .ToList();
 
         var moves = _filtered.Moves
-            .Select(m => new MoveOption(
-                m.Value, m.Value == 0 ? "—" : MoveName(m.Value),
-                MoveType(m.Value), TypeName(MoveType(m.Value)),
-                m.Value == 0 ? 0 : MoveInfo.GetPP(context, (ushort)m.Value),
-                m.Value == 0 ? null : DittobaseLinks.Move(version, (ushort)m.Value)))
+            .Select(m =>
+            {
+                var stats = MoveStatsOf(m.Value);
+                return new MoveOption(
+                    m.Value, m.Value == 0 ? "—" : MoveName(m.Value),
+                    MoveType(m.Value), TypeName(MoveType(m.Value)),
+                    m.Value == 0 ? 0 : MoveInfo.GetPP(context, (ushort)m.Value),
+                    stats.Category, stats.Power, stats.Accuracy,
+                    m.Value == 0 ? null : DittobaseLinks.Move(version, (ushort)m.Value));
+            })
             .ToList();
 
         var items = _filtered.Items
@@ -175,13 +181,18 @@ public sealed partial class SaveSession
     private MoveSlot DescribeMove(ushort move, int pp, int ppUps, PKM pk)
     {
         if (move == 0)
-            return new MoveSlot(0, "—", 0, "", 0, 0, 0, null);
+            return new MoveSlot(0, "—", 0, "", 0, 0, 0, MoveCategory.Status, 0, null, null);
         var type = MoveType(move);
+        var stats = MoveStatsOf(move);
         return new MoveSlot(
             move, MoveName(move), type, TypeName(type),
             pp, ppUps, pk.GetMovePP(move, ppUps),
+            stats.Category, stats.Power, stats.Accuracy,
             DittobaseLinks.Move(_sav.Version, move));
     }
+
+    /// <summary>Category, power and accuracy of a move from moves.csv; the empty slot (id 0) and unknown ids are status moves without power or accuracy.</summary>
+    private static MoveStats MoveStatsOf(int move) => MoveData.Get(move);
 
     private SpeciesOptions BuildSpeciesOptions(ushort species, byte form)
     {

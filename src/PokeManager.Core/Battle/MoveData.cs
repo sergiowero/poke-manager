@@ -4,14 +4,14 @@ namespace PokeManager.Core.Battle;
 
 public enum MoveCategory { Status = 0, Physical = 1, Special = 2 }
 
-/// <summary>Base power and damage category of a move.</summary>
-public readonly record struct MoveStats(int Power, MoveCategory Category)
+/// <summary>Base power, damage category and accuracy of a move. A null <see cref="Accuracy"/> means the move never misses (or has none).</summary>
+public readonly record struct MoveStats(int Power, MoveCategory Category, int? Accuracy = null)
 {
     /// <summary>A move that deals damage: physical or special with a base power above 0.</summary>
     public bool IsDamaging => Category != MoveCategory.Status && Power > 0;
 }
 
-/// <summary>Move power and category by PKHeX move id, loaded from the embedded <c>moves.csv</c>.</summary>
+/// <summary>Move power, category and accuracy by PKHeX move id, loaded from the embedded <c>moves.csv</c>.</summary>
 public static class MoveData
 {
     private const string ResourceName = "PokeManager.Core.Battle.moves.csv";
@@ -20,7 +20,7 @@ public static class MoveData
 
     /// <summary>Data of a move; unknown ids behave like a status move.</summary>
     public static MoveStats Get(int move) =>
-        Table.Value.TryGetValue(move, out var stats) ? stats : new MoveStats(0, MoveCategory.Status);
+        Table.Value.TryGetValue(move, out var stats) ? stats : new MoveStats(0, MoveCategory.Status, null);
 
     private static Dictionary<int, MoveStats> Load()
     {
@@ -35,7 +35,8 @@ public static class MoveData
             var parts = line.Split(',');
             table[int.Parse(parts[0], CultureInfo.InvariantCulture)] = new MoveStats(
                 int.Parse(parts[1], CultureInfo.InvariantCulture),
-                (MoveCategory)int.Parse(parts[2], CultureInfo.InvariantCulture));
+                (MoveCategory)int.Parse(parts[2], CultureInfo.InvariantCulture),
+                parts.Length > 3 && parts[3].Length > 0 ? int.Parse(parts[3], CultureInfo.InvariantCulture) : null);
         }
         return table;
     }

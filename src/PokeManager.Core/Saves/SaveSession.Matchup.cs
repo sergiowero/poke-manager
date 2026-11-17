@@ -120,7 +120,7 @@ public sealed partial class SaveSession
 
         MatchupMove? best = result.Best is { } b
             ? new MatchupMove(b.Move.Id, MoveName(b.Move.Id), b.Move.Type, TypeName(b.Move.Type),
-                b.Move.Stats.Power, b.Stab, b.Effectiveness, b.Score)
+                b.Move.Stats.Category, b.Move.Stats.Power, b.Move.Stats.Accuracy, b.Stab, b.Effectiveness, b.Score)
             : null;
 
         var entry = new MatchupEntry(

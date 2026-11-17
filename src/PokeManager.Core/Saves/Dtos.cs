@@ -1,3 +1,4 @@
+using PokeManager.Core.Battle;
 using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Saves;
@@ -58,13 +59,13 @@ public sealed record PokemonSummary(
     bool Legal,
     bool Locked);
 
-public sealed record MoveSlot(int Move, string Name, int Type, string TypeName, int Pp, int PpUps, int MaxPp, string? HelpUrl);
+public sealed record MoveSlot(int Move, string Name, int Type, string TypeName, int Pp, int PpUps, int MaxPp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl);
 
 /// <summary>A move learned by leveling up. Level 1 is the starting moveset and level 0 is learned when evolving (Gen 7).</summary>
-public sealed record LevelUpMove(int Level, int Move, string Name, int Type, string TypeName, int Pp, string? HelpUrl);
+public sealed record LevelUpMove(int Level, int Move, string Name, int Type, string TypeName, int Pp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl);
 
 /// <summary>A TM or HM the Pokémon is compatible with. <see cref="Kind"/> is "TM" or "HM" and <see cref="Number"/> starts at 1 within its kind.</summary>
-public sealed record MachineMove(string Kind, int Number, int Move, string Name, int Type, string TypeName, int Pp, string? HelpUrl);
+public sealed record MachineMove(string Kind, int Number, int Move, string Name, int Type, string TypeName, int Pp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl);
 
 /// <summary>What a species/form can learn in the game of the open save: by level (ascending) and by TM/HM (TMs first, then HMs, by number).</summary>
 public sealed record LearnsetDto(IReadOnlyList<LevelUpMove> LevelUp, IReadOnlyList<MachineMove> Machines);
@@ -209,7 +210,7 @@ public sealed record ItemCount(int Item, int Count);
 
 public sealed record SpeciesOption(int Id, string Name, string SpriteKey, string HelpUrl);
 
-public sealed record MoveOption(int Id, string Name, int Type, string TypeName, int Pp, string? HelpUrl);
+public sealed record MoveOption(int Id, string Name, int Type, string TypeName, int Pp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl);
 
 public sealed record NatureOption(int Id, string Name, int Up, int Down);
 
@@ -262,7 +263,7 @@ public sealed record MatchupTarget(
     IReadOnlyList<EvolutionStage> Family,
     IReadOnlyList<TypeMultiplier> Defenses);
 
-public sealed record MatchupMove(int Move, string Name, int Type, string TypeName, int Power, bool Stab, double Effectiveness, double Score);
+public sealed record MatchupMove(int Move, string Name, int Type, string TypeName, MoveCategory Category, int Power, int? Accuracy, bool Stab, double Effectiveness, double Score);
 
 /// <summary>A party member in the ranking. <see cref="Tier"/> is "favorable", "neutral" or "unfavorable".</summary>
 public sealed record MatchupEntry(

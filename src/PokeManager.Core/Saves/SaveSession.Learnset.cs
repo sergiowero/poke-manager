@@ -1,4 +1,5 @@
 using PKHeX.Core;
+using PokeManager.Core.Battle;
 
 namespace PokeManager.Core.Saves;
 
@@ -39,9 +40,10 @@ public sealed partial class SaveSession
             .Select(entry =>
             {
                 var type = MoveType(entry.Move);
+                var stats = MoveStatsOf(entry.Move);
                 return new LevelUpMove(
                     entry.Level, entry.Move, MoveName(entry.Move), type, TypeName(type),
-                    MoveInfo.GetPP(_sav.Context, (ushort)entry.Move), DittobaseLinks.Move(_sav.Version, (ushort)entry.Move));
+                    MoveInfo.GetPP(_sav.Context, (ushort)entry.Move), stats.Category, stats.Power, stats.Accuracy, DittobaseLinks.Move(_sav.Version, (ushort)entry.Move));
             })];
     }
 
@@ -64,11 +66,12 @@ public sealed partial class SaveSession
             if (move == 0 || !info.GetIsLearnTM(index))
                 continue;
             var type = MoveType(move);
+            var stats = MoveStatsOf(move);
             var isTm = index < TmCount;
             result.Add(new MachineMove(
                 isTm ? "TM" : "HM", isTm ? index + 1 : index - TmCount + 1,
                 move, MoveName(move), type, TypeName(type),
-                MoveInfo.GetPP(_sav.Context, move), DittobaseLinks.Move(_sav.Version, move)));
+                MoveInfo.GetPP(_sav.Context, move), stats.Category, stats.Power, stats.Accuracy, DittobaseLinks.Move(_sav.Version, move)));
         }
         return result;
     }
