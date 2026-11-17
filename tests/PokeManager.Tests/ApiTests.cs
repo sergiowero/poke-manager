@@ -107,6 +107,18 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_detalle_del_hueco_incluye_el_learnset_por_nivel_y_las_MT()
+    {
+        await OpenSave();
+        (await _http.PutAsJsonAsync($"/api/saves/{_game}/slots/box/0/0", new PokemonEdit { Species = 25 })).EnsureSuccessStatusCode();
+
+        var detail = await Get<PokemonDetail>($"/api/saves/{_game}/slots/box/0/0");
+
+        Assert.Contains(detail.Learnset.LevelUp, m => m.Move == 84 && m.Level == 1);
+        Assert.Contains(detail.Learnset.Machines, m => m is { Kind: "TM", Number: 24, Move: 85 });
+    }
+
+    [Fact]
     public async Task Export_and_import_round_trip_through_the_api()
     {
         await OpenSave();
