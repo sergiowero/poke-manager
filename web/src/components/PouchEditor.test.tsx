@@ -7,7 +7,8 @@ import { I18nContext, makeI18n } from "../I18nProvider";
 import type { Language } from "../i18n";
 import type { ItemSlot, Pouch } from "../types";
 import { api } from "../api";
-import { PouchEditor } from "./OtherViews";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { InventoryView, PouchEditor } from "./OtherViews";
 
 const slot = (item: number, name: string, count: number): ItemSlot => ({ item, name, spriteKey: "k", count, maxCount: 99, helpUrl: null });
 
@@ -124,6 +125,8 @@ describe("el bolsillo de la Mochila con casillas, montado de verdad", () => {
     const view = mount(pouchWith(three));
     view.press(view.rowBox("Antídoto"));
     view.press(view.buttonText("Quitar seleccionados"));
+    view.press(view.rowBox("Poción"));
+    expect(view.ticked()).toEqual(["Seleccionar Poción"]);
     await act(async () => { click(view.container, view.buttonText("Aplicar")); });
     expect(view.sent).toEqual([{ type: "items", items: [{ item: 1, count: 5 }, { item: 3, count: 1 }] }]);
     expect(view.disabled(view.buttonText("Aplicar"))).toBe(true);
@@ -152,16 +155,37 @@ describe("el bolsillo de la Mochila con casillas, montado de verdad", () => {
     expect(view.buttonText("Quitar seleccionados").text).toBe("Quitar seleccionados (1)");
   });
 
-  test("AC-10: al cambiar de bolsillo y volver ninguna fila queda marcada", () => {
+  test("AC-10: al cambiar de pestaña en la Mochila y volver ninguna fila queda marcada", async () => {
     const objetos = pouchWith(three);
     const medicinas: Pouch = { ...pouchWith([slot(7, "Hiperpoción", 2)]), type: "medicine", name: "Medicinas" };
-    const view = mount(objetos);
-    view.press(view.rowBox("Poción"));
-    expect(view.ticked()).toHaveLength(1);
-    view.show(medicinas);
-    view.show(objetos);
-    expect(view.ticked()).toEqual([]);
-    expect(view.buttonText("Quitar seleccionados").text).toBe("Quitar seleccionados (0)");
+    const realInventory = api.inventory;
+    api.inventory = (async () => [objetos, medicinas]) as typeof api.inventory;
+    try {
+      const container = fakeContainer();
+      const root = createRoot(container as never);
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={client}>
+            <I18nContext.Provider value={makeI18n("es", async () => {})}>
+              <InventoryView saveId="s" onChanged={() => {}} />
+            </I18nContext.Provider>
+          </QueryClientProvider>,
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      const inputs = () => container.querySelectorAll("input");
+      const ticked = () => inputs().filter((i) => i.getAttribute("aria-label")?.startsWith("Seleccionar ") && i.getAttribute("aria-label") !== "Seleccionar todos los objetos" && (i as FakeNode & { checked?: boolean }).checked);
+      const tab = (name: string) => container.querySelector("nav.tabs")!.querySelectorAll("button").find((b) => b.text.startsWith(name)) as FakeNode;
+      const box = inputs().find((i) => i.getAttribute("aria-label") === "Seleccionar Poción") as FakeNode;
+      act(() => click(container, box));
+      expect(ticked()).toHaveLength(1);
+      act(() => click(container, tab("Medicinas")));
+      act(() => click(container, tab("Objetos")));
+      expect(ticked()).toEqual([]);
+    } finally {
+      api.inventory = realInventory;
+    }
   });
 
   test("AC-11: un bolsillo vacío muestra el mensaje, no tiene casilla de cabecera y Quitar seleccionados está deshabilitado", () => {
