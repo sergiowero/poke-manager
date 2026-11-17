@@ -115,7 +115,7 @@ const member = (slot: number, tier: MatchupEntry["tier"], score: number, defense
     spriteKey: "unknown",
     level: 50,
     types: [],
-    bestMove: effectiveness === null ? null : { move: 1, name: "Move", type: 1, typeName: "Normal", power: 50, stab: false, effectiveness, score: 1 },
+    bestMove: effectiveness === null ? null : { move: 1, name: "Move", type: 1, typeName: "Normal", category: 2, power: 50, accuracy: 90, stab: false, effectiveness, score: 1 },
     offenseScore: 1,
     defenseFactor,
     score,
@@ -143,6 +143,24 @@ describe("battle detail ranking", () => {
     const html = render([member(0, "favorable", 1, 1, 4)]);
     expect(html).toContain('class="advantage-pill"');
     expect(html).toContain(">Pega ×4<");
+  });
+
+  test("el mejor movimiento muestra nombre, tipo, categoría, potencia y precisión", () => {
+    const [row] = rows(render([member(0, "favorable", 1, 1, 2)]));
+    const move = row.slice(row.indexOf('class="battle-row-move"'));
+    expect(move).toContain("Move");
+    expect(move).toContain("Normal");
+    expect(move).toContain(">Especial<");
+    expect(move).toContain(">50<");
+    expect(move).toContain(">90%<");
+  });
+
+  test("en inglés la categoría del mejor movimiento sale en inglés", () => {
+    const html = renderToStaticMarkup(
+      <BattleDetail data={{ ...matchup, ranking: [member(0, "favorable", 1, 1, 2)] }} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={(key, params) => translate("en", key, params)} />,
+    );
+    expect(html).toContain(">Special<");
+    expect(html).not.toContain(">Especial<");
   });
 
   test("no advantage pill at ×1 or without a damaging move", () => {

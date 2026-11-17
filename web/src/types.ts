@@ -95,7 +95,17 @@ export interface NamedOption {
   name: string;
 }
 
-export interface MoveSlot {
+/** Damage class of a move: 0 status (effect), 1 physical, 2 special. */
+export type MoveCategory = 0 | 1 | 2;
+
+/** What every move shows besides its type and PP. `accuracy` is null for moves that never miss or have none. */
+export interface MoveStats {
+  category: MoveCategory;
+  power: number;
+  accuracy: number | null;
+}
+
+export interface MoveSlot extends MoveStats {
   move: number;
   name: string;
   type: number;
@@ -230,7 +240,7 @@ export interface SpeciesOption {
   helpUrl: string;
 }
 
-export interface MoveOption {
+export interface MoveOption extends MoveStats {
   id: number;
   name: string;
   type: number;
@@ -375,12 +385,11 @@ export interface MatchupTarget {
   defenses: TypeMultiplier[];
 }
 
-export interface MatchupMove {
+export interface MatchupMove extends MoveStats {
   move: number;
   name: string;
   type: number;
   typeName: string;
-  power: number;
   stab: boolean;
   effectiveness: number;
   score: number;

@@ -10,7 +10,9 @@ import type { ReactElement, ReactNode } from "react";
 import { Learnset, LearnsetView, ReplaceChooser, replaceHandler } from "./Learnset";
 import { pendingMove, pressEquip } from "../equip";
 
-const move = (id: number, name: string) => ({ move: id, name, type: 13, typeName: "Eléctrico", pp: 30, helpUrl: `https://help/${id}` });
+const move = (id: number, name: string) => ({
+  move: id, name, type: 13, typeName: "Eléctrico", pp: 30, category: 2 as const, power: 40, accuracy: 100 as number | null, helpUrl: `https://help/${id}`,
+});
 
 const learnset: LearnsetData = {
   levelUp: [
@@ -53,7 +55,7 @@ describe("caja de movimientos por nivel", () => {
   });
 
   test("sin tipo ni enlace de ayuda la fila conserva sus seis celdas y el botón Equipar queda en la última", () => {
-    const bare: LearnsetData = { levelUp: [{ level: 5, move: 33, name: "Placaje", type: 0, typeName: "", pp: 35, helpUrl: null }], machines: [] };
+    const bare: LearnsetData = { levelUp: [{ level: 5, move: 33, name: "Placaje", type: 0, typeName: "", pp: 35, category: 1, power: 40, accuracy: 100, helpUrl: null }], machines: [] };
     const row = rowOf(draw("es", bare, [0, 0, 0, 0]), "Placaje");
     const cells = row.replace(/^<li[^>]*>/, "").replace(/<\/li>$/, "");
     // lead, name, type, pp, help and button: the empty ones are placeholder spans, so the button never shifts left.
@@ -66,6 +68,35 @@ describe("caja de movimientos por nivel", () => {
     const html = draw("es", learnset, [84, 0, 0, 0]);
     expect(rowOf(html, "Impactrueno")).toMatch(/<button[^>]*disabled/);
     expect(rowOf(html, "Trueno")).not.toMatch(/<button[^>]*disabled/);
+  });
+});
+
+describe("categoría, potencia y precisión en las filas", () => {
+  test("una fila muestra categoría, potencia y precisión junto a tipo y PP, en español", () => {
+    const row = rowOf(draw("es", learnset, [0, 0, 0, 0]), "Impactrueno");
+    expect(row).toContain("Eléctrico");
+    expect(row).toContain(">Especial<");
+    expect(row).toContain(">40<");
+    expect(row).toContain(">100%<");
+    expect(row).toContain("30 PP");
+  });
+
+  test("un movimiento de estado sin precisión en inglés muestra Status, potencia — y precisión —", () => {
+    const status: LearnsetData = {
+      levelUp: [{ level: 7, move: 45, name: "Gruñido", type: 0, typeName: "Normal", pp: 40, category: 0, power: 0, accuracy: null, helpUrl: null }],
+      machines: [],
+    };
+    const row = rowOf(draw("en", status, [0, 0, 0, 0]), "Gruñido");
+    expect(row).toContain(">Status<");
+    expect(row.match(/>—</g)?.length).toBe(2);
+    expect(row).toContain("40 PP");
+    expect(row).not.toContain(">0<");
+  });
+
+  test("las filas de MT también muestran categoría, potencia y precisión", () => {
+    const row = rowOf(draw("es", learnset, [0, 0, 0, 0]), "Rayo");
+    expect(row).toContain(">Especial<");
+    expect(row).toContain(">100%<");
   });
 });
 

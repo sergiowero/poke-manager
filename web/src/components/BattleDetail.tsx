@@ -6,6 +6,7 @@ import { MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefe
 import { AdvantagePill } from "./AdvantagePill";
 import { DangerPill } from "./DangerPill";
 import { PokemonSprite, TypeBadge } from "./common";
+import { MoveStatsCells } from "./MoveStatsInfo";
 
 type T = (key: MessageKey, params?: Params) => string;
 
@@ -224,6 +225,7 @@ function RankingRow({ entry, t }: { entry: MatchupEntry; t: T }) {
           <>
             <span>{entry.bestMove.name}</span>
             <TypeBadge type={entry.bestMove.type} name={entry.bestMove.typeName} />
+            <MoveStatsCells category={entry.bestMove.category} power={entry.bestMove.power} accuracy={entry.bestMove.accuracy} t={t} />
             <span className="muted small">
               {formatEffectiveness(entry.bestMove.effectiveness)}{entry.bestMove.stab ? " · STAB" : ""}
             </span>
