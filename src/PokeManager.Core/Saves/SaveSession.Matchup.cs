@@ -14,7 +14,7 @@ public sealed partial class SaveSession
         lock (_sync)
         {
             if (species <= 0 || species > _sav.MaxSpeciesID || !_sav.Personal.IsPresentInGame((ushort)species, 0))
-                throw new SaveSessionException("Esa especie no existe en este juego.");
+                throw Fail("species.missing");
 
             level = StatCalculator.ClampLevel(level);
             var options = BuildSpeciesOptions((ushort)species, (byte)Math.Clamp(form, 0, byte.MaxValue));
@@ -119,7 +119,7 @@ public sealed partial class SaveSession
         var result = calculator.Evaluate(targetTypes, types.Select(t => t.Id).ToList(), known);
 
         MatchupMove? best = result.Best is { } b
-            ? new MatchupMove(b.Move.Id, Name(_strings.movelist, b.Move.Id), b.Move.Type, TypeName(b.Move.Type),
+            ? new MatchupMove(b.Move.Id, MoveName(b.Move.Id), b.Move.Type, TypeName(b.Move.Type),
                 b.Move.Stats.Power, b.Stab, b.Effectiveness, b.Score)
             : null;
 

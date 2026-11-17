@@ -1,11 +1,16 @@
 using PokeManager.Core;
 using PokeManager.Core.Azahar;
 using PokeManager.Core.Backups;
+using PokeManager.Core.Localization;
 using PokeManager.Core.Saves;
 
 namespace PokeManager.Server;
 
 public sealed record StatusDto(bool AzaharFound, string? UserDir, string? SdmcDir, string? Executable, bool AzaharRunning, string DataDir, string Language);
+
+public sealed record LanguageRequest(string? Language);
+
+public sealed record LanguageDto(string Language);
 
 public sealed record GameDto(GameEntry Game, bool Open, bool Dirty, int Backups);
 
@@ -32,19 +37,27 @@ public static class Api
     {
         var api = app.MapGroup("/api");
 
-        api.MapGet("/status", (AzaharLocator locator, ServerOptions options) =>
+        api.MapGet("/status", (AzaharLocator locator, ServerOptions options, LanguageSettings language) =>
         {
             var install = locator.Locate();
             return new StatusDto(install is not null, install?.UserDir, install?.SdmcDir, install?.Executable,
-                AzaharInstall.IsRunning(), options.Paths.DataDir, GameStringsProvider.Normalize(options.Language));
+                AzaharInstall.IsRunning(), options.Paths.DataDir, language.Active);
         });
 
-        api.MapGet("/games", (AzaharLocator locator, SessionStore sessions, BackupService backups, ServerOptions options) =>
+        // Changes the language of the whole server; open games switch their names without losing unsaved changes.
+        api.MapPut("/language", (LanguageRequest? request, LanguageSettings language, SessionStore sessions) =>
+        {
+            var active = language.Set(request?.Language);
+            sessions.SetLanguage(active);
+            return new LanguageDto(active);
+        });
+
+        api.MapGet("/games", (AzaharLocator locator, SessionStore sessions, BackupService backups, LanguageSettings language) =>
         {
             var install = locator.Locate();
             if (install is null)
                 return [];
-            return SaveDiscovery.FindGames(install, options.Language)
+            return SaveDiscovery.FindGames(install, language.Active)
                 .Select(g =>
                 {
                     var session = sessions.Find(g.Id);
@@ -119,7 +132,7 @@ public static class Api
             using var buffer = new MemoryStream();
             await request.Body.CopyToAsync(buffer);
             if (buffer.Length is 0 or > MaxImportBytes)
-                throw new SaveSessionException("El archivo no tiene el tamaño de un Pokémon (.pk*).");
+                throw new SaveSessionException("import.badSize");
             return Session(s, id).Import(new SlotRef(kind, box, slot), buffer.ToArray());
         });
 
@@ -146,16 +159,16 @@ public static class Api
     {
         api.MapGet("/backups", (string? titleId, BackupService backups) => backups.List(titleId));
 
-        api.MapPost("/backups", (CreateBackupRequest request, AzaharLocator locator, BackupService backups, ServerOptions options) =>
-            backups.Create(RequireGame(locator, options, request.GameId), BackupReason.Manual, request.Label));
+        api.MapPost("/backups", (CreateBackupRequest request, AzaharLocator locator, BackupService backups, LanguageSettings language) =>
+            backups.Create(RequireGame(locator, language, request.GameId), BackupReason.Manual, request.Label));
 
         api.MapPost("/backups/{backupId}/restore", (string backupId, RestoreRequest? request, AzaharLocator locator,
-            BackupService backups, SessionStore sessions, ServerOptions options) =>
+            BackupService backups, SessionStore sessions, LanguageSettings language) =>
         {
             var manifest = backups.Get(backupId);
             if (request?.Force != true && AzaharInstall.IsRunning())
-                throw new BackupException("Azahar está abierto. Ciérralo antes de restaurar un backup.");
-            var game = RequireGame(locator, options, manifest.TitleId);
+                throw new BackupException("backup.azaharOpenRestore");
+            var game = RequireGame(locator, language, manifest.TitleId);
             var safety = backups.Restore(backupId, game);
             sessions.Close(game.Id); // the opened copy no longer matches the file on disk
             return new RestoreResponse(manifest, safety);
@@ -169,9 +182,9 @@ public static class Api
     }
 
     private static SaveSession Session(SessionStore sessions, string id) =>
-        sessions.Find(id) ?? throw new BadHttpRequestException("La partida no está abierta.", StatusCodes.Status404NotFound);
+        sessions.Find(id) ?? throw new NotFoundException("server.sessionClosed");
 
-    private static GameEntry RequireGame(AzaharLocator locator, ServerOptions options, string idOrTitle) =>
-        SaveDiscovery.FindGame(locator.Require(), idOrTitle, options.Language)
-        ?? throw new BackupException($"No se encontró ninguna partida de '{idOrTitle}' en Azahar.");
+    private static GameEntry RequireGame(AzaharLocator locator, LanguageSettings language, string idOrTitle) =>
+        SaveDiscovery.FindGame(locator.Require(), idOrTitle, language.Active)
+        ?? throw new BackupException("server.gameNotFound", idOrTitle);
 }

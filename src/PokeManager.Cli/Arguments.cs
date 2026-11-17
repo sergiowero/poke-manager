@@ -1,6 +1,9 @@
+using PokeManager.Core.Localization;
+
 namespace PokeManager.Cli;
 
-public sealed class UsageException(string message) : Exception(message);
+/// <summary>A wrong command line. The text comes from the catalog so it can be shown in the CLI language.</summary>
+public sealed class UsageException(string key, params object?[] args) : LocalizedException(key, Texts.DefaultLanguage, args);
 
 /// <summary>Splits a command line into positional words, "--name value" options and "--flag" switches.</summary>
 public sealed class Arguments
@@ -34,7 +37,7 @@ public sealed class Arguments
             else
             {
                 if (i + 1 >= list.Count)
-                    throw new UsageException($"A la opción --{name} le falta un valor.");
+                    throw new UsageException("cli.optionNeedsValue", name);
                 _options[name] = list[++i];
             }
         }
@@ -43,7 +46,8 @@ public sealed class Arguments
     /// <summary>Next positional word, or null when there are none left.</summary>
     public string? Next() => _next < _positional.Count ? _positional[_next++] : null;
 
-    public string Require(string what) => Next() ?? throw new UsageException($"Falta {what}.");
+    /// <summary>Next positional word; <paramref name="missingKey"/> is the catalog text used when it is absent.</summary>
+    public string Require(string missingKey) => Next() ?? throw new UsageException(missingKey);
 
     public bool Flag(string name)
     {
@@ -62,7 +66,7 @@ public sealed class Arguments
         var value = Option(name);
         if (value is null)
             return fallback;
-        return int.TryParse(value, out var number) ? number : throw new UsageException($"--{name} debe ser un número.");
+        return int.TryParse(value, out var number) ? number : throw new UsageException("cli.mustBeNumber", name);
     }
 
     /// <summary>Fails on anything the command did not consume, so typos are not silently ignored.</summary>
@@ -70,8 +74,8 @@ public sealed class Arguments
     {
         var unknown = _options.Keys.FirstOrDefault(k => !_used.Contains(k));
         if (unknown is not null)
-            throw new UsageException($"Opción desconocida: --{unknown}.");
+            throw new UsageException("cli.unknownOption", unknown);
         if (_next < _positional.Count)
-            throw new UsageException($"Argumento inesperado: '{_positional[_next]}'.");
+            throw new UsageException("cli.unexpectedArgument", _positional[_next]);
     }
 }

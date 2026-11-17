@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using PokeManager.Core.Azahar;
+using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Backups;
 
@@ -28,7 +29,12 @@ public sealed record BackupManifest(
     string Sha256,
     bool HasExtData);
 
-public sealed class BackupException(string message) : Exception(message);
+public sealed class BackupException : LocalizedException
+{
+    public BackupException(string key, params object?[] args) : base(key, Texts.DefaultLanguage, args) { }
+
+    public BackupException(string key, string language, object?[] args) : base(key, language, args) { }
+}
 
 /// <summary>Copies a title's whole save directory (and extra data) to and from the backups folder.</summary>
 public sealed class BackupService(AppPaths paths)
@@ -43,7 +49,7 @@ public sealed class BackupService(AppPaths paths)
     public BackupManifest Create(GameEntry game, string reason = BackupReason.Manual, string? label = null)
     {
         if (!Directory.Exists(game.DataDir))
-            throw new BackupException($"No existe el directorio de guardado: {game.DataDir}");
+            throw new BackupException("backup.noDataDir", game.DataDir);
 
         var created = DateTime.UtcNow;
         var id = NextId(game.TitleId, created);
@@ -88,7 +94,7 @@ public sealed class BackupService(AppPaths paths)
     }
 
     public BackupManifest Get(string id) =>
-        ReadManifest(GetBackupDir(id)) ?? throw new BackupException($"No existe el backup '{id}'.");
+        ReadManifest(GetBackupDir(id)) ?? throw new BackupException("backup.notFound", id);
 
     /// <summary>Path of the save file stored inside a backup.</summary>
     public string GetSaveFilePath(string id)
@@ -104,7 +110,7 @@ public sealed class BackupService(AppPaths paths)
     {
         var manifest = Get(id);
         if (!manifest.TitleId.Equals(target.TitleId, StringComparison.OrdinalIgnoreCase))
-            throw new BackupException($"El backup es de {manifest.GameName} ({manifest.TitleId}) y no del juego elegido ({target.TitleId}).");
+            throw new BackupException("backup.wrongGame", manifest.GameName, manifest.TitleId, target.TitleId);
 
         var safety = Create(target, BackupReason.BeforeRestore, $"antes de restaurar {id}");
         ExtractTo(id, target.DataDir, target.ExtDataDir);
@@ -117,7 +123,7 @@ public sealed class BackupService(AppPaths paths)
         var dir = GetBackupDir(id);
         var source = Path.Combine(dir, DataFolder);
         if (!Directory.Exists(source))
-            throw new BackupException($"El backup '{id}' no contiene datos.");
+            throw new BackupException("backup.empty", id);
 
         ReplaceDirectory(source, dataDir);
         var ext = Path.Combine(dir, ExtDataFolder);
@@ -145,10 +151,10 @@ public sealed class BackupService(AppPaths paths)
     private string GetBackupDir(string id)
     {
         if (string.IsNullOrWhiteSpace(id) || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || id.Contains(".."))
-            throw new BackupException($"Identificador de backup no válido: '{id}'.");
+            throw new BackupException("backup.invalidId", id);
         var dir = Path.Combine(Root, id);
         if (!Directory.Exists(dir))
-            throw new BackupException($"No existe el backup '{id}'.");
+            throw new BackupException("backup.notFound", id);
         return dir;
     }
 

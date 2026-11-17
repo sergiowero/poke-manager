@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
 import type { Meta } from "../types";
 import { DEFAULT_LEVEL, searchSpecies } from "../matchup";
+import { useT } from "../I18nProvider";
 import { BattleDetail } from "./BattleDetail";
 import { ErrorBanner, PokemonSprite } from "./common";
 
@@ -11,8 +12,9 @@ interface Selection {
   form: number;
 }
 
-/** "Combate" tab: look up a species and see which party member fights it best. Read-only. */
+/** Battle tab: look up a species and see which party member fights it best. Read-only. */
 export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [selection, setSelection] = useState<Selection | null>(null);
   const [level, setLevel] = useState(DEFAULT_LEVEL);
@@ -30,19 +32,19 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
   return (
     <div className="battle-layout">
       <section className="panel battle-search">
-        <h2>Buscar Pokémon</h2>
+        <h2>{t("battle.searchTitle")}</h2>
         <input
           type="search"
           className="battle-query"
-          placeholder="Nombre del Pokémon…"
-          aria-label="Buscar Pokémon por nombre"
+          placeholder={t("battle.placeholder")}
+          aria-label={t("battle.searchLabel")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
         {query.trim() === "" ? (
-          <p className="muted small">Escribe el nombre de un Pokémon para ver sus datos y qué miembro de tu equipo le planta mejor cara.</p>
+          <p className="muted small">{t("battle.searchHelp")}</p>
         ) : results.length === 0 ? (
-          <p className="muted">Sin resultados</p>
+          <p className="muted">{t("common.noResults")}</p>
         ) : (
           <ul className="battle-results">
             {results.map((species) => (
@@ -63,9 +65,9 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
       </section>
 
       <section className="panel battle-detail">
-        {!selection && <p className="muted">Elige un Pokémon en la búsqueda para empezar.</p>}
+        {!selection && <p className="muted">{t("battle.choose")}</p>}
         <ErrorBanner message={matchup.error ? errorMessage(matchup.error) : null} />
-        {selection && !data && !matchup.error && <p className="muted">Calculando…</p>}
+        {selection && !data && !matchup.error && <p className="muted">{t("battle.calculating")}</p>}
         {selection && data && (
           <BattleDetail
             data={data}
@@ -73,6 +75,7 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
             level={level}
             onLevelChange={setLevel}
             onSelect={(species, form) => setSelection({ species, form })}
+            t={t}
           />
         )}
       </section>

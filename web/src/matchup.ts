@@ -1,12 +1,13 @@
 import type { MatchupTier, TypeMultiplier } from "./types";
+import type { MessageKey, Params } from "./i18n";
+import { normalizeText } from "./search";
+
+export { normalizeText };
 
 export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 100;
 export const DEFAULT_LEVEL = 50;
 export const MAX_SEARCH_RESULTS = 40;
-
-/** Lower case without accents, so "électrode" is found by typing "electrode". */
-export const normalizeText = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export const clampLevel = (level: number) =>
   Number.isFinite(level) ? Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, Math.trunc(level))) : DEFAULT_LEVEL;
@@ -25,10 +26,11 @@ export function searchSpecies<T extends { name: string }>(species: T[], query: s
   return [...starts, ...contains].slice(0, limit);
 }
 
-export const TIERS: Record<MatchupTier, { arrow: string; label: string }> = {
-  favorable: { arrow: "▲", label: "Favorable" },
-  neutral: { arrow: "►", label: "Igualado" },
-  unfavorable: { arrow: "▼", label: "Desfavorable" },
+/** `labelKey` is a key of the text catalog. */
+export const TIERS: Record<MatchupTier, { arrow: string; labelKey: "tier.favorable" | "tier.neutral" | "tier.unfavorable" }> = {
+  favorable: { arrow: "▲", labelKey: "tier.favorable" },
+  neutral: { arrow: "►", labelKey: "tier.neutral" },
+  unfavorable: { arrow: "▼", labelKey: "tier.unfavorable" },
 };
 
 /** "×2", "×0.5", "×0" */
@@ -65,11 +67,14 @@ export const groupDefenses = (defenses: TypeMultiplier[]) => ({
 });
 
 /** The danger pill of a party member, or null when the target's types cannot hit it super effectively. */
-export function dangerPill(defenseFactor: number): { text: string; label: string } | null {
+export function dangerPill(
+  defenseFactor: number,
+  t: (key: MessageKey, params?: Params) => string,
+): { text: string; label: string } | null {
   if (defenseFactor < DANGER_THRESHOLD) return null;
   const factor = formatEffectiveness(defenseFactor);
   return {
-    text: `Recibe ${factor}`,
-    label: `Recibe ${factor} de daño: los tipos del rival le hacen daño superefectivo`,
+    text: t("battle.dangerText", { factor }),
+    label: t("battle.dangerLabel", { factor }),
   };
 }

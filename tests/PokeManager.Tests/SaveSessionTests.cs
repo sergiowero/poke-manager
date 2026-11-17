@@ -312,9 +312,9 @@ public sealed class SaveSessionTests : IDisposable
         Assert.Equal("pikachu", pikachu.SpriteKey);
         Assert.Equal("https://www.dittobase.com/ultra-sun-ultra-moon/pokedex/pikachu", pikachu.HelpUrl);
         Assert.DoesNotContain(meta.Species, s => s.Id > 807);
-        Assert.Equal("Rayo", meta.Moves.Single(m => m.Id == 85).Name);
+        Assert.Equal("Rayo (Thunderbolt)", meta.Moves.Single(m => m.Id == 85).Name);
         Assert.Equal(15, meta.Moves.Single(m => m.Id == 85).Pp);
-        Assert.Equal("Restos", meta.HeldItems.Single(i => i.Id == 234).Name);
+        Assert.Equal("Restos (Leftovers)", meta.HeldItems.Single(i => i.Id == 234).Name);
         Assert.Equal(25, meta.Natures.Count);
         var timid = meta.Natures.Single(n => n.Id == (int)Nature.Timid);
         Assert.Equal((5, 1), (timid.Up, timid.Down)); // +Speed, -Attack

@@ -1,9 +1,12 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Json;
 using System.Net.Sockets;
+using System.Text.Json;
 using PokeManager.Cli;
 using PokeManager.Core;
 using PokeManager.Core.Dev;
+using PokeManager.Server;
 
 namespace PokeManager.Tests;
 
@@ -246,6 +249,65 @@ public sealed class ServeCommandTests : IDisposable
         Assert.NotEqual(0, exitCode);
         Assert.Contains("repositorio", _error.ToString());
         Assert.False(IsListening(_port));
+    }
+
+    /// <summary>Serves once with the given CLI language, runs <paramref name="act"/> against the live API and stops with Ctrl+C.</summary>
+    private async Task<T> ServeOnce<T>(string language, bool explicitLanguage, Func<HttpClient, Task<T>> act)
+    {
+        using var ctrlC = new CancellationTokenSource();
+        var context = new CliContext(new AppPaths(Path.Combine(_root, "app-data")), null, null, language, explicitLanguage);
+        var run = Task.Run(() => ServeCommand.RunAsync(
+            new ServeSettings(_port, Dev: false, NoBrowser: true),
+            context,
+            webRoot: null,
+            _ => throw new InvalidOperationException("Vite must not be launched"),
+            _browser.Add,
+            new StringWriter(),
+            new StringWriter(),
+            ctrlC.Token));
+        await WaitUntilAsync(() => IsListening(_port));
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{_port}") };
+            return await act(http);
+        }
+        finally
+        {
+            ctrlC.Cancel();
+            Assert.Equal(0, await run.WaitAsync(TimeSpan.FromSeconds(15)));
+        }
+    }
+
+    private static async Task<string> ActiveLanguage(HttpClient http) =>
+        (await http.GetFromJsonAsync<StatusDto>("/api/status", new JsonSerializerOptions(JsonSerializerDefaults.Web)))!.Language;
+
+    [Fact]
+    public async Task Restarting_serve_without_an_explicit_language_keeps_the_language_saved_from_the_web()
+    {
+        await ServeOnce("es", explicitLanguage: false, async http =>
+        {
+            Assert.Equal("es", await ActiveLanguage(http));
+            (await http.PutAsJsonAsync("/api/language", new LanguageRequest("en"))).EnsureSuccessStatusCode();
+            return 0;
+        });
+
+        // The CLI defaults to "es" when --lang is absent; that default must not overwrite the saved choice.
+        var language = await ServeOnce("es", explicitLanguage: false, ActiveLanguage);
+
+        Assert.Equal("en", language);
+    }
+
+    [Fact]
+    public async Task Restarting_serve_with_an_explicit_language_overrides_the_saved_one_and_keeps_it()
+    {
+        await ServeOnce("es", explicitLanguage: false, async http =>
+        {
+            (await http.PutAsJsonAsync("/api/language", new LanguageRequest("en"))).EnsureSuccessStatusCode();
+            return 0;
+        });
+
+        Assert.Equal("es", await ServeOnce("es", explicitLanguage: true, ActiveLanguage));
+        Assert.Equal("es", await ServeOnce("es", explicitLanguage: false, ActiveLanguage));
     }
 
     private static int FreePort()

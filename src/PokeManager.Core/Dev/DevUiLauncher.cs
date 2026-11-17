@@ -1,9 +1,13 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Dev;
 
-public sealed class DevUiException(string message) : Exception(message);
+public sealed class DevUiException : LocalizedException
+{
+    public DevUiException(string key, params object?[] args) : base(key, Texts.DefaultLanguage, args) { }
+}
 
 /// <summary>Starts the Vite dev server for <c>poke-manager serve --dev</c>.</summary>
 public static class DevUiLauncher
@@ -23,7 +27,7 @@ public static class DevUiLauncher
             if (File.Exists(Path.Combine(web, "package.json")))
                 return web;
         }
-        throw new DevUiException("--dev solo funciona ejecutando poke-manager desde el repositorio (no se encontró la carpeta web).");
+        throw new DevUiException("dev.outsideRepository");
     }
 
     public static ProcessStartInfo CreateViteStartInfo(string webFolder, int apiPort)
@@ -48,7 +52,7 @@ public static class DevUiLauncher
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or FileNotFoundException)
         {
             process.Dispose();
-            throw new DevUiException("No se pudo lanzar bun para el servidor de desarrollo. Instala bun (https://bun.sh) y ejecuta `bun install` en la carpeta web.");
+            throw new DevUiException("dev.bunMissing");
         }
         return new DevUiProcess(process, exited.Task);
     }

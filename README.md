@@ -17,6 +17,7 @@ Funciona en Windows, macOS y Linux.
 - [Requisitos](#requisitos)
 - [Inicio rápido](#inicio-rápido)
 - [Editor web](#editor-web)
+- [Idioma](#idioma)
 - [Línea de comandos](#línea-de-comandos)
 - [Intercambios contigo mismo](#intercambios-contigo-mismo)
 - [Seguridad de tus partidas](#seguridad-de-tus-partidas)
@@ -33,7 +34,8 @@ Funciona en Windows, macOS y Linux.
 | **Cajas y equipo** | Cada hueco muestra sprite, nombre de especie, mote, nivel, género, objeto equipado y avisos de shiny o legalidad. Arrastrar mueve o intercambia; con Alt al soltar, clona. |
 | **Editor de Pokémon** | Especie, forma, mote, nivel, naturaleza, habilidad, objeto, género, shiny, amistad, IVs, EVs, movimientos y Más PP, movimientos recordables, entrenador original, Poké Ball, lugar, nivel y fecha de encuentro, juego e idioma de origen. |
 | **Creación** | Elegir una especie en un hueco vacío genera un Pokémon a partir de un encuentro real del juego cuando PKHeX puede encontrar uno. |
-| **Legalidad** | Informe de PKHeX por Pokémon, en español. |
+| **Idiomas** | Toda la interfaz, los mensajes de la API y el CLI están en español e inglés. Un selector en la cabecera cambia el idioma al instante. Los movimientos y los objetos se muestran siempre en los dos idiomas: «Placaje (Tackle)» en español y «Tackle (Placaje)» en inglés. |
+| **Legalidad** | Informe de PKHeX por Pokémon, en el idioma activo. |
 | **Importar y exportar** | Archivos `.pk*`, con conversión entre generaciones cuando PKHeX la permite. |
 | **Combate** | Pestaña de solo lectura: busca una especie por nombre (sin distinguir mayúsculas ni acentos), mira su sprite, tipos y estadísticas base, elige el nivel (1-100) para ver el rango mínimo-máximo de cada estadística y, si tiene varias formas, cambia de forma (el selector queda justo debajo del de nivel). Cada sección (cabecera, debilidades, familia, estadísticas y ranking) se muestra en su propia caja. Muestra su familia evolutiva completa (pre-evoluciones y todas las ramas, como las de Eevee) agrupada por etapas, con la especie actual resaltada; pulsa un miembro para consultarlo conservando el nivel. Ordena tu equipo de mejor a peor contra ella con flechas de color (▲ verde favorable, ► amarilla igualado, ▼ roja desfavorable) según los tipos y los movimientos de daño de cada Pokémon (potencia × STAB × efectividad). Nunca modifica la partida. |
 | **Entrenador** | Nombre, género, ID e ID secreto, dinero y tiempo jugado. |
@@ -95,6 +97,23 @@ interfaz web para que quede incluida junto al ejecutable.
 
 Los cambios viven en memoria hasta el paso 4. **Descartar** recarga la partida desde el disco.
 
+## Idioma
+
+El selector **Español / English** de la cabecera cambia el idioma de la interfaz, de los nombres del
+juego (especies, habilidades, naturalezas, tipos, lugares, juegos, bolsillos, informe de legalidad) y
+de los mensajes de error de la API. El cambio se aplica sin recargar la página y sin reabrir la
+partida: los cambios sin guardar se conservan.
+
+- **Movimientos y objetos** salen siempre con los dos nombres, el del idioma activo primero:
+  `Tackle (Placaje)` con el idioma en inglés y `Placaje (Tackle)` con el idioma en español. Si el
+  nombre es igual en los dos idiomas se muestra una sola vez (`Surf`). Los buscadores y las listas
+  desplegables encuentran el término en cualquiera de los dos idiomas.
+- El idioma elegido se guarda en `settings.json` dentro de la carpeta de datos y se conserva al
+  reiniciar el servidor. Si arrancas `serve` con `--lang`, ese valor manda al arrancar.
+- La API lo expone en `GET /api/status` (campo `language`) y lo cambia con `PUT /api/language`
+  (`{"language": "en"}`); un idioma que no sea `es` o `en` devuelve `400`.
+- Los enlaces a Dittobase y los sprites no dependen del idioma.
+
 ## Línea de comandos
 
 ```
@@ -129,7 +148,7 @@ partida, se puede omitir.
 | `--azahar-user <dir>` | Carpeta de datos de Azahar. Por defecto se detecta. |
 | `--azahar-exe <ruta>` | Ejecutable de Azahar. Por defecto se detecta. |
 | `--data <dir>` | Carpeta de datos de Poke Manager (backups y caché). |
-| `--lang <código>` | Idioma de los nombres del juego. Por defecto `es`. |
+| `--lang <es\|en>` | Idioma de la ayuda, las salidas y los errores del CLI, y de los nombres del juego. Solo admite `es` y `en`; cualquier otro valor usa `es`. Por defecto `es`. |
 
 ## Intercambios contigo mismo
 

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { itemSprite, pokemonSprite } from "../api";
+import { useI18n, useT } from "../I18nProvider";
+import { noticeText, type Notice } from "../message";
+import { filterOptions } from "../search";
 
 /** Image that falls back to a labelled placeholder, so nothing is ever shown as an empty hole. */
 export function Sprite({ src, label, size = 64, className = "" }: { src: string | null; label: string; size?: number; className?: string }) {
@@ -37,7 +40,8 @@ export const ItemSprite = ({ spriteKey, label, size = 28 }: { spriteKey: string 
 );
 
 /** Link to the matching Dittobase page; opens in a new tab. */
-export function HelpLink({ url, label = "Ayuda", title }: { url: string | null | undefined; label?: string; title?: string }) {
+export function HelpLink({ url, label, title }: { url: string | null | undefined; label?: string; title?: string }) {
+  const t = useT();
   if (!url) return null;
   return (
     <a
@@ -45,10 +49,10 @@ export function HelpLink({ url, label = "Ayuda", title }: { url: string | null |
       href={url}
       target="_blank"
       rel="noreferrer"
-      title={title ?? "Ver en Dittobase"}
+      title={title ?? t("common.dittobase")}
       onClick={(event) => event.stopPropagation()}
     >
-      {label} ↗
+      {label ?? t("common.help")} ↗
     </a>
   );
 }
@@ -64,10 +68,8 @@ export interface PickerOption {
 
 const MAX_RESULTS = 80;
 
-const normalize = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
 /** Searchable drop-down showing an icon and name for every choice, with a help link per row. */
-export function Picker({ options, value, onChange, placeholder = "Elegir…", disabled, ariaLabel }: {
+export function Picker({ options, value, onChange, placeholder, disabled, ariaLabel }: {
   options: PickerOption[];
   value: number | null;
   onChange: (id: number) => void;
@@ -75,6 +77,7 @@ export function Picker({ options, value, onChange, placeholder = "Elegir…", di
   disabled?: boolean;
   ariaLabel?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -82,18 +85,7 @@ export function Picker({ options, value, onChange, placeholder = "Elegir…", di
   const input = useRef<HTMLInputElement>(null);
   const current = useMemo(() => options.find((o) => o.id === value) ?? null, [options, value]);
 
-  const matches = useMemo(() => {
-    const q = normalize(query.trim());
-    if (!q) return options.slice(0, MAX_RESULTS);
-    const starts: PickerOption[] = [];
-    const contains: PickerOption[] = [];
-    for (const option of options) {
-      const name = normalize(option.name);
-      if (name.startsWith(q) || String(option.id) === q) starts.push(option);
-      else if (name.includes(q)) contains.push(option);
-    }
-    return [...starts, ...contains].slice(0, MAX_RESULTS);
-  }, [options, query]);
+  const matches = useMemo(() => filterOptions(options, query, MAX_RESULTS), [options, query]);
 
   useEffect(() => {
     if (!open) return;
@@ -127,10 +119,10 @@ export function Picker({ options, value, onChange, placeholder = "Elegir…", di
         {current ? (
           <>
             {current.icon}
-            <span className="picker-name">{current.name}</span>
+            <span className="picker-name" title={current.name}>{current.name}</span>
           </>
         ) : (
-          <span className="picker-placeholder">{placeholder}</span>
+          <span className="picker-placeholder">{placeholder ?? t("common.choose")}</span>
         )}
         <span className="picker-caret">▾</span>
       </button>
@@ -139,7 +131,7 @@ export function Picker({ options, value, onChange, placeholder = "Elegir…", di
           <input
             ref={input}
             className="picker-search"
-            placeholder="Buscar por nombre o número…"
+            placeholder={t("picker.search")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -150,7 +142,7 @@ export function Picker({ options, value, onChange, placeholder = "Elegir…", di
             }}
           />
           <ul className="picker-list" role="listbox">
-            {matches.length === 0 && <li className="picker-empty">Sin resultados</li>}
+            {matches.length === 0 && <li className="picker-empty">{t("common.noResults")}</li>}
             {matches.map((option, index) => (
               <li
                 key={option.id}
@@ -161,13 +153,13 @@ export function Picker({ options, value, onChange, placeholder = "Elegir…", di
                 onClick={() => choose(option)}
               >
                 {option.icon}
-                <span className="picker-name">{option.name}</span>
+                <span className="picker-name" title={option.name}>{option.name}</span>
                 {option.detail && <span className="picker-detail">{option.detail}</span>}
-                <HelpLink url={option.helpUrl} label="?" title={`Ver ${option.name} en Dittobase`} />
+                <HelpLink url={option.helpUrl} label="?" title={t("common.dittobaseItem", { name: option.name })} />
               </li>
             ))}
           </ul>
-          {matches.length === MAX_RESULTS && <div className="picker-more">Escribe para ver más resultados</div>}
+          {matches.length === MAX_RESULTS && <div className="picker-more">{t("picker.more")}</div>}
         </div>
       )}
     </div>
@@ -180,17 +172,31 @@ export function TypeBadge({ type, name }: { type: number; name: string }) {
 }
 
 export function GenderIcon({ gender }: { gender: number }) {
-  if (gender === 0) return <span className="gender male" title="Macho">♂</span>;
-  if (gender === 1) return <span className="gender female" title="Hembra">♀</span>;
+  const t = useT();
+  if (gender === 0) return <span className="gender male" title={t("gender.male")}>♂</span>;
+  if (gender === 1) return <span className="gender female" title={t("gender.female")}>♀</span>;
   return null;
 }
 
-export function ErrorBanner({ message, onDismiss }: { message: string | null; onDismiss?: () => void }) {
-  if (!message) return null;
+/** A banner for a message (error or notice); the text is translated when drawn, so it follows the active language. */
+export function NoticeBanner({ kind, message, onDismiss, children }: {
+  kind: "error" | "ok";
+  message: Notice | null;
+  onDismiss?: () => void;
+  children?: ReactNode;
+}) {
+  const { t, language } = useI18n();
+  const text = noticeText(message, language);
+  if (!text) return null;
   return (
-    <div className="banner banner-error" role="alert">
-      <span>{message}</span>
-      {onDismiss && <button type="button" className="link-button" onClick={onDismiss}>Cerrar</button>}
+    <div className={kind === "error" ? "banner banner-error" : "banner banner-ok"} role={kind === "error" ? "alert" : undefined}>
+      <span>{text}</span>
+      {children}
+      {onDismiss && <button type="button" className="link-button" onClick={onDismiss}>{t("common.close")}</button>}
     </div>
   );
+}
+
+export function ErrorBanner({ message, onDismiss }: { message: string | Notice | null; onDismiss?: () => void }) {
+  return <NoticeBanner kind="error" message={typeof message === "string" ? { text: message } : message} onDismiss={onDismiss} />;
 }

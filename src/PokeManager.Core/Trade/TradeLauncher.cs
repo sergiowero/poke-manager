@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using PokeManager.Core.Azahar;
+using PokeManager.Core.Localization;
 using PokeManager.Core.Backups;
 
 namespace PokeManager.Core.Trade;
@@ -17,11 +18,16 @@ public sealed record TradeSource(TradeSourceKind Kind, string? BackupId = null)
             return new TradeSource(TradeSourceKind.Empty);
         if (text.StartsWith("backup:", StringComparison.OrdinalIgnoreCase) && text.Length > "backup:".Length)
             return new TradeSource(TradeSourceKind.Backup, text["backup:".Length..]);
-        throw new TradeException($"Origen no válido: '{text}'. Usa main, empty o backup:<id>.");
+        throw new TradeException("trade.badSource", text);
     }
 }
 
-public sealed class TradeException(string message) : Exception(message);
+public sealed class TradeException : LocalizedException
+{
+    public TradeException(string key, params object?[] args) : base(key, Texts.DefaultLanguage, args) { }
+
+    public TradeException(string key, string language, object?[] args) : base(key, language, args) { }
+}
 
 /// <summary>A throwaway Azahar profile, isolated from the main one.</summary>
 public sealed record TradeProfile(
@@ -151,7 +157,7 @@ public sealed class TradeLauncher(AppPaths paths, BackupService backups)
     {
         var relativeTitle = Path.GetRelativePath(main.SdmcDir, game.TitleDir);
         if (relativeTitle.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relativeTitle))
-            throw new TradeException("La partida no está dentro de la tarjeta SD de Azahar.");
+            throw new TradeException("trade.notInSd");
 
         var titleDir = Path.Combine(sdmcDir, relativeTitle);
         var dataDir = Path.Combine(titleDir, "data");
@@ -169,7 +175,7 @@ public sealed class TradeLauncher(AppPaths paths, BackupService backups)
             case TradeSourceKind.Backup:
                 var manifest = backups.Get(source.BackupId!);
                 if (!manifest.TitleId.Equals(game.TitleId, StringComparison.OrdinalIgnoreCase))
-                    throw new TradeException($"El backup '{manifest.Id}' es de otro juego ({manifest.GameName}).");
+                    throw new TradeException("trade.otherGame", manifest.Id, manifest.GameName);
                 backups.ExtractTo(manifest.Id, dataDir, extData);
                 break;
             case TradeSourceKind.Empty:

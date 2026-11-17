@@ -1,17 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api, errorMessage } from "../api";
+import { api } from "../api";
 import type { Meta, PokemonDetail, PokemonEdit, SlotRef } from "../types";
+import { useT } from "../I18nProvider";
+import { errorNotice, type Notice } from "../message";
+import type { MessageKey, Params } from "../i18n";
 import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, type PickerOption } from "./common";
 
 type Tab = "main" | "stats" | "moves" | "origin" | "legality";
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "main", label: "Principal" },
-  { id: "stats", label: "Estadísticas" },
-  { id: "moves", label: "Movimientos" },
-  { id: "origin", label: "Origen" },
-  { id: "legality", label: "Legalidad" },
+const TABS: { id: Tab; label: MessageKey }[] = [
+  { id: "main", label: "editor.tab.main" },
+  { id: "stats", label: "editor.tab.stats" },
+  { id: "moves", label: "editor.tab.moves" },
+  { id: "origin", label: "editor.tab.origin" },
+  { id: "legality", label: "editor.tab.legality" },
 ];
 
 interface Props {
@@ -22,22 +25,19 @@ interface Props {
   onChanged: () => void;
 }
 
-const slotLabel = (loc: SlotRef) => (loc.kind === "party" ? `Equipo · puesto ${loc.slot + 1}` : `Caja ${loc.box + 1} · hueco ${loc.slot + 1}`);
+const slotLabel = (t: (key: MessageKey, params?: Params) => string, loc: SlotRef) =>
+  loc.kind === "party" ? t("slot.party", { n: loc.slot + 1 }) : t("slot.box", { box: loc.box + 1, slot: loc.slot + 1 });
 
 export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
+  const t = useT();
   const key = ["pokemon", saveId, loc.kind, loc.box, loc.slot];
   const detail = useQuery({ queryKey: key, queryFn: () => api.pokemon(saveId, loc) });
 
   const [draft, setDraft] = useState<PokemonEdit>({});
   const [tab, setTab] = useState<Tab>("main");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setDraft({});
-    setError(null);
-  }, [loc.kind, loc.box, loc.slot, detail.data]);
 
   const speciesOptions = useMemo<PickerOption[]>(
     () => meta.species.map((s) => ({
@@ -55,10 +55,11 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
     setError(null);
     try {
       await action();
+      setDraft({});
       onChanged();
       await detail.refetch();
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorNotice(e));
     } finally {
       setBusy(false);
     }
@@ -73,26 +74,26 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
     <input ref={fileInput} type="file" accept=".pk1,.pk2,.pk3,.pk4,.pk5,.pk6,.pk7,.pk8,.pk9,.pb7,.pb8,.pa8,.pa9" hidden onChange={(event) => importFile(event.target.files?.[0])} />
   );
 
-  if (detail.isLoading) return <section className="panel editor"><p className="muted">Cargando…</p></section>;
+  if (detail.isLoading) return <section className="panel editor"><p className="muted">{t("common.loading")}</p></section>;
 
   if (!detail.data) {
     return (
       <section className="panel editor">
         <header className="editor-header">
           <div>
-            <h2>Hueco vacío</h2>
-            <p className="muted">{slotLabel(loc)}</p>
+            <h2>{t("editor.emptyTitle")}</h2>
+            <p className="muted">{slotLabel(t, loc)}</p>
           </div>
         </header>
         <ErrorBanner message={error} onDismiss={() => setError(null)} />
-        <p>Elige una especie para crear un Pokémon aquí, o importa un archivo .pk.</p>
+        <p>{t("editor.emptyHelp")}</p>
         <label className="field">
-          <span>Especie</span>
-          <Picker options={speciesOptions} value={null} placeholder="Buscar Pokémon…" disabled={busy} ariaLabel="Especie"
+          <span>{t("editor.species")}</span>
+          <Picker options={speciesOptions} value={null} placeholder={t("editor.searchPokemon")} disabled={busy} ariaLabel={t("editor.species")}
             onChange={(species) => void run(() => api.update(saveId, loc, { species }))} />
         </label>
         <div className="editor-actions">
-          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy}>Importar .pk…</button>
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy}>{t("editor.importPk")}</button>
           {hiddenFileInput}
         </div>
       </section>
@@ -113,25 +114,25 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
         <div className="editor-title">
           <h2>
             {summary.speciesName} {summary.formName && <small>({summary.formName})</small>} <GenderIcon gender={summary.gender} />
-            {summary.isShiny && <span className="shiny" title="Variocolor">★</span>}
+            {summary.isShiny && <span className="shiny" title={t("slot.shiny")}>★</span>}
           </h2>
           <p className="muted">
-            #{String(summary.species).padStart(3, "0")} · Nv. {summary.level} · {slotLabel(loc)}
+            #{String(summary.species).padStart(3, "0")} · {t("slot.level", { level: summary.level })} · {slotLabel(t, loc)}
           </p>
           <p className="type-row">
             {pk.types.map((t) => <TypeBadge key={t.id} type={t.id} name={t.name} />)}
-            <span className={`legal-pill ${pk.legality.valid ? "ok" : "bad"}`}>{pk.legality.valid ? "Legal" : "No legal"}</span>
+            <span className={`legal-pill ${pk.legality.valid ? "ok" : "bad"}`}>{pk.legality.valid ? t("editor.legal") : t("editor.illegal")}</span>
           </p>
         </div>
-        <HelpLink url={pk.helpUrl} label="Ayuda" title={`Ver ${summary.speciesName} en Dittobase`} />
+        <HelpLink url={pk.helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name: summary.speciesName })} />
       </header>
 
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
 
       <nav className="tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "active" : ""} onClick={() => setTab(t.id)}>
-            {t.label}
+        {TABS.map((tabItem) => (
+          <button key={tabItem.id} type="button" role="tab" aria-selected={tab === tabItem.id} className={tab === tabItem.id ? "active" : ""} onClick={() => setTab(tabItem.id)}>
+            {t(tabItem.label)}
           </button>
         ))}
       </nav>
@@ -146,25 +147,25 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
 
       <footer className="editor-actions">
         <button type="button" className="primary" disabled={!dirty || busy} onClick={() => void run(() => api.update(saveId, loc, draft))}>
-          Aplicar cambios
+          {t("common.apply")}
         </button>
-        <button type="button" disabled={!dirty || busy} onClick={() => setDraft({})}>Deshacer</button>
+        <button type="button" disabled={!dirty || busy} onClick={() => setDraft({})}>{t("common.undo")}</button>
         <span className="spacer" />
-        <a className="button" href={api.exportUrl(saveId, loc)} download>Exportar .pk</a>
-        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>Importar…</button>
+        <a className="button" href={api.exportUrl(saveId, loc)} download>{t("editor.export")}</a>
+        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>{t("editor.import")}</button>
         {hiddenFileInput}
         <button
           type="button"
           className="danger"
           disabled={busy}
           onClick={() => {
-            if (window.confirm(`¿Borrar a ${summary.speciesName} de este hueco?`)) void run(() => api.remove(saveId, loc));
+            if (window.confirm(t("editor.confirmDelete", { name: summary.speciesName }))) void run(() => api.remove(saveId, loc));
           }}
         >
-          Borrar
+          {t("editor.delete")}
         </button>
       </footer>
-      {dirty && <p className="hint">Hay cambios sin aplicar en este Pokémon.</p>}
+      {dirty && <p className="hint">{t("editor.pendingHint")}</p>}
     </section>
   );
 }
@@ -186,6 +187,7 @@ function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy }: Tab
   speciesOptions: PickerOption[];
   busy: boolean;
 }) {
+  const t = useT();
   const summary = pk.summary;
   const itemOptions = useMemo<PickerOption[]>(
     () => meta.heldItems.map((i) => ({
@@ -198,19 +200,19 @@ function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy }: Tab
   );
   const statNames = meta.statNames;
   const natureLabel = (n: Meta["natures"][number]) =>
-    n.up < 0 ? `${n.name} (neutra)` : `${n.name} (+${statNames[n.up]}, −${statNames[n.down]})`;
+    n.up < 0 ? t("editor.natureNeutral", { name: n.name }) : t("editor.natureStats", { name: n.name, up: statNames[n.up], down: statNames[n.down] });
   const gender = draft.gender ?? summary.gender;
 
   return (
     <div className="form-grid">
       <label className="field wide">
-        <span>Especie</span>
-        <Picker options={speciesOptions} value={summary.species} disabled={busy} ariaLabel="Especie" onChange={(species) => applyNow({ species })} />
+        <span>{t("editor.species")}</span>
+        <Picker options={speciesOptions} value={summary.species} disabled={busy} ariaLabel={t("editor.species")} onChange={(species) => applyNow({ species })} />
       </label>
 
       {pk.options.forms.length > 1 && (
         <label className="field wide">
-          <span>Forma</span>
+          <span>{t("editor.form")}</span>
           <select value={summary.form} disabled={busy} onChange={(event) => applyNow({ form: Number(event.target.value) })}>
             {pk.options.forms.map((f) => <option key={f.form} value={f.form}>{f.name}</option>)}
           </select>
@@ -218,7 +220,7 @@ function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy }: Tab
       )}
 
       <label className="field">
-        <span>Mote</span>
+        <span>{t("editor.nickname")}</span>
         <input
           value={draft.nickname ?? summary.nickname}
           maxLength={meta.maxNicknameLength}
@@ -228,60 +230,61 @@ function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy }: Tab
       </label>
 
       <label className="field">
-        <span>Nivel</span>
+        <span>{t("editor.level")}</span>
         <input type="number" min={1} max={100} value={draft.level ?? summary.level} onChange={(event) => patch({ level: numberOr(event.target.value, summary.level) })} />
       </label>
 
       <label className="field">
-        <span>Naturaleza</span>
+        <span>{t("editor.nature")}</span>
         <select value={draft.nature ?? pk.nature} onChange={(event) => patch({ nature: Number(event.target.value) })}>
           {meta.natures.map((n) => <option key={n.id} value={n.id}>{natureLabel(n)}</option>)}
         </select>
       </label>
 
       <label className="field">
-        <span>Habilidad <HelpLink url={pk.abilityHelpUrl} label="?" title={`Ver ${pk.abilityName} en Dittobase`} /></span>
+        <span>{t("editor.ability")} <HelpLink url={pk.abilityHelpUrl} label="?" title={t("common.dittobaseItem", { name: pk.abilityName })} /></span>
         <select value={draft.abilityIndex ?? pk.abilityIndex} onChange={(event) => patch({ abilityIndex: Number(event.target.value) })}>
           {pk.options.abilities.map((a) => (
-            <option key={a.index} value={a.index}>{a.name}{a.hidden ? " (oculta)" : ""}</option>
+            <option key={a.index} value={a.index}>{a.hidden ? t("editor.hidden", { name: a.name }) : a.name}</option>
           ))}
         </select>
       </label>
 
       <label className="field wide">
-        <span>Objeto equipado <HelpLink url={pk.itemHelpUrl} label="?" title={`Ver ${summary.heldItemName} en Dittobase`} /></span>
-        <Picker options={itemOptions} value={draft.heldItem ?? summary.heldItem} ariaLabel="Objeto equipado" onChange={(heldItem) => patch({ heldItem })} />
+        <span>{t("editor.heldItem")} <HelpLink url={pk.itemHelpUrl} label="?" title={t("common.dittobaseItem", { name: summary.heldItemName })} /></span>
+        <Picker options={itemOptions} value={draft.heldItem ?? summary.heldItem} ariaLabel={t("editor.heldItem")} onChange={(heldItem) => patch({ heldItem })} />
       </label>
 
       <div className="field">
-        <span>Género</span>
+        <span>{t("editor.gender")}</span>
         <div className="segmented">
           {pk.options.genders.map((g) => (
             <button key={g} type="button" className={gender === g ? "active" : ""} onClick={() => patch({ gender: g })}>
-              {g === 0 ? "♂ Macho" : g === 1 ? "♀ Hembra" : "Sin género"}
+              {g === 0 ? `♂ ${t("gender.male")}` : g === 1 ? `♀ ${t("gender.female")}` : t("gender.none")}
             </button>
           ))}
         </div>
       </div>
 
       <label className="field">
-        <span>Amistad</span>
+        <span>{t("editor.friendship")}</span>
         <input type="number" min={0} max={255} value={draft.friendship ?? pk.friendship} onChange={(event) => patch({ friendship: numberOr(event.target.value, pk.friendship) })} />
       </label>
 
       <label className="check">
         <input type="checkbox" checked={draft.isShiny ?? summary.isShiny} onChange={(event) => patch({ isShiny: event.target.checked })} />
-        Variocolor (shiny)
+        {t("editor.shiny")}
       </label>
       <label className="check">
         <input type="checkbox" checked={draft.isEgg ?? summary.isEgg} onChange={(event) => patch({ isEgg: event.target.checked })} />
-        Es un huevo
+        {t("editor.isEgg")}
       </label>
     </div>
   );
 }
 
 function StatsTab({ pk, meta, draft, patch }: TabProps) {
+  const t = useT();
   const ivs = draft.ivs ?? pk.ivs;
   const evs = draft.evs ?? pk.evs;
   const evTotal = evs.reduce((sum, v) => sum + v, 0);
@@ -295,26 +298,26 @@ function StatsTab({ pk, meta, draft, patch }: TabProps) {
     <div>
       <table className="stats-table">
         <thead>
-          <tr><th>Estadística</th><th>Base</th><th>IV</th><th>EV</th><th>Total</th></tr>
+          <tr><th>{t("stats.stat")}</th><th>{t("stats.base")}</th><th>IV</th><th>EV</th><th>{t("stats.total")}</th></tr>
         </thead>
         <tbody>
           {meta.statNames.map((name, i) => (
             <tr key={name}>
               <th scope="row">
                 {name}
-                {nature?.up === i && <span className="stat-up" title="Subida por la naturaleza"> ▲</span>}
-                {nature?.down === i && <span className="stat-down" title="Bajada por la naturaleza"> ▼</span>}
+                {nature?.up === i && <span className="stat-up" title={t("stats.natureUp")}> ▲</span>}
+                {nature?.down === i && <span className="stat-down" title={t("stats.natureDown")}> ▼</span>}
               </th>
               <td>
                 <span className="base-bar"><span style={{ width: `${Math.min(100, (pk.baseStats[i] / 180) * 100)}%` }} /></span>
                 {pk.baseStats[i]}
               </td>
               <td>
-                <input type="number" min={0} max={meta.maxIv} value={ivs[i]} aria-label={`IV de ${name}`}
+                <input type="number" min={0} max={meta.maxIv} value={ivs[i]} aria-label={t("stats.iv", { name })}
                   onChange={(event) => patch({ ivs: setAt(ivs, i, numberOr(event.target.value, 0), meta.maxIv) })} />
               </td>
               <td>
-                <input type="number" min={0} max={meta.maxEv} step={4} value={evs[i]} aria-label={`EV de ${name}`}
+                <input type="number" min={0} max={meta.maxEv} step={4} value={evs[i]} aria-label={t("stats.ev", { name })}
                   onChange={(event) => patch({ evs: setAt(evs, i, numberOr(event.target.value, 0), meta.maxEv) })} />
               </td>
               <td className="stat-total">{pk.stats[i]}</td>
@@ -323,26 +326,27 @@ function StatsTab({ pk, meta, draft, patch }: TabProps) {
         </tbody>
       </table>
       <p className={overTotal ? "ev-total over" : "ev-total"}>
-        EVs usados: {evTotal} / {meta.maxEvTotal}{overTotal && " — supera el máximo"}
+        {t("stats.evUsed", { total: evTotal, max: meta.maxEvTotal })}{overTotal && t("stats.evOver")}
       </p>
       <div className="editor-actions">
-        <button type="button" onClick={() => patch({ ivs: ivs.map(() => meta.maxIv) })}>IVs al máximo</button>
-        <button type="button" onClick={() => patch({ evs: evs.map(() => 0) })}>EVs a 0</button>
+        <button type="button" onClick={() => patch({ ivs: ivs.map(() => meta.maxIv) })}>{t("stats.maxIvs")}</button>
+        <button type="button" onClick={() => patch({ evs: evs.map(() => 0) })}>{t("stats.zeroEvs")}</button>
       </div>
-      <p className="hint">La columna Total se recalcula al aplicar los cambios.</p>
+      <p className="hint">{t("stats.hint")}</p>
     </div>
   );
 }
 
 function MovesTab({ pk, meta, draft, patch }: TabProps) {
+  const t = useT();
   const moveOptions = useMemo<PickerOption[]>(
     () => meta.moves.map((m) => ({
       id: m.id,
       name: m.name,
-      detail: m.id === 0 ? undefined : `${m.typeName} · ${m.pp} PP`,
+      detail: m.id === 0 ? undefined : t("moves.pp", { type: m.typeName, pp: m.pp }),
       helpUrl: m.helpUrl,
     })),
-    [meta.moves],
+    [meta.moves, t],
   );
   const byId = useMemo(() => new Map(meta.moves.map((m) => [m.id, m])), [meta.moves]);
 
@@ -353,21 +357,21 @@ function MovesTab({ pk, meta, draft, patch }: TabProps) {
 
   return (
     <div>
-      <h3>Movimientos</h3>
+      <h3>{t("moves.title")}</h3>
       <div className="move-list">
         {moves.map((move, i) => {
           const info = byId.get(move);
           return (
             <div className="move-row" key={i}>
-              <Picker options={moveOptions} value={move} ariaLabel={`Movimiento ${i + 1}`} onChange={(id) => patch({ moves: replace(moves, i, id) })} />
+              <Picker options={moveOptions} value={move} ariaLabel={t("moves.move", { n: i + 1 })} onChange={(id) => patch({ moves: replace(moves, i, id) })} />
               {info && move !== 0 ? <TypeBadge type={info.type} name={info.typeName} /> : <span />}
               <label className="pp-ups">
-                Más PP
+                {t("moves.ppUps")}
                 <select value={ppUps[i]} disabled={move === 0} onChange={(event) => patch({ ppUps: replace(ppUps, i, Number(event.target.value)) })}>
                   {[0, 1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
-              <HelpLink url={info?.helpUrl} label="Ayuda" title={info ? `Ver ${info.name} en Dittobase` : undefined} />
+              <HelpLink url={info?.helpUrl} label={t("common.help")} title={info ? t("common.dittobaseItem", { name: info.name }) : undefined} />
             </div>
           );
         })}
@@ -375,11 +379,11 @@ function MovesTab({ pk, meta, draft, patch }: TabProps) {
 
       {pk.summary.species > 0 && pk.relearnMoves.length > 0 && (
         <>
-          <h3>Movimientos recordables</h3>
+          <h3>{t("moves.relearn")}</h3>
           <div className="move-list">
             {relearn.map((move, i) => (
               <div className="move-row" key={i}>
-                <Picker options={moveOptions} value={move} ariaLabel={`Movimiento recordable ${i + 1}`} onChange={(id) => patch({ relearnMoves: replace(relearn, i, id) })} />
+                <Picker options={moveOptions} value={move} ariaLabel={t("moves.relearnN", { n: i + 1 })} onChange={(id) => patch({ relearnMoves: replace(relearn, i, id) })} />
               </div>
             ))}
           </div>
@@ -390,6 +394,7 @@ function MovesTab({ pk, meta, draft, patch }: TabProps) {
 }
 
 function OriginTab({ pk, meta, draft, patch }: TabProps) {
+  const t = useT();
   const ballOptions = useMemo<PickerOption[]>(
     () => meta.balls.map((b) => ({ id: b.id, name: b.name, icon: <ItemSprite spriteKey={b.spriteKey} label={b.name} size={28} /> })),
     [meta.balls],
@@ -400,67 +405,68 @@ function OriginTab({ pk, meta, draft, patch }: TabProps) {
   return (
     <div className="form-grid">
       <label className="field">
-        <span>Entrenador original</span>
+        <span>{t("origin.ot")}</span>
         <input value={draft.otName ?? pk.otName} maxLength={meta.maxTrainerNameLength} onChange={(event) => patch({ otName: event.target.value })} />
       </label>
       <label className="field">
-        <span>Género del entrenador</span>
+        <span>{t("origin.otGender")}</span>
         <select value={draft.otGender ?? pk.otGender} onChange={(event) => patch({ otGender: Number(event.target.value) })}>
-          <option value={0}>Chico</option>
-          <option value={1}>Chica</option>
+          <option value={0}>{t("origin.boy")}</option>
+          <option value={1}>{t("origin.girl")}</option>
         </select>
       </label>
       <label className="field">
-        <span>ID de entrenador</span>
+        <span>{t("origin.tid")}</span>
         <input type="number" min={0} value={draft.tid ?? pk.tid} onChange={(event) => patch({ tid: numberOr(event.target.value, pk.tid) })} />
       </label>
       <label className="field">
-        <span>ID secreto</span>
+        <span>{t("origin.sid")}</span>
         <input type="number" min={0} value={draft.sid ?? pk.sid} onChange={(event) => patch({ sid: numberOr(event.target.value, pk.sid) })} />
       </label>
       <label className="field wide">
-        <span>Poké Ball</span>
-        <Picker options={ballOptions} value={draft.ball ?? pk.ball} ariaLabel="Poké Ball" onChange={(ball) => patch({ ball })} />
+        <span>{t("origin.ball")}</span>
+        <Picker options={ballOptions} value={draft.ball ?? pk.ball} ariaLabel={t("origin.ball")} onChange={(ball) => patch({ ball })} />
       </label>
       <label className="field wide">
-        <span>Lugar de encuentro</span>
-        <Picker options={locationOptions} value={draft.metLocation ?? pk.metLocation} placeholder={pk.metLocationName || "Elegir…"} ariaLabel="Lugar de encuentro" onChange={(metLocation) => patch({ metLocation })} />
+        <span>{t("origin.metLocation")}</span>
+        <Picker options={locationOptions} value={draft.metLocation ?? pk.metLocation} placeholder={pk.metLocationName || t("common.choose")} ariaLabel={t("origin.metLocation")} onChange={(metLocation) => patch({ metLocation })} />
       </label>
       <label className="field">
-        <span>Nivel de encuentro</span>
+        <span>{t("origin.metLevel")}</span>
         <input type="number" min={0} max={100} value={draft.metLevel ?? pk.metLevel} onChange={(event) => patch({ metLevel: numberOr(event.target.value, pk.metLevel) })} />
       </label>
       <label className="field">
-        <span>Fecha de encuentro</span>
+        <span>{t("origin.metDate")}</span>
         <input type="date" value={draft.metDate ?? pk.metDate ?? ""} onChange={(event) => event.target.value && patch({ metDate: event.target.value })} />
       </label>
       <label className="field wide">
-        <span>Lugar del huevo</span>
-        <Picker options={eggOptions} value={draft.eggLocation ?? pk.eggLocation} placeholder="Ninguno" ariaLabel="Lugar del huevo" onChange={(eggLocation) => patch({ eggLocation })} />
+        <span>{t("origin.eggLocation")}</span>
+        <Picker options={eggOptions} value={draft.eggLocation ?? pk.eggLocation} placeholder={t("common.none")} ariaLabel={t("origin.eggLocation")} onChange={(eggLocation) => patch({ eggLocation })} />
       </label>
       <label className="field">
-        <span>Juego de origen</span>
+        <span>{t("origin.version")}</span>
         <select value={draft.version ?? pk.version} onChange={(event) => patch({ version: Number(event.target.value) })}>
           {!meta.versions.some((v) => v.id === pk.version) && <option value={pk.version}>{pk.versionName}</option>}
           {meta.versions.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
         </select>
       </label>
       <label className="field">
-        <span>Idioma</span>
+        <span>{t("origin.language")}</span>
         <select value={draft.language ?? pk.language} onChange={(event) => patch({ language: Number(event.target.value) })}>
           {meta.languages.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
       </label>
       <label className="check wide">
         <input type="checkbox" checked={draft.fateful ?? pk.fateful} onChange={(event) => patch({ fateful: event.target.checked })} />
-        Encuentro fatídico (evento)
+        {t("origin.fateful")}
       </label>
-      <p className="muted wide mono">PID {pk.pid} · Constante de cifrado {pk.encryptionConstant} · Exp. {pk.exp}</p>
+      <p className="muted wide mono">{t("origin.ids", { pid: pk.pid, ec: pk.encryptionConstant, exp: pk.exp })}</p>
     </div>
   );
 }
 
 function LegalityTab({ saveId, loc, pk }: { saveId: string; loc: SlotRef; pk: PokemonDetail }) {
+  const t = useT();
   const report = useQuery({
     queryKey: ["legality", saveId, loc.kind, loc.box, loc.slot, pk.pid, pk.summary.level, pk.summary.species],
     queryFn: () => api.legality(saveId, loc),
@@ -469,13 +475,11 @@ function LegalityTab({ saveId, loc, pk }: { saveId: string; loc: SlotRef; pk: Po
   return (
     <div>
       <p>
-        <span className={`legal-pill ${data.valid ? "ok" : "bad"}`}>{data.valid ? "Legal" : "No legal"}</span>
-        {data.encounter && <span className="muted"> Encuentro: {data.encounter}</span>}
+        <span className={`legal-pill ${data.valid ? "ok" : "bad"}`}>{data.valid ? t("editor.legal") : t("editor.illegal")}</span>
+        {data.encounter && <span className="muted">{t("legality.encounter", { name: data.encounter })}</span>}
       </p>
       <pre className="legality-report">{data.report}</pre>
-      <p className="hint">
-        El análisis lo hace PKHeX para el juego original. En hacks de ROM (encuentros o movimientos cambiados) puede marcar como no legal algo que el hack sí permite.
-      </p>
+      <p className="hint">{t("legality.hint")}</p>
     </div>
   );
 }

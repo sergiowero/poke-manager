@@ -1,10 +1,19 @@
 using PKHeX.Core;
 using PokeManager.Core.Azahar;
 using PokeManager.Core.Backups;
+using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Saves;
 
-public sealed class SaveSessionException(string message) : Exception(message);
+public sealed class SaveSessionException : LocalizedException
+{
+    public SaveSessionException(string key, params object?[] args) : base(key, Texts.DefaultLanguage, args) { }
+
+    public SaveSessionException(string key, string language, object?[] args) : base(key, language, args) { }
+
+    /// <summary>The same error with its message rendered in <paramref name="language"/>.</summary>
+    public SaveSessionException In(string language) => new(Key, language, [.. Args]);
+}
 
 /// <summary>
 /// An opened save file. All edits stay in memory until <see cref="WriteToDisk"/> is called.
@@ -14,15 +23,16 @@ public sealed partial class SaveSession
 {
     private readonly Lock _sync = new();
     private readonly SaveFile _sav;
-    private readonly GameStrings _strings;
-    private readonly GameDataSource _source;
-    private readonly FilteredGameDataSource _filtered;
+    private GameStrings _strings;
+    private GameStrings _secondary;
+    private GameDataSource _source;
+    private FilteredGameDataSource _filtered;
     private string _diskHash;
     private MetaDto? _meta;
 
     public string SavePath { get; }
     public GameEntry? Game { get; }
-    public string Language { get; }
+    public string Language { get; private set; }
     public bool Dirty { get; private set; }
 
     private SaveSession(SaveFile sav, string savePath, GameEntry? game, string language, string diskHash)
@@ -31,27 +41,52 @@ public sealed partial class SaveSession
         SavePath = savePath;
         Game = game;
         Language = GameStringsProvider.Normalize(language);
-        _strings = GameStringsProvider.Get(Language);
-        _source = new GameDataSource(_strings);
-        _filtered = new FilteredGameDataSource(sav, _source, HaX: false);
+        (_strings, _secondary, _source, _filtered) = LoadStrings(sav, Language);
         _diskHash = diskHash;
         RecentTrainerCache.SetRecentTrainer(sav);
         GameInfo.Strings = _strings; // PKHeX resolves location names through this global table
     }
 
+    private static (GameStrings Strings, GameStrings Secondary, GameDataSource Source, FilteredGameDataSource Filtered) LoadStrings(SaveFile sav, string language)
+    {
+        var strings = GameStringsProvider.Get(language);
+        var source = new GameDataSource(strings);
+        return (strings, GameStringsProvider.Get(GameStringsProvider.Secondary(language)), source, new FilteredGameDataSource(sav, source, HaX: false));
+    }
+
+    /// <summary>
+    /// Switches the language of every name this session returns. The save itself, its unsaved changes and the
+    /// <see cref="Dirty"/> flag are untouched.
+    /// </summary>
+    public void SetLanguage(string language)
+    {
+        lock (_sync)
+        {
+            var normalized = GameStringsProvider.Normalize(language);
+            if (normalized == Language)
+                return;
+            Language = normalized;
+            (_strings, _secondary, _source, _filtered) = LoadStrings(_sav, Language);
+            _meta = null;
+            GameInfo.Strings = _strings;
+        }
+    }
+
+    private SaveSessionException Fail(string key, params object?[] args) => new(key, Language, args);
+
     public static SaveSession Open(GameEntry game, string? language = null)
     {
         if (!game.Valid)
-            throw new SaveSessionException(game.Problem ?? SaveDiscovery.UnsavedProblem);
+            throw new SaveSessionException(SaveDiscovery.UnsavedProblemKey, Texts.Normalize(language), []);
         return Open(game.SavePath, game, language);
     }
 
     public static SaveSession Open(string path, GameEntry? game = null, string? language = null)
     {
         if (!File.Exists(path))
-            throw new SaveSessionException($"No existe el archivo de guardado: {path}");
+            throw new SaveSessionException("save.notFound", Texts.Normalize(language), [path]);
         if (!SaveDiscovery.TryLoad(path, out var sav))
-            throw new SaveSessionException($"PKHeX no reconoce este archivo como un save de Pokémon: {path}");
+            throw new SaveSessionException("save.unrecognized", Texts.Normalize(language), [path]);
         return new SaveSession(sav, path, game, language ?? GameStringsProvider.DefaultLanguage, BackupService.HashFile(path));
     }
 
@@ -108,7 +143,7 @@ public sealed partial class SaveSession
         lock (_sync)
         {
             if (box < 0 || box >= _sav.BoxCount)
-                throw new SaveSessionException($"La caja {box + 1} no existe.");
+                throw Fail("box.missing", box + 1);
             var slots = new List<PokemonSummary>(_sav.BoxSlotCount);
             for (var slot = 0; slot < _sav.BoxSlotCount; slot++)
             {
@@ -141,7 +176,7 @@ public sealed partial class SaveSession
         {
             var pk = Read(loc);
             if (pk.Species == 0)
-                throw new SaveSessionException($"No hay ningún Pokémon en {loc}.");
+                throw Fail("slot.noPokemon", loc.Describe(Language));
             return Describe(pk, loc);
         }
     }
@@ -156,7 +191,7 @@ public sealed partial class SaveSession
             if (pk.Species == 0)
             {
                 if (edit.Species is not { } species || species <= 0)
-                    throw new SaveSessionException("Para crear un Pokémon en un hueco vacío hay que elegir la especie.");
+                    throw Fail("create.needSpecies");
                 pk = CreateNew((ushort)species, (byte)(edit.Form ?? 0));
                 edit = edit with { Species = null, Form = null };
             }
@@ -165,7 +200,14 @@ public sealed partial class SaveSession
                 pk = pk.Clone();
             }
 
-            PokemonEditor.Apply(pk, edit, _sav);
+            try
+            {
+                PokemonEditor.Apply(pk, edit, _sav);
+            }
+            catch (SaveSessionException e)
+            {
+                throw e.In(Language);
+            }
             Store(loc, pk, SaveFile.SetUpdateSettings);
             Dirty = true;
             return Describe(Read(ResolveStored(loc)), ResolveStored(loc));
@@ -195,7 +237,7 @@ public sealed partial class SaveSession
             EnsureWritable(to);
             var moving = Read(from);
             if (moving.Species == 0)
-                throw new SaveSessionException($"No hay ningún Pokémon en {from}.");
+                throw Fail("slot.noPokemon", from.Describe(Language));
             var displaced = Read(to);
 
             if (displaced.Species != 0)
@@ -213,7 +255,7 @@ public sealed partial class SaveSession
             else
             {
                 if (from.IsParty && _sav.PartyCount <= 1)
-                    throw new SaveSessionException("El equipo no puede quedarse vacío.");
+                    throw Fail("party.cannotEmpty");
                 Store(to, moving.Clone(), EntityImportSettings.None);
                 Clear(from);
             }
@@ -231,7 +273,7 @@ public sealed partial class SaveSession
             EnsureWritable(to);
             var pk = Read(from);
             if (pk.Species == 0)
-                throw new SaveSessionException($"No hay ningún Pokémon en {from}.");
+                throw Fail("slot.noPokemon", from.Describe(Language));
             Store(to, pk.Clone(), EntityImportSettings.None);
             Dirty = true;
         }
@@ -243,7 +285,7 @@ public sealed partial class SaveSession
         {
             var pk = Read(loc);
             if (pk.Species == 0)
-                throw new SaveSessionException($"No hay ningún Pokémon en {loc}.");
+                throw Fail("slot.noPokemon", loc.Describe(Language));
             var data = new byte[pk.SIZE_STORED];
             pk.WriteDecryptedDataStored(data);
             return (data, pk.FileName);
@@ -257,15 +299,15 @@ public sealed partial class SaveSession
         {
             EnsureWritable(loc);
             var pk = EntityFormat.GetFromBytes(data, _sav.Context)
-                ?? throw new SaveSessionException("El archivo no es un Pokémon válido (.pk*).");
+                ?? throw Fail("import.invalidFile");
             if (pk.Species == 0)
-                throw new SaveSessionException("El archivo no contiene ningún Pokémon.");
+                throw Fail("import.noPokemon");
 
             var converted = EntityConverter.ConvertToType(pk, _sav.PKMType, out var result);
             if (converted is null)
-                throw new SaveSessionException($"Este Pokémon no se puede transferir a {GameStringsProvider.GetGameName(_sav.Version, Language)}: {result}.");
+                throw Fail("import.cannotTransfer", GameStringsProvider.GetGameName(_sav.Version, Language), result);
             if (converted.Species > _sav.MaxSpeciesID || !_sav.Personal.IsPresentInGame(converted.Species, converted.Form))
-                throw new SaveSessionException("Esta especie o forma no existe en este juego.");
+                throw Fail("species.notInGame");
 
             converted.ResetPartyStats();
             converted.RefreshChecksum();
@@ -281,7 +323,7 @@ public sealed partial class SaveSession
         {
             var pk = Read(loc);
             if (pk.Species == 0)
-                throw new SaveSessionException($"No hay ningún Pokémon en {loc}.");
+                throw Fail("slot.noPokemon", loc.Describe(Language));
             return Analyze(pk, loc, verbose: true);
         }
     }
@@ -291,7 +333,7 @@ public sealed partial class SaveSession
         lock (_sync)
         {
             if (species <= 0 || species > _sav.MaxSpeciesID)
-                throw new SaveSessionException("Especie no válida para este juego.");
+                throw Fail("species.invalid");
             return BuildSpeciesOptions((ushort)species, (byte)form);
         }
     }
@@ -323,9 +365,9 @@ public sealed partial class SaveSession
             if (!force)
             {
                 if (AzaharInstall.IsRunning())
-                    throw new SaveSessionException("Azahar está abierto. Ciérralo antes de guardar: si el juego vuelve a guardar, sobrescribirá estos cambios.");
+                    throw Fail("write.azaharOpen");
                 if (HasChangedOnDisk())
-                    throw new SaveSessionException("El archivo de guardado cambió en disco desde que se abrió (¿guardaste en el juego?). Vuelve a cargar la partida o fuerza el guardado.");
+                    throw Fail("write.changedOnDisk");
             }
 
             var backup = backups is not null && Game is not null && File.Exists(SavePath)
@@ -374,7 +416,7 @@ public sealed partial class SaveSession
             if (loc.Slot >= _sav.PartyCount)
                 return;
             if (_sav.PartyCount <= 1)
-                throw new SaveSessionException("El equipo no puede quedarse vacío.");
+                throw Fail("party.cannotEmpty");
             _sav.DeletePartySlot(loc.Slot);
         }
         else
@@ -388,26 +430,26 @@ public sealed partial class SaveSession
         if (loc.IsParty)
         {
             if (!_sav.HasParty || loc.Slot is < 0 or >= 6)
-                throw new SaveSessionException("Hueco de equipo no válido.");
+                throw Fail("slot.invalidParty");
             return;
         }
         if (loc.Kind != SlotRef.BoxKind)
-            throw new SaveSessionException($"Tipo de hueco desconocido: '{loc.Kind}'.");
+            throw Fail("slot.unknownKind", loc.Kind);
         if (loc.Box < 0 || loc.Box >= _sav.BoxCount || loc.Slot < 0 || loc.Slot >= _sav.BoxSlotCount)
-            throw new SaveSessionException("Hueco de caja no válido.");
+            throw Fail("slot.invalidBox");
     }
 
     private void EnsureWritable(SlotRef loc)
     {
         Validate(loc);
         if (!loc.IsParty && _sav.IsBoxSlotOverwriteProtected(loc.Box, loc.Slot))
-            throw new SaveSessionException($"El hueco ({loc}) está bloqueado por el juego (equipo de combate u otro uso) y no se puede modificar.");
+            throw Fail("slot.locked", loc.Describe(Language));
     }
 
     private string GetBoxName(int box)
     {
         var name = _sav is IBoxDetailNameRead names ? names.GetBoxName(box) : "";
-        return string.IsNullOrWhiteSpace(name) ? $"Caja {box + 1}" : name;
+        return string.IsNullOrWhiteSpace(name) ? Texts.Get("box.defaultName", Language, box + 1) : name;
     }
 
     /// <summary>
@@ -417,7 +459,7 @@ public sealed partial class SaveSession
     private PKM CreateNew(ushort species, byte form)
     {
         if (species > _sav.MaxSpeciesID || !_sav.Personal.IsPresentInGame(species, form))
-            throw new SaveSessionException("Esta especie o forma no existe en este juego.");
+            throw Fail("species.notInGame");
 
         var template = _sav.BlankPKM;
         template.Species = species;

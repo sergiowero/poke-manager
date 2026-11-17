@@ -2,8 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { translate } from "../i18n";
+import type { MessageKey, Params } from "../i18n";
 import type { Matchup } from "../types";
 import { BattleControls, BattleDetail } from "./BattleDetail";
+
+const t = (key: MessageKey, params?: Params) => translate("es", key, params);
 
 const alolaForms = [
   { form: 0, name: "Normal" },
@@ -29,6 +33,7 @@ function controls(forms: { form: number; name: string }[], handlers: { onLevel?:
     form: 0,
     onLevelChange: handlers.onLevel ?? (() => {}),
     onFormChange: handlers.onForm ?? (() => {}),
+    t,
   });
 }
 
@@ -85,7 +90,7 @@ describe("battle controls", () => {
 describe("battle detail sections", () => {
   test("header, defenses, family, stats and ranking each live in their own labelled box", () => {
     const html = renderToStaticMarkup(
-      <BattleDetail data={matchup} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} />,
+      <BattleDetail data={matchup} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={t} />,
     );
     const boxes = [...html.matchAll(/<section class="battle-box"[^>]*aria-label="([^"]+)"/g)].map((match) => match[1]);
     expect(boxes).toEqual(["Datos del Pokémon", "Debilidades y fortalezas", "Familia evolutiva", "Estadísticas", "Mejor opción de tu equipo"]);
@@ -93,7 +98,7 @@ describe("battle detail sections", () => {
 
   test("the form select sits inside the header box, after the level control", () => {
     const html = renderToStaticMarkup(
-      <BattleDetail data={matchup} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} />,
+      <BattleDetail data={matchup} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={t} />,
     );
     const header = html.slice(html.indexOf('aria-label="Datos del Pokémon"'), html.indexOf('aria-label="Debilidades y fortalezas"'));
     expect(header.indexOf("<select")).toBeGreaterThan(header.indexOf("Nivel"));
