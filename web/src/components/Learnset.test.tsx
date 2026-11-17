@@ -1,5 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { click, fakeContainer, installFakeDom, type FakeNode } from "../fakeDom";
 import { I18nContext, makeI18n } from "../I18nProvider";
 import type { Language } from "../i18n";
 import type { Learnset as LearnsetData } from "../types";
@@ -231,5 +234,78 @@ describe("equipar con los cuatro huecos ocupados", () => {
     expect(pendingMove(84, [33, 0, 98, 85])).toBeNull();
     expect(pendingMove(84, [33, 84, 98, 85])).toBeNull();
     expect(pendingMove(null, full)).toBeNull();
+  });
+});
+
+describe("el Learnset con estado, montado de verdad", () => {
+  let restore = () => {};
+  beforeAll(() => { restore = installFakeDom(); });
+  afterAll(() => restore());
+
+  const full = [33, 45, 98, 85];
+  const mount = (moves: number[], ppUps = [3, 3, 3, 3]) => {
+    const equipped: { moves: number[]; ppUps: number[] }[] = [];
+    const container = fakeContainer();
+    const root = createRoot(container as never);
+    const show = (current: number[]) =>
+      act(() => {
+        root.render(
+          <I18nContext.Provider value={makeI18n("es", async () => {})}>
+            <Learnset learnset={learnset} level={20} moves={current} ppUps={ppUps} moveName={(id) => `#${id}`} onEquip={(r) => equipped.push(r)} />
+          </I18nContext.Provider>,
+        );
+      });
+    show(moves);
+    const rowButton = (move: number) => container.querySelectorAll("li").find((li) => li.getAttribute("data-move") === String(move))?.querySelector("button") as FakeNode;
+    return {
+      container, equipped, show,
+      chooser: () => container.querySelector("div.learn-replace"),
+      press: (button: FakeNode) => act(() => click(container, button)),
+      rowButton,
+    };
+  };
+
+  test("pulsar Equipar en una fila con los cuatro ocupados abre el selector con ese movimiento y no equipa todavía", () => {
+    const view = mount(full);
+    expect(view.chooser()).toBeNull();
+    view.press(view.rowButton(84));
+    expect(view.chooser()?.text).toContain("#84");
+    expect(view.equipped).toEqual([]);
+  });
+
+  test("elegir el hueco 2 en el selector abierto equipa ahí, pone su Más PP a 0 y cierra el selector", () => {
+    const view = mount(full);
+    view.press(view.rowButton(84));
+    const slot2 = view.chooser()?.querySelectorAll("button")[1] as FakeNode;
+    view.press(slot2);
+    expect(view.equipped).toEqual([{ moves: [33, 84, 98, 85], ppUps: [3, 0, 3, 3] }]);
+    expect(view.chooser()).toBeNull();
+  });
+
+  test("Cancelar cierra el selector sin equipar", () => {
+    const view = mount(full);
+    view.press(view.rowButton(84));
+    const buttons = view.chooser()?.querySelectorAll("button") as FakeNode[];
+    view.press(buttons[4]);
+    expect(view.chooser()).toBeNull();
+    expect(view.equipped).toEqual([]);
+  });
+
+  test("con un hueco libre pulsar Equipar equipa directamente y no abre el selector", () => {
+    const view = mount([33, 0, 98, 85]);
+    view.press(view.rowButton(84));
+    expect(view.chooser()).toBeNull();
+    expect(view.equipped).toEqual([{ moves: [33, 84, 98, 85], ppUps: [3, 0, 3, 3] }]);
+  });
+
+  test("si con el selector abierto un hueco se vacía y se rellena con otro movimiento, el selector no reaparece", () => {
+    const view = mount(full);
+    view.press(view.rowButton(84));
+    expect(view.chooser()).not.toBeNull();
+    view.show([33, 0, 98, 85]);
+    expect(view.chooser()).toBeNull();
+    view.show([33, 99, 98, 85]);
+    expect(view.chooser()).toBeNull();
+    expect(view.equipped).toEqual([]);
   });
 });

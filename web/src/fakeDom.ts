@@ -1,0 +1,99 @@
+/**
+ * A just-enough DOM to mount a React tree and press its buttons in bun tests (the web package has no DOM library).
+ * Elements record attributes, children and listeners; `click` runs React's own root listener on the element.
+ */
+type Listener = (event: unknown) => void;
+
+export class FakeNode {
+  parentNode: FakeNode | null = null;
+  childNodes: FakeNode[] = [];
+  listeners = new Map<string, Listener[]>();
+  attributes: Record<string, string> = {};
+  style: Record<string, string> = {};
+  textContent = "";
+  nodeType = 1;
+  focused = false;
+  readonly ownerDocument = fakeDocument;
+  constructor(readonly nodeName: string) {}
+  get tagName() { return this.nodeName.toUpperCase(); }
+  get firstChild() { return this.childNodes[0] ?? null; }
+  get nextSibling(): FakeNode | null { return this.parentNode?.childNodes[this.parentNode.childNodes.indexOf(this) + 1] ?? null; }
+  appendChild(child: FakeNode) { return this.insertBefore(child, null); }
+  insertBefore(child: FakeNode, before: FakeNode | null) {
+    child.parentNode?.removeChild(child);
+    const at = before ? this.childNodes.indexOf(before) : this.childNodes.length;
+    this.childNodes.splice(at < 0 ? this.childNodes.length : at, 0, child);
+    child.parentNode = this;
+    return child;
+  }
+  removeChild(child: FakeNode) {
+    this.childNodes.splice(this.childNodes.indexOf(child), 1);
+    child.parentNode = null;
+    return child;
+  }
+  setAttribute(name: string, value: string) { this.attributes[name] = String(value); }
+  removeAttribute(name: string) { delete this.attributes[name]; }
+  getAttribute(name: string) { return this.attributes[name] ?? null; }
+  addEventListener(type: string, listener: Listener) { this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]); }
+  removeEventListener(type: string, listener: Listener) { this.listeners.set(type, (this.listeners.get(type) ?? []).filter((l) => l !== listener)); }
+  focus() { this.focused = true; }
+  scrollIntoView() {}
+  contains(node: FakeNode | null): boolean { return node === this || this.childNodes.some((c) => c.contains(node)); }
+  querySelector(selector: string): FakeNode | null { return this.querySelectorAll(selector)[0] ?? null; }
+  querySelectorAll(selector: string): FakeNode[] {
+    return this.childNodes.flatMap((c) => [...(c.matches(selector) ? [c] : []), ...c.querySelectorAll(selector)]);
+  }
+  /** Tag name, `.class` or `tag.class`: all the tests need. */
+  matches(selector: string) {
+    const [tag, ...classes] = selector.split(".");
+    const own = (this.attributes.class ?? "").split(" ");
+    return (!tag || this.nodeName === tag) && classes.every((c) => own.includes(c));
+  }
+  /** The text of the subtree. */
+  get text(): string { return this.childNodes.length === 0 ? this.textContent : this.childNodes.map((c) => c.text).join(""); }
+}
+
+export class FakeText extends FakeNode {
+  nodeType = 3;
+  constructor(text: string) { super("#text"); this.textContent = text; }
+  get nodeValue() { return this.textContent; }
+  set nodeValue(value: string) { this.textContent = value; }
+}
+
+const fakeDocument = {
+  nodeType: 9,
+  body: null as FakeNode | null,
+  createElement: (name: string) => new FakeNode(name),
+  createElementNS: (_ns: string, name: string) => new FakeNode(name),
+  createTextNode: (text: string) => new FakeText(text),
+  addEventListener() {},
+  removeEventListener() {},
+  get activeElement(): FakeNode | null { return fakeDocument.body; },
+};
+fakeDocument.body = new FakeNode("body");
+
+/** Makes `window` and `document` exist for React DOM; call the returned function to take them away again. */
+export function installFakeDom() {
+  const g = globalThis as Record<string, unknown>;
+  const before = { window: g.window, document: g.document, act: g.IS_REACT_ACT_ENVIRONMENT };
+  g.window = { HTMLIFrameElement: class {}, document: fakeDocument, addEventListener() {}, removeEventListener() {} };
+  g.document = fakeDocument;
+  g.IS_REACT_ACT_ENVIRONMENT = true;
+  return () => {
+    g.window = before.window;
+    g.document = before.document;
+    g.IS_REACT_ACT_ENVIRONMENT = before.act;
+  };
+}
+
+export const fakeContainer = () => new FakeNode("div");
+
+/** Presses a button: runs the click listener React registered on the root, aimed at that button. */
+export function click(container: FakeNode, button: FakeNode) {
+  const event = {
+    type: "click", target: button, currentTarget: container, bubbles: true, cancelable: true, defaultPrevented: false,
+    timeStamp: 0, isTrusted: true, eventPhase: 3, button: 0, detail: 1,
+    preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, composedPath: () => [button],
+  };
+  for (const listener of container.listeners.get("click") ?? []) listener(event);
+}
