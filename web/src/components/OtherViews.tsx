@@ -6,7 +6,7 @@ import { useI18n, useT } from "../I18nProvider";
 import type { MessageKey } from "../i18n";
 import { errorNotice, type Notice } from "../message";
 import { messagesReducer, noMessages, runBackup } from "../flows";
-import { relabelSlots } from "../pouch";
+import { headerState, pruneSelection, relabelSlots, removeSelected, toggleAll, toggleSelected, type Selection } from "../pouch";
 import { ErrorBanner, HelpLink, NoticeBanner, ItemSprite, Picker, type PickerOption } from "./common";
 
 const numberOr = (text: string, fallback: number) => {
@@ -183,13 +183,18 @@ export function InventoryView({ saveId, onChanged }: { saveId: string; onChanged
   );
 }
 
-function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch; onSaved: () => Promise<void> }) {
+export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch; onSaved: () => Promise<void> }) {
   const t = useT();
   // Pending edits live apart from the server data, so a refetch (e.g. a language switch) never discards them.
   const [edited, setEdited] = useState<ItemSlot[] | null>(null);
   const [error, setError] = useState<Notice | null>(null);
   const dirty = edited !== null;
   const items = useMemo(() => relabelSlots(edited ?? pouch.items, pouch.legalItems), [edited, pouch.items, pouch.legalItems]);
+  // Ticked rows are only meaningful for the rows on screen, so the selection is always read pruned to them.
+  const [ticked, setTicked] = useState<Selection>(new Set());
+  const selected = useMemo(() => pruneSelection(ticked, items), [ticked, items]);
+  const header = headerState(selected, items);
+  const clearSelection = () => setTicked(new Set());
 
   const available = useMemo<PickerOption[]>(() => {
     const used = new Set(items.map((i) => i.item));
@@ -214,6 +219,7 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
       await api.setPouch(saveId, pouch.type, items.map((i) => ({ item: i.item, count: i.count })));
       await onSaved();
       setEdited(null);
+      clearSelection();
     } catch (e) {
       setError(errorNotice(e));
     }
@@ -231,7 +237,8 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
         <span className="muted">{t("inventory.count", { count: items.length, capacity: pouch.capacity })}</span>
         <span className="spacer" />
         <button type="button" onClick={() => change(items.map((i) => ({ ...i, count: i.maxCount })))} disabled={items.length === 0}>{t("inventory.maxAll")}</button>
-        <button type="button" disabled={!dirty} onClick={() => setEdited(null)}>{t("common.undo")}</button>
+        <button type="button" disabled={selected.size === 0} onClick={() => { change(removeSelected(items, selected)); clearSelection(); }}>{t("inventory.removeSelected", { count: selected.size })}</button>
+        <button type="button" disabled={!dirty} onClick={() => { setEdited(null); clearSelection(); }}>{t("common.undo")}</button>
         <button type="button" className="primary" disabled={!dirty} onClick={() => void save()}>{t("common.apply")}</button>
       </div>
       {items.length === 0 ? (
@@ -239,11 +246,29 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
       ) : (
         <table className="item-table">
           <thead>
-            <tr><th>{t("inventory.item")}</th><th>{t("inventory.quantity")}</th><th /><th /></tr>
+            <tr>
+              <th>
+                <input
+                  type="checkbox"
+                  checked={header === "all"}
+                  ref={(box) => { if (box) box.indeterminate = header === "some"; }}
+                  aria-label={t("inventory.selectAll")}
+                  onChange={() => setTicked(toggleAll(selected, items))}
+                />
+              </th>
+              <th>{t("inventory.item")}</th><th>{t("inventory.quantity")}</th><th /><th /></tr>
           </thead>
           <tbody>
             {items.map((item, index) => (
               <tr key={item.item}>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(item.item)}
+                    aria-label={t("inventory.selectRow", { name: item.name })}
+                    onChange={() => setTicked(toggleSelected(selected, item.item))}
+                  />
+                </td>
                 <td className="item-name">
                   <ItemSprite spriteKey={item.spriteKey} label={item.name} size={32} />
                   {item.name}
@@ -263,7 +288,7 @@ function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch: Pouch;
                 </td>
                 <td><HelpLink url={item.helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name: item.name })} /></td>
                 <td>
-                  <button type="button" className="link-button danger-text" onClick={() => change(items.filter((_, i) => i !== index))}>{t("inventory.remove")}</button>
+                  <button type="button" className="link-button danger-text" onClick={() => { change(items.filter((_, i) => i !== index)); setTicked(pruneSelection(selected, items.filter((_, i) => i !== index))); }}>{t("inventory.remove")}</button>
                 </td>
               </tr>
             ))}

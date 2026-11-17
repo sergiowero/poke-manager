@@ -16,6 +16,8 @@ export class FakeNode {
   readonly ownerDocument = fakeDocument;
   constructor(readonly nodeName: string) {}
   get tagName() { return this.nodeName.toUpperCase(); }
+  /** React's change plugin reads `type` to tell a checkbox (which reports changes on click) from a text input. */
+  get type() { return this.attributes.type ?? "text"; }
   get firstChild() { return this.childNodes[0] ?? null; }
   get nextSibling(): FakeNode | null { return this.parentNode?.childNodes[this.parentNode.childNodes.indexOf(this) + 1] ?? null; }
   appendChild(child: FakeNode) { return this.insertBefore(child, null); }
