@@ -12,16 +12,9 @@ public sealed partial class SaveSession
     /// <summary>Level-up moves and compatible TM/HM of the species and form in the game of the open save.</summary>
     internal LearnsetDto DescribeLearnset(PKM pk, byte form)
     {
-        if (pk.IsEgg || pk.Species == 0)
+        if (pk.IsEgg || pk.Species == 0 || pk.Species > _sav.MaxSpeciesID || !_sav.Personal.IsPresentInGame(pk.Species, form))
             return EmptyLearnset;
-        try
-        {
-            return new LearnsetDto(LevelUpMoves(pk.Species, form), MachineMoves(pk.Species, form));
-        }
-        catch (Exception)
-        {
-            return EmptyLearnset;
-        }
+        return new LearnsetDto(LevelUpMoves(pk.Species, form), MachineMoves(pk.Species, form));
     }
 
     private List<LevelUpMove> LevelUpMoves(ushort species, byte form)
@@ -61,8 +54,7 @@ public sealed partial class SaveSession
             GameVersion.SN or GameVersion.MN or GameVersion.US or GameVersion.UM => PersonalInfo7.MachineMoves,
             _ => default,
         };
-        if (machines.IsEmpty || !_sav.Personal.IsPresentInGame(species, form)
-            || _sav.Personal.GetFormEntry(species, form) is not IPersonalInfoTM info)
+        if (machines.IsEmpty || _sav.Personal.GetFormEntry(species, form) is not IPersonalInfoTM info)
             return [];
 
         var result = new List<MachineMove>();

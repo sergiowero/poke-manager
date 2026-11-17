@@ -143,6 +143,12 @@ public sealed class LearnsetTests : IDisposable
 
         Assert.Empty(learnset.LevelUp);
         Assert.Empty(learnset.Machines);
+        foreach (var (species, form) in new (ushort, byte)[] { (900, 0), (Pikachu, 9), (2000, 0) })
+        {
+            var other = session.DescribeLearnset(new PK6 { Species = species }, form);
+            Assert.Empty(other.LevelUp);
+            Assert.Empty(other.Machines);
+        }
     }
 
     [Fact]

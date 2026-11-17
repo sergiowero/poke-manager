@@ -44,9 +44,9 @@ function MoveRow({ move, name, type, typeName, pp, helpUrl, lead, mark, equipped
         {name}
         {mark && <span className={`learn-mark ${mark}`}>{t(MARK_LABEL[mark])}</span>}
       </span>
-      <TypeBadge type={type} name={typeName} />
+      {typeName ? <TypeBadge type={type} name={typeName} /> : <span />}
       <span className="learn-pp">{t("learnset.pp", { pp })}</span>
-      <HelpLink url={helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name })} />
+      {helpUrl ? <HelpLink url={helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name })} /> : <span />}
       <button type="button" disabled={equipped} title={equipped ? t("learnset.equipped") : undefined} onClick={onEquip}>{t("learnset.equip")}</button>
     </li>
   );

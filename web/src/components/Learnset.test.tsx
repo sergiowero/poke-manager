@@ -47,6 +47,16 @@ describe("caja de movimientos por nivel", () => {
     expect(rowOf(html, "Impactrueno")).toContain("https://help/84");
   });
 
+  test("sin tipo ni enlace de ayuda la fila conserva sus seis celdas y el botón Equipar queda en la última", () => {
+    const bare: LearnsetData = { levelUp: [{ level: 5, move: 33, name: "Placaje", type: 0, typeName: "", pp: 35, helpUrl: null }], machines: [] };
+    const row = rowOf(draw("es", bare, [0, 0, 0, 0]), "Placaje");
+    const cells = row.replace(/^<li[^>]*>/, "").replace(/<\/li>$/, "");
+    // lead, name, type, pp, help and button: the empty ones are placeholder spans, so the button never shifts left.
+    expect(cells.match(/<span><\/span>/g)?.length).toBe(2);
+    expect(cells.endsWith("</button>")).toBe(true);
+    expect(cells.indexOf("learn-pp")).toBeLessThan(cells.indexOf("<button"));
+  });
+
   test("el botón Equipar está desactivado solo si el movimiento ya está equipado", () => {
     const html = draw("es", learnset, [84, 0, 0, 0]);
     expect(rowOf(html, "Impactrueno")).toMatch(/<button[^>]*disabled/);
