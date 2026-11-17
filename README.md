@@ -239,8 +239,8 @@ dotnet run --project src/PokeManager.Cli -- serve --dev          # API + interfa
 ```
 
 `serve --dev` arranca la API (puerto 5177, o el de `--port`) y el servidor de Vite
-(`bun run dev` en `web`, puerto 5173 fijo), muestra la salida de ambos en la misma consola y abre
-el navegador en <http://localhost:5173> (salvo con `--no-browser`). Vite reenvía `/api` a la API de
+(`bun run dev` en `web`, puerto 5174 fijo), muestra la salida de ambos en la misma consola y abre
+el navegador en <http://localhost:5174> (salvo con `--no-browser`). Vite reenvía `/api` a la API de
 la misma sesión. No hace falta compilar la interfaz (`bun run build`) ni se modifica `web/dist`.
 Ctrl+C detiene la API y Vite; si Vite termina, la API también. Requiere [bun](https://bun.sh), haber
 ejecutado `bun install` en `web` y lanzarlo desde el repositorio, no desde un ejecutable publicado.

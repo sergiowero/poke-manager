@@ -49,7 +49,7 @@ public sealed class DevUiLauncherTests : IDisposable
         var start = DevUiLauncher.CreateViteStartInfo(web, apiPort: 6000);
 
         Assert.Equal("bun", start.FileName);
-        Assert.Equal(["run", "dev", "--", "--port", "5173", "--strictPort"], start.ArgumentList);
+        Assert.Equal(["run", "dev", "--", "--port", "5174", "--strictPort"], start.ArgumentList);
         Assert.Equal(web, start.WorkingDirectory);
         Assert.Equal("6000", start.Environment["POKE_MANAGER_API_PORT"]);
     }
@@ -57,7 +57,7 @@ public sealed class DevUiLauncherTests : IDisposable
     [Fact]
     public void The_development_url_is_the_vite_server()
     {
-        Assert.Equal("http://localhost:5173", DevUiLauncher.Url);
+        Assert.Equal("http://localhost:5174", DevUiLauncher.Url);
     }
 
     [Fact]

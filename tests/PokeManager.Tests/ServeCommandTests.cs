@@ -98,8 +98,8 @@ public sealed class ServeCommandTests : IDisposable
         await WaitUntilAsync(() => IsListening(_port));
 
         Assert.Equal(_port, apiPortSeenByLauncher);
-        Assert.Equal(["http://localhost:5173"], _browser);
-        Assert.Contains("http://localhost:5173", _output.ToString());
+        Assert.Equal(["http://localhost:5174"], _browser);
+        Assert.Contains("http://localhost:5174", _output.ToString());
 
         _ctrlC.Cancel();
         await run.WaitAsync(TimeSpan.FromSeconds(15));

@@ -12,7 +12,7 @@ public sealed class DevUiException : LocalizedException
 /// <summary>Starts the Vite dev server for <c>poke-manager serve --dev</c>.</summary>
 public static class DevUiLauncher
 {
-    public const int VitePort = 5173;
+    public const int VitePort = 5174;
     public const string ApiPortVariable = "POKE_MANAGER_API_PORT";
 
     /// <summary>Where the browser is opened in development mode.</summary>

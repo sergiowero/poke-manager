@@ -19,9 +19,9 @@ describe("the /api proxy of the Vite dev server", () => {
   });
 
   test("forwards the page's own origin together with the Vite host", async () => {
-    const first = await probe("http://localhost:5173");
+    const first = await probe("http://localhost:5174");
 
-    expect(first.received.origin).toBe("http://localhost:5173");
+    expect(first.received.origin).toBe("http://localhost:5174");
     expect(first.received.host).toBe(first.viteHost);
   });
 
