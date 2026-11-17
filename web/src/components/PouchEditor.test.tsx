@@ -175,11 +175,14 @@ describe("el bolsillo de la Mochila con casillas, montado de verdad", () => {
       });
       await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
       const inputs = () => container.querySelectorAll("input");
-      const ticked = () => inputs().filter((i) => i.getAttribute("aria-label")?.startsWith("Seleccionar ") && i.getAttribute("aria-label") !== "Seleccionar todos los objetos" && (i as FakeNode & { checked?: boolean }).checked);
+      // Labels, not nodes: a failing comparison of cyclic FakeNodes makes bun's differ hang instead of report.
+      const ticked = () => inputs()
+        .filter((i) => i.getAttribute("aria-label")?.startsWith("Seleccionar ") && i.getAttribute("aria-label") !== "Seleccionar todos los objetos" && (i as FakeNode & { checked?: boolean }).checked)
+        .map((i) => i.getAttribute("aria-label"));
       const tab = (name: string) => container.querySelector("nav.tabs")!.querySelectorAll("button").find((b) => b.text.startsWith(name)) as FakeNode;
       const box = inputs().find((i) => i.getAttribute("aria-label") === "Seleccionar Poción") as FakeNode;
       act(() => click(container, box));
-      expect(ticked()).toHaveLength(1);
+      expect(ticked()).toEqual(["Seleccionar Poción"]);
       act(() => click(container, tab("Medicinas")));
       act(() => click(container, tab("Objetos")));
       expect(ticked()).toEqual([]);
