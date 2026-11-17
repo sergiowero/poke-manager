@@ -4,7 +4,8 @@ import { I18nContext, makeI18n } from "../I18nProvider";
 import type { Language } from "../i18n";
 import type { Learnset as LearnsetData } from "../types";
 import type { ReactElement, ReactNode } from "react";
-import { Learnset, ReplaceChooser, replaceHandler } from "./Learnset";
+import { Learnset, LearnsetView, ReplaceChooser, replaceHandler } from "./Learnset";
+import { pendingMove, pressEquip } from "../equip";
 
 const move = (id: number, name: string) => ({ move: id, name, type: 13, typeName: "Eléctrico", pp: 30, helpUrl: `https://help/${id}` });
 
@@ -177,5 +178,58 @@ describe("elegir qué movimiento reemplazar", () => {
     replaceHandler(moves, ppUps, null, { onEquip: () => equipped++, close: () => closed++ })(1);
     expect(equipped).toBe(0);
     expect(closed).toBe(1);
+  });
+});
+
+/** Every element of a rendered tree, children included. */
+const elementsOf = (node: ReactNode): ReactElement<Record<string, unknown>>[] => {
+  if (!node || typeof node !== "object") return [];
+  if (Array.isArray(node)) return node.flatMap(elementsOf);
+  const element = node as ReactElement<{ children?: ReactNode }>;
+  return [element, ...elementsOf(element.props.children)];
+};
+
+describe("equipar con los cuatro huecos ocupados", () => {
+  const full = [33, 45, 98, 85];
+  const ppUps = [3, 3, 3, 3];
+  const t = makeI18n("es", async () => {}).t;
+  const view = (moves: number[], choosing: number | null, onPress: (move: number) => void = () => {}) =>
+    LearnsetView({ learnset, level: 20, moves, ppUps, moveName: (id) => `#${id}`, onEquip: () => {}, t, choosing, onPress, onReplace: () => {}, onCancel: () => {} });
+  const chooserOf = (tree: ReactElement) => elementsOf(tree).filter((e) => e.type === ReplaceChooser);
+
+  test("pulsar Equipar en una fila con los cuatro ocupados pide el movimiento pendiente y no equipa todavía", () => {
+    const equipped: number[][] = [];
+    const chosen: number[] = [];
+    // The Equip button of the Impactrueno row is wired to the view's onPress.
+    const pressed: number[] = [];
+    const row = elementsOf(view(full, null, (move) => pressed.push(move))).find((e) => e.props.move === 84);
+    (row?.props.onEquip as () => void)();
+    expect(pressed).toEqual([84]);
+    pressEquip(full, ppUps, pressed[0], { onEquip: (r) => equipped.push(r.moves), choose: (move) => chosen.push(move) });
+    expect(chosen).toEqual([84]);
+    expect(equipped).toEqual([]);
+  });
+
+  test("con un hueco libre pulsar Equipar equipa directamente y no abre el selector", () => {
+    const equipped: number[][] = [];
+    const chosen: number[] = [];
+    pressEquip([33, 0, 98, 85], ppUps, 84, { onEquip: (r) => equipped.push(r.moves), choose: (move) => chosen.push(move) });
+    expect(equipped).toEqual([[33, 84, 98, 85]]);
+    expect(chosen).toEqual([]);
+  });
+
+  test("el selector aparece con el movimiento pendiente en el título y un botón por hueco", () => {
+    const [chooser] = chooserOf(view(full, 84));
+    expect(chooser).toBeDefined();
+    expect(chooser.props.title).toContain("#84");
+    expect(chooser.props.slotLabels).toHaveLength(4);
+    expect(chooserOf(view(full, null))).toHaveLength(0);
+  });
+
+  test("el selector abierto se cierra si un hueco se vacía o el movimiento pendiente se equipa por otro lado", () => {
+    expect(pendingMove(84, full)).toBe(84);
+    expect(pendingMove(84, [33, 0, 98, 85])).toBeNull();
+    expect(pendingMove(84, [33, 84, 98, 85])).toBeNull();
+    expect(pendingMove(null, full)).toBeNull();
   });
 });

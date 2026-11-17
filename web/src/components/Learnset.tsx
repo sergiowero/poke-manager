@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Ref } from "react";
-import { equipIntent, equipMove, firstEmptySlot, isEquipped, levelMark, type EquippedMoves, type LevelMark } from "../equip";
+import { equipMove, firstEmptySlot, isEquipped, levelMark, pendingMove, pressEquip, type EquippedMoves, type LevelMark } from "../equip";
 import type { MessageKey } from "../i18n";
 import { useT } from "../I18nProvider";
 import type { Learnset as LearnsetData } from "../types";
@@ -91,32 +91,18 @@ function MoveRow({ move, name, type, typeName, pp, helpUrl, lead, mark, equipped
   );
 }
 
-/** The «Movimientos por nivel» and «MT y MO» boxes of the Moves tab, each row with an Equip button. */
-export function Learnset({ learnset, level, moves, ppUps, moveName, onEquip }: Props) {
-  const t = useT();
-  const [choosing, setChoosing] = useState<number | null>(null);
-  const chooser = useRef<HTMLDivElement>(null);
+interface ViewProps extends Props {
+  t: ReturnType<typeof useT>;
+  /** The move waiting for a slot to replace (already checked against the draft), or null. */
+  choosing: number | null;
+  onPress: (move: number) => void;
+  onReplace: (index: number) => void;
+  onCancel: () => void;
+  chooserRef?: Ref<HTMLDivElement>;
+}
 
-  // The chooser sits above the boxes: bring it into view and focus it so a click on a low row has a visible reaction.
-  useEffect(() => {
-    if (choosing === null) return;
-    chooser.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-    chooser.current?.querySelector("button")?.focus();
-  }, [choosing]);
-
-  // The draft can change while the chooser is open (a slot emptied, or the move equipped elsewhere): the question no longer applies.
-  useEffect(() => {
-    if (choosing !== null && (firstEmptySlot(moves) >= 0 || isEquipped(moves, choosing))) setChoosing(null);
-  }, [choosing, moves]);
-
-  const equip = (move: number) => {
-    const intent = equipIntent(moves, ppUps, move);
-    if (intent.kind === "choose") setChoosing(intent.move);
-    else if (intent.kind === "equip") onEquip(intent.result);
-  };
-
-  const replace = replaceHandler(moves, ppUps, choosing, { onEquip, close: () => setChoosing(null) });
-
+/** The boxes and the replace chooser, with no state of their own. */
+export function LearnsetView({ learnset, level, moves, moveName, t, choosing, onPress, onReplace, onCancel, chooserRef }: ViewProps) {
   const machineLabel = (kind: string, number: number) =>
     t(kind === "HM" ? "learnset.hm" : "learnset.tm", { n: String(number).padStart(2, "0") });
 
@@ -124,12 +110,12 @@ export function Learnset({ learnset, level, moves, ppUps, moveName, onEquip }: P
     <>
       {choosing !== null && (
         <ReplaceChooser
-          innerRef={chooser}
+          innerRef={chooserRef}
           title={t("learnset.replaceTitle", { name: moveName(choosing) })}
           slotLabels={moves.map((move, i) => t("learnset.replaceSlot", { n: i + 1, name: moveName(move) }))}
           cancelLabel={t("learnset.cancel")}
-          onPick={replace}
-          onCancel={() => setChoosing(null)}
+          onPick={onReplace}
+          onCancel={onCancel}
         />
       )}
 
@@ -146,7 +132,7 @@ export function Learnset({ learnset, level, moves, ppUps, moveName, onEquip }: P
                 lead={m.level === 0 ? "—" : t("learnset.level", { level: m.level })}
                 mark={levelMark(m.level, level)}
                 equipped={isEquipped(moves, m.move)}
-                onEquip={() => equip(m.move)}
+                onEquip={() => onPress(m.move)}
               />
             ))}
           </ul>
@@ -165,12 +151,45 @@ export function Learnset({ learnset, level, moves, ppUps, moveName, onEquip }: P
                 {...m}
                 lead={machineLabel(m.kind, m.number)}
                 equipped={isEquipped(moves, m.move)}
-                onEquip={() => equip(m.move)}
+                onEquip={() => onPress(m.move)}
               />
             ))}
           </ul>
         )}
       </section>
     </>
+  );
+}
+
+/** The «Movimientos por nivel» and «MT y MO» boxes of the Moves tab, each row with an Equip button. */
+export function Learnset(props: Props) {
+  const t = useT();
+  const { moves, ppUps, onEquip } = props;
+  const [asked, setAsked] = useState<number | null>(null);
+  const chooser = useRef<HTMLDivElement>(null);
+  // The draft can change while the chooser is open (a slot emptied, or the move equipped elsewhere): the question then no longer applies.
+  const choosing = pendingMove(asked, moves);
+
+  useEffect(() => {
+    if (asked !== null && choosing === null) setAsked(null);
+  }, [asked, choosing]);
+
+  // The chooser sits above the boxes: bring it into view and focus it so a click on a low row has a visible reaction.
+  useEffect(() => {
+    if (choosing === null) return;
+    chooser.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    chooser.current?.querySelector("button")?.focus();
+  }, [choosing]);
+
+  return (
+    <LearnsetView
+      {...props}
+      t={t}
+      choosing={choosing}
+      onPress={(move) => pressEquip(moves, ppUps, move, { onEquip, choose: setAsked })}
+      onReplace={replaceHandler(moves, ppUps, choosing, { onEquip, close: () => setAsked(null) })}
+      onCancel={() => setAsked(null)}
+      chooserRef={chooser}
+    />
   );
 }

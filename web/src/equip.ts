@@ -48,3 +48,21 @@ export function levelMark(level: number, currentLevel: number): LevelMark | null
   if (level === 1) return "start";
   return level > currentLevel ? "locked" : null;
 }
+
+/** The move waiting for a slot to replace, if the question still applies: only a full row with the move not yet equipped has something to ask. */
+export function pendingMove(choosing: number | null, moves: number[]): number | null {
+  if (choosing === null || firstEmptySlot(moves) >= 0 || isEquipped(moves, choosing)) return null;
+  return choosing;
+}
+
+/** Pressing Equip on a row: equips straight away, or hands the move to `choose` when the four slots are taken. */
+export function pressEquip(
+  moves: number[],
+  ppUps: number[],
+  move: number,
+  done: { onEquip: (result: EquippedMoves) => void; choose: (move: number) => void },
+) {
+  const intent = equipIntent(moves, ppUps, move);
+  if (intent.kind === "choose") done.choose(intent.move);
+  else if (intent.kind === "equip") done.onEquip(intent.result);
+}
