@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { translate } from "./i18n";
-import { clampLevel, dangerPill, groupDefenses, isSameMember, searchSpecies, TIERS } from "./matchup";
+import type { MatchupEntry } from "./types";
+import { advantagePill, clampLevel, dangerPill, groupDefenses, isSameMember, rankTeam, searchSpecies, TIERS } from "./matchup";
 
 const species = [
   { id: 25, name: "Pikachu" },
@@ -116,5 +117,45 @@ describe("danger pill", () => {
     expect(dangerPill(2, es)?.label).toContain("superefectivo");
     expect(dangerPill(2, en)?.text).toBe("Takes ×2");
     expect(dangerPill(2, en)?.label).toContain("super effectively");
+  });
+});
+
+const entry = (slot: number, tier: MatchupEntry["tier"], score: number, effectiveness: number | null = null) =>
+  ({
+    slot,
+    tier,
+    score,
+    bestMove: effectiveness === null ? null : { effectiveness },
+  }) as unknown as MatchupEntry;
+
+describe("team ranking order", () => {
+  test("favorable comes before neutral before unfavorable regardless of score", () => {
+    const sorted = rankTeam([entry(0, "unfavorable", 300), entry(1, "favorable", 90), entry(2, "neutral", 150)]);
+    expect(sorted.map((e) => e.tier)).toEqual(["favorable", "neutral", "unfavorable"]);
+  });
+
+  test("within a tier the higher score goes first, ties by lower slot, without mutating the input", () => {
+    const input = [entry(3, "favorable", 90), entry(2, "favorable", 180), entry(1, "favorable", 90)];
+    const snapshot = [...input];
+    expect(rankTeam(input).map((e) => e.slot)).toEqual([2, 1, 3]);
+    expect(input).toEqual(snapshot);
+  });
+});
+
+describe("advantage pill", () => {
+  test("is shown for a best move of ×2 or ×4 with the exact multiplier", () => {
+    expect(advantagePill(entry(0, "favorable", 1, 2).bestMove, es)?.text).toBe("Pega ×2");
+    expect(advantagePill(entry(0, "favorable", 1, 4).bestMove, es)?.text).toBe("Pega ×4");
+    expect(advantagePill(entry(0, "favorable", 1, 2).bestMove, es)?.label).toContain("superefectivo");
+  });
+
+  test("is not shown at ×1 or below, nor without a damaging move", () => {
+    for (const effectiveness of [1, 0.5, 0.25, 0]) expect(advantagePill(entry(0, "neutral", 1, effectiveness).bestMove, es)).toBeNull();
+    expect(advantagePill(null, es)).toBeNull();
+  });
+
+  test("speaks English with the same multiplier", () => {
+    expect(advantagePill(entry(0, "favorable", 1, 2).bestMove, en)?.text).toBe("Hits ×2");
+    expect(advantagePill(entry(0, "favorable", 1, 2).bestMove, en)?.label).toContain("super effectively");
   });
 });

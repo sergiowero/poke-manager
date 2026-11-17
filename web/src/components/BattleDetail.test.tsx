@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { translate } from "../i18n";
 import type { MessageKey, Params } from "../i18n";
-import type { Matchup } from "../types";
+import type { Matchup, MatchupEntry } from "../types";
 import { BattleControls, BattleDetail } from "./BattleDetail";
 
 const t = (key: MessageKey, params?: Params) => translate("es", key, params);
@@ -88,12 +88,12 @@ describe("battle controls", () => {
 });
 
 describe("battle detail sections", () => {
-  test("header, defenses, family, stats and ranking each live in their own labelled box", () => {
+  test("header, defenses, stats, family and ranking each live in their own labelled box", () => {
     const html = renderToStaticMarkup(
       <BattleDetail data={matchup} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={t} />,
     );
-    const boxes = [...html.matchAll(/<section class="battle-box"[^>]*aria-label="([^"]+)"/g)].map((match) => match[1]);
-    expect(boxes).toEqual(["Datos del Pokémon", "Debilidades y fortalezas", "Familia evolutiva", "Estadísticas", "Mejor opción de tu equipo"]);
+    const boxes = [...html.matchAll(/<section class="battle-box[^"]*"[^>]*aria-label="([^"]+)"/g)].map((match) => match[1]);
+    expect(boxes).toEqual(["Datos del Pokémon", "Debilidades y fortalezas", "Estadísticas", "Familia evolutiva", "Mejor opción de tu equipo"]);
   });
 
   test("the form select sits inside the header box, after the level control", () => {
@@ -102,6 +102,59 @@ describe("battle detail sections", () => {
     );
     const header = html.slice(html.indexOf('aria-label="Datos del Pokémon"'), html.indexOf('aria-label="Debilidades y fortalezas"'));
     expect(header.indexOf("<select")).toBeGreaterThan(header.indexOf("Nivel"));
+  });
+});
+
+const member = (slot: number, tier: MatchupEntry["tier"], score: number, defenseFactor: number, effectiveness: number | null): MatchupEntry =>
+  ({
+    slot,
+    species: 25,
+    speciesName: `Mon${slot}`,
+    form: 0,
+    nickname: "",
+    spriteKey: "unknown",
+    level: 50,
+    types: [],
+    bestMove: effectiveness === null ? null : { move: 1, name: "Move", type: 1, typeName: "Normal", power: 50, stab: false, effectiveness, score: 1 },
+    offenseScore: 1,
+    defenseFactor,
+    score,
+    tier,
+  }) as MatchupEntry;
+
+const render = (ranking: MatchupEntry[]) =>
+  renderToStaticMarkup(
+    <BattleDetail data={{ ...matchup, ranking }} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={t} />,
+  );
+
+const rows = (html: string) => html.slice(html.indexOf('class="battle-ranking"')).split('<li class="battle-row').slice(1);
+
+describe("battle detail ranking", () => {
+  test("the ranking box carries the full-width class", () => {
+    expect(render([])).toMatch(/<section class="battle-box battle-box-wide"[^>]*aria-label="Mejor opción de tu equipo"/);
+  });
+
+  test("rows are shown by tier then score, whatever order the data arrives in", () => {
+    const html = render([member(0, "unfavorable", 300, 1, null), member(1, "favorable", 90, 1, null), member(2, "neutral", 150, 1, null), member(3, "favorable", 180, 1, null)]);
+    expect(rows(html).map((row) => /Mon\d/.exec(row)?.[0])).toEqual(["Mon3", "Mon1", "Mon2", "Mon0"]);
+  });
+
+  test("a member whose best move is ×2 or ×4 shows the green pill", () => {
+    const html = render([member(0, "favorable", 1, 1, 4)]);
+    expect(html).toContain('class="advantage-pill"');
+    expect(html).toContain(">Pega ×4<");
+  });
+
+  test("no advantage pill at ×1 or without a damaging move", () => {
+    expect(render([member(0, "neutral", 1, 1, 1), member(1, "neutral", 1, 1, null)])).not.toContain("advantage-pill");
+  });
+
+  test("a member that takes ×2 and hits ×4 shows both pills with different classes", () => {
+    const html = render([member(0, "neutral", 1, 2, 4)]);
+    expect(html).toContain('class="danger-pill"');
+    expect(html).toContain('class="advantage-pill"');
+    expect(html).toContain(">Recibe ×2<");
+    expect(html).toContain(">Pega ×4<");
   });
 });
 
@@ -116,6 +169,42 @@ describe("battle detail styles", () => {
     expect(box).toContain("padding:");
     expect(box).toContain("background: var(--panel-2)");
     expect(rule(".battle-sections")).toContain("gap: 1rem");
+  });
+
+  test("sections are a two-equal-column grid and the ranking box spans every column", () => {
+    const sections = rule(".battle-sections");
+    expect(sections).toContain("display: grid");
+    expect(sections).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    expect(sections).toContain("gap: 1rem");
+    expect(rule(".battle-box-wide")).toContain("grid-column: 1 / -1");
+  });
+
+  test("half-width boxes keep their content inside: no fixed minimums wider than a half box", () => {
+    const minimum = /minmax\((?:min\(100%, )?(\d+)px/.exec(rule(".battle-defenses"));
+    expect(Number(minimum?.[1])).toBeLessThanOrEqual(160);
+    expect(rule(".battle-box")).toContain("min-width: 0");
+  });
+
+  test("stats table never breaks words mid-cell: cells keep their words and the wrapper scrolls", () => {
+    const cells = rule(".battle-stats th, .battle-stats td");
+    expect(cells).toContain("overflow-wrap: normal");
+    expect(cells).toContain("white-space: nowrap");
+    expect(rule(".battle-stats-scroll")).toContain("overflow-x: auto");
+    expect(render([])).toContain('<div class="battle-stats-scroll"><table class="battle-stats">');
+  });
+
+  test("on narrow screens the sections stack in a single column", () => {
+    const media = css.split("\n").find((line) => line.startsWith("@media (max-width: 800px)") && line.includes(".battle-sections")) ?? "";
+    expect(media).toMatch(/\.battle-sections \{ grid-template-columns: 1fr;/);
+  });
+
+  test("the advantage pill uses the ok tokens and a pill radius, apart from the red danger pill", () => {
+    const advantage = rule(".advantage-pill");
+    expect(advantage).toContain("var(--ok-bg)");
+    expect(advantage).toContain("var(--ok-text)");
+    expect(advantage).toContain("border-radius: 999px");
+    expect(advantage).not.toContain("--error-bg");
+    expect(rule(".danger-pill")).toContain("var(--error-bg)");
   });
 
   test("the controls container is a column", () => {

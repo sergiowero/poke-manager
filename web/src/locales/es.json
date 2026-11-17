@@ -164,6 +164,8 @@
   "battle.none": "Ninguna",
   "battle.dangerText": "Recibe {factor}",
   "battle.dangerLabel": "Recibe {factor} de daño: los tipos del rival le hacen daño superefectivo",
+  "battle.advantageText": "Pega {factor}",
+  "battle.advantageLabel": "Pega {factor}: su mejor movimiento hace daño superefectivo al rival",
   "trainer.title": "Entrenador",
   "trainer.name": "Nombre",
   "trainer.gender": "Género",
