@@ -153,6 +153,20 @@ public sealed class BattleTests : IDisposable
         Assert.Equal(category, stats.Category);
     }
 
+    [Theory]
+    [InlineData(33, MoveCategory.Physical, 40, 100)]   // Placaje
+    [InlineData(129, MoveCategory.Special, 60, null)]  // Rapidez nunca falla
+    [InlineData(95, MoveCategory.Status, 0, 60)]       // Hipnosis
+    [InlineData(99999, MoveCategory.Status, 0, null)]  // id desconocido
+    public void Move_data_exposes_category_power_and_accuracy(int move, MoveCategory category, int power, int? accuracy)
+    {
+        var stats = MoveData.Get(move);
+
+        Assert.Equal(category, stats.Category);
+        Assert.Equal(power, stats.Power);
+        Assert.Equal(accuracy, stats.Accuracy);
+    }
+
     // ----- Stat ranges ---------------------------------------------------------------------------
 
     [Fact]

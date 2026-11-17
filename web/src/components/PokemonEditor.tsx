@@ -5,7 +5,9 @@ import type { Meta, PokemonDetail, PokemonEdit, SlotRef } from "../types";
 import { useT } from "../I18nProvider";
 import { errorNotice, type Notice } from "../message";
 import type { MessageKey, Params } from "../i18n";
+import { moveOptionsFor } from "../moveStats";
 import { Learnset } from "./Learnset";
+import { MoveStatsInfo } from "./MoveStatsInfo";
 import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, type PickerOption } from "./common";
 
 type Tab = "main" | "stats" | "moves" | "origin" | "legality";
@@ -338,17 +340,9 @@ function StatsTab({ pk, meta, draft, patch }: TabProps) {
   );
 }
 
-function MovesTab({ pk, meta, draft, patch }: TabProps) {
+export function MovesTab({ pk, meta, draft, patch }: TabProps) {
   const t = useT();
-  const moveOptions = useMemo<PickerOption[]>(
-    () => meta.moves.map((m) => ({
-      id: m.id,
-      name: m.name,
-      detail: m.id === 0 ? undefined : t("moves.pp", { type: m.typeName, pp: m.pp }),
-      helpUrl: m.helpUrl,
-    })),
-    [meta.moves, t],
-  );
+  const moveOptions = useMemo(() => moveOptionsFor(meta.moves, t), [meta.moves, t]);
   const byId = useMemo(() => new Map(meta.moves.map((m) => [m.id, m])), [meta.moves]);
 
   const moves = draft.moves ?? pk.moves.map((m) => m.move);
@@ -366,6 +360,7 @@ function MovesTab({ pk, meta, draft, patch }: TabProps) {
             <div className="move-row" key={i}>
               <Picker options={moveOptions} value={move} ariaLabel={t("moves.move", { n: i + 1 })} onChange={(id) => patch({ moves: replace(moves, i, id) })} />
               {info && move !== 0 ? <TypeBadge type={info.type} name={info.typeName} /> : <span />}
+              {info && move !== 0 ? <MoveStatsInfo category={info.category} power={info.power} accuracy={info.accuracy} /> : <span />}
               <label className="pp-ups">
                 {t("moves.ppUps")}
                 <select value={ppUps[i]} disabled={move === 0} onChange={(event) => patch({ ppUps: replace(ppUps, i, Number(event.target.value)) })}>
