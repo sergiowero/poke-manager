@@ -164,6 +164,8 @@
   "battle.none": "None",
   "battle.dangerText": "Takes {factor}",
   "battle.dangerLabel": "Takes {factor} damage: the opponent's types hit it super effectively",
+  "battle.advantageText": "Hits {factor}",
+  "battle.advantageLabel": "Hits {factor}: its best move hits the opponent super effectively",
   "trainer.title": "Trainer",
   "trainer.name": "Name",
   "trainer.gender": "Gender",

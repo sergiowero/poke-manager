@@ -1,4 +1,4 @@
-import type { MatchupTier, TypeMultiplier } from "./types";
+import type { MatchupEntry, MatchupMove, MatchupTier, TypeMultiplier } from "./types";
 import type { MessageKey, Params } from "./i18n";
 import { normalizeText } from "./search";
 
@@ -33,6 +33,12 @@ export const TIERS: Record<MatchupTier, { arrow: string; labelKey: "tier.favorab
   unfavorable: { arrow: "▼", labelKey: "tier.unfavorable" },
 };
 
+const TIER_ORDER: Record<MatchupTier, number> = { favorable: 0, neutral: 1, unfavorable: 2 };
+
+/** Team ordered best to worst: tier first, then higher score, then lower slot. Returns a new array. */
+export const rankTeam = (ranking: MatchupEntry[]): MatchupEntry[] =>
+  [...ranking].sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || b.score - a.score || a.slot - b.slot);
+
 /** "×2", "×0.5", "×0" */
 export const formatEffectiveness = (value: number) => `×${value}`;
 
@@ -49,6 +55,9 @@ export interface DefenseGroup {
 /** Multipliers shown as weaknesses and as strengths (resistances and immunities), in display order. */
 export const WEAKNESS_MULTIPLIERS = [4, 2];
 export const STRENGTH_MULTIPLIERS = [0.5, 0.25, 0];
+
+/** Minimum best-move effectiveness at which a party member is flagged as hitting super effectively. */
+export const ADVANTAGE_THRESHOLD = 2;
 
 /** Minimum defensive factor at which a party member is flagged as taking extra damage. */
 export const DANGER_THRESHOLD = 2;
@@ -76,5 +85,18 @@ export function dangerPill(
   return {
     text: t("battle.dangerText", { factor }),
     label: t("battle.dangerLabel", { factor }),
+  };
+}
+
+/** The advantage pill of a party member, or null when its best move does not hit super effectively. */
+export function advantagePill(
+  bestMove: Pick<MatchupMove, "effectiveness"> | null,
+  t: (key: MessageKey, params?: Params) => string,
+): { text: string; label: string } | null {
+  if (!bestMove || bestMove.effectiveness < ADVANTAGE_THRESHOLD) return null;
+  const factor = formatEffectiveness(bestMove.effectiveness);
+  return {
+    text: t("battle.advantageText", { factor }),
+    label: t("battle.advantageLabel", { factor }),
   };
 }
