@@ -106,7 +106,7 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, 
 
       <SectionBox label={t("battle.sectionStats")}>
         <h3>{t("battle.sectionStats")}</h3>
-        <table className="battle-stats">
+        <div className="battle-stats-scroll"><table className="battle-stats">
           <thead>
             <tr><th>{t("battle.statsStat")}</th><th>{t("battle.statsBase")}</th><th>{t("battle.statsMin", { level: target.level })}</th><th>{t("battle.statsMax")}</th></tr>
           </thead>
@@ -120,7 +120,7 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, 
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         <p className="muted small">{t("battle.rangeHint")}</p>
       </SectionBox>
 

@@ -185,6 +185,14 @@ describe("battle detail styles", () => {
     expect(rule(".battle-box")).toContain("min-width: 0");
   });
 
+  test("stats table never breaks words mid-cell: cells keep their words and the wrapper scrolls", () => {
+    const cells = rule(".battle-stats th, .battle-stats td");
+    expect(cells).toContain("overflow-wrap: normal");
+    expect(cells).toContain("white-space: nowrap");
+    expect(rule(".battle-stats-scroll")).toContain("overflow-x: auto");
+    expect(render([])).toContain('<div class="battle-stats-scroll"><table class="battle-stats">');
+  });
+
   test("on narrow screens the sections stack in a single column", () => {
     const media = css.split("\n").find((line) => line.startsWith("@media (max-width: 800px)") && line.includes(".battle-sections")) ?? "";
     expect(media).toMatch(/\.battle-sections \{ grid-template-columns: 1fr;/);
