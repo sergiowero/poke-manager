@@ -179,6 +179,12 @@ describe("battle detail styles", () => {
     expect(rule(".battle-box-wide")).toContain("grid-column: 1 / -1");
   });
 
+  test("half-width boxes keep their content inside: no fixed minimums wider than a half box", () => {
+    const minimum = /minmax\((?:min\(100%, )?(\d+)px/.exec(rule(".battle-defenses"));
+    expect(Number(minimum?.[1])).toBeLessThanOrEqual(160);
+    expect(rule(".battle-box")).toContain("min-width: 0");
+  });
+
   test("on narrow screens the sections stack in a single column", () => {
     const media = css.split("\n").find((line) => line.startsWith("@media (max-width: 800px)") && line.includes(".battle-sections")) ?? "";
     expect(media).toMatch(/\.battle-sections \{ grid-template-columns: 1fr;/);
