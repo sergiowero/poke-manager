@@ -2,16 +2,17 @@ import type { ReactNode } from "react";
 import type { EvolutionMember, FormOption, Matchup, MatchupEntry, TypeMultiplier } from "../types";
 import type { DefenseGroup } from "../matchup";
 import type { MessageKey, Params } from "../i18n";
-import { MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefenses, isSameMember } from "../matchup";
+import { MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefenses, isSameMember, rankTeam } from "../matchup";
+import { AdvantagePill } from "./AdvantagePill";
 import { DangerPill } from "./DangerPill";
 import { PokemonSprite, TypeBadge } from "./common";
 
 type T = (key: MessageKey, params?: Params) => string;
 
 /** Visually separated card grouping one section of the Combate detail. */
-export function SectionBox({ label, children }: { label: string; children: ReactNode }) {
+export function SectionBox({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <section className="battle-box" aria-label={label}>
+    <section className={wide ? "battle-box battle-box-wide" : "battle-box"} aria-label={label}>
       {children}
     </section>
   );
@@ -71,7 +72,7 @@ interface BattleDetailProps {
   t: T;
 }
 
-/** Detail of the selected species: every section sits in its own box. */
+/** Detail of the selected species: every section sits in its own box, two per row, the ranking last across the full width. */
 export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, t }: BattleDetailProps) {
   const { target } = data;
   return (
@@ -103,26 +104,6 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, 
         <DefenseProfile defenses={target.defenses} t={t} />
       </SectionBox>
 
-      <SectionBox label={t("battle.family")}>
-        <h3>{t("battle.family")}</h3>
-        <ol className="battle-family" aria-label={t("battle.family")}>
-          {target.family.map((stage) => (
-            <li key={stage.stage} className="battle-family-stage">
-              <ul className="battle-family-members">
-                {stage.members.map((member) => (
-                  <FamilyMember
-                    key={`${member.species}-${member.form}`}
-                    member={member}
-                    current={isSameMember(member, target)}
-                    onSelect={() => onSelect(member.species, member.form)}
-                  />
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ol>
-      </SectionBox>
-
       <SectionBox label={t("battle.sectionStats")}>
         <h3>{t("battle.sectionStats")}</h3>
         <table className="battle-stats">
@@ -143,13 +124,33 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, 
         <p className="muted small">{t("battle.rangeHint")}</p>
       </SectionBox>
 
-      <SectionBox label={t("battle.best")}>
+      <SectionBox label={t("battle.family")}>
+        <h3>{t("battle.family")}</h3>
+        <ol className="battle-family" aria-label={t("battle.family")}>
+          {target.family.map((stage) => (
+            <li key={stage.stage} className="battle-family-stage">
+              <ul className="battle-family-members">
+                {stage.members.map((member) => (
+                  <FamilyMember
+                    key={`${member.species}-${member.form}`}
+                    member={member}
+                    current={isSameMember(member, target)}
+                    onSelect={() => onSelect(member.species, member.form)}
+                  />
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </SectionBox>
+
+      <SectionBox label={t("battle.best")} wide>
         <h3>{t("battle.best")}</h3>
         {data.ranking.length === 0 ? (
           <p className="muted">{t("battle.noParty")}</p>
         ) : (
           <ol className="battle-ranking">
-            {data.ranking.map((entry) => <RankingRow key={entry.slot} entry={entry} t={t} />)}
+            {rankTeam(data.ranking).map((entry) => <RankingRow key={entry.slot} entry={entry} t={t} />)}
           </ol>
         )}
       </SectionBox>
@@ -213,6 +214,7 @@ function RankingRow({ entry, t }: { entry: MatchupEntry; t: T }) {
       <div className="battle-row-main">
         <strong>{name}</strong> <span className="muted small">{t("slot.level", { level: entry.level })}</span>
         <DangerPill defenseFactor={entry.defenseFactor} t={t} />
+        <AdvantagePill bestMove={entry.bestMove} t={t} />
         <div className="battle-types">
           {entry.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}
         </div>

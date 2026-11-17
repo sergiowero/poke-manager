@@ -358,8 +358,9 @@ main { padding: 1rem; flex: 1; }
 .battle-results button.active { background: var(--accent-soft); border-color: var(--accent); }
 .battle-target { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .battle-types { display: flex; gap: .3rem; flex-wrap: wrap; margin: .3rem 0; }
-.battle-sections { display: flex; flex-direction: column; gap: 1rem; }
+.battle-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .battle-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; }
+.battle-box-wide { grid-column: 1 / -1; }
 .battle-box > h3:first-child { margin-top: 0; }
 .battle-controls { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
 .battle-controls label { display: flex; gap: .5rem; align-items: center; }
@@ -387,4 +388,5 @@ main { padding: 1rem; flex: 1; }
 .battle-defense-group dt { min-width: 3rem; font-weight: 700; }
 .battle-defense-group dd { margin: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
 .danger-pill { display: inline-block; margin-left: .4rem; border-radius: 999px; padding: .05rem .55rem; font-size: .72rem; font-weight: 700; color: var(--error-text); background: var(--error-bg); border: 1px solid var(--danger); vertical-align: middle; }
-@media (max-width: 800px) { .battle-layout { grid-template-columns: 1fr; } }
+.advantage-pill { display: inline-block; margin-left: .4rem; border-radius: 999px; padding: .05rem .55rem; font-size: .72rem; font-weight: 700; color: var(--ok-text); background: var(--ok-bg); border: 1px solid var(--ok-text); vertical-align: middle; }
+@media (max-width: 800px) { .battle-layout { grid-template-columns: 1fr; } .battle-sections { grid-template-columns: 1fr; } }
