@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Ref } from "react";
-import { equipMove, firstEmptySlot, isEquipped, levelMark, type EquippedMoves, type LevelMark } from "../equip";
+import { equipIntent, equipMove, isEquipped, levelMark, type EquippedMoves, type LevelMark } from "../equip";
 import type { MessageKey } from "../i18n";
 import { useT } from "../I18nProvider";
 import type { Learnset as LearnsetData } from "../types";
@@ -104,12 +104,9 @@ export function Learnset({ learnset, level, moves, ppUps, moveName, onEquip }: P
   }, [choosing]);
 
   const equip = (move: number) => {
-    if (firstEmptySlot(moves) < 0) {
-      setChoosing(move);
-      return;
-    }
-    const result = equipMove(moves, ppUps, move);
-    if (result) onEquip(result);
+    const intent = equipIntent(moves, ppUps, move);
+    if (intent.kind === "choose") setChoosing(intent.move);
+    else if (intent.kind === "equip") onEquip(intent.result);
   };
 
   const replace = replaceHandler(moves, ppUps, choosing, { onEquip, close: () => setChoosing(null) });

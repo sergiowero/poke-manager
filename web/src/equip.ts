@@ -24,6 +24,22 @@ export function equipMove(moves: number[], ppUps: number[], move: number, replac
   };
 }
 
+export type EquipIntent =
+  | { kind: "equip"; result: EquippedMoves }
+  | { kind: "choose"; move: number }
+  | { kind: "none" };
+
+/**
+ * What pressing Equip on a move does: put it in the first empty slot, ask which move to replace
+ * when the four are taken, or nothing when it is already equipped.
+ */
+export function equipIntent(moves: number[], ppUps: number[], move: number): EquipIntent {
+  if (move === 0 || isEquipped(moves, move)) return { kind: "none" };
+  if (firstEmptySlot(moves) < 0) return { kind: "choose", move };
+  const result = equipMove(moves, ppUps, move);
+  return result ? { kind: "equip", result } : { kind: "none" };
+}
+
 export type LevelMark = "start" | "evolve" | "locked";
 
 /** How a level-up entry is flagged: level 1 is the starting moveset, 0 comes when evolving, above the current level is not reached yet. */
