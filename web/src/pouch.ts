@@ -13,3 +13,36 @@ export function relabelSlots<T extends ItemSlot>(slots: T[], legalItems: LegalIt
     return fresh ? { ...slot, name: fresh.name } : slot;
   });
 }
+
+/** The rows ticked in the active pouch, by item id. */
+export type Selection = ReadonlySet<number>;
+
+export type HeaderState = "none" | "some" | "all";
+
+export function toggleSelected(selected: Selection, id: number): Selection {
+  const next = new Set(selected);
+  if (!next.delete(id)) next.add(id);
+  return next;
+}
+
+/** The header box selects every row, or clears the selection when every row is already ticked. */
+export function toggleAll(selected: Selection, items: ItemSlot[]): Selection {
+  return headerState(selected, items) === "all" ? new Set() : new Set(items.map((i) => i.item));
+}
+
+export function headerState(selected: Selection, items: ItemSlot[]): HeaderState {
+  const ticked = items.filter((i) => selected.has(i.item)).length;
+  if (ticked === 0) return "none";
+  return ticked === items.length ? "all" : "some";
+}
+
+/** Drops the ticked rows; the others keep their counts and their order. */
+export function removeSelected<T extends ItemSlot>(items: T[], selected: Selection): T[] {
+  return items.filter((i) => !selected.has(i.item));
+}
+
+/** A selection never names an item that is no longer in the list. */
+export function pruneSelection(selected: Selection, items: ItemSlot[]): Selection {
+  const present = new Set(items.map((i) => i.item));
+  return new Set([...selected].filter((id) => present.has(id)));
+}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { relabelSlots } from "./pouch";
+import { headerState, pruneSelection, relabelSlots, removeSelected, toggleAll, toggleSelected } from "./pouch";
 
 const slot = (item: number, name: string, count: number) => ({ item, name, spriteKey: "k", count, maxCount: 99, helpUrl: null });
 
@@ -16,5 +16,58 @@ describe("pending pouch edits when the language changes", () => {
 
   test("an item missing from the legal list keeps its name", () => {
     expect(relabelSlots([slot(9, "Mystery", 1)], [])[0].name).toBe("Mystery");
+  });
+});
+
+describe("selección de filas de la mochila", () => {
+  const pocion = slot(1, "Poción", 5);
+  const antidoto = slot(2, "Antídoto", 3);
+  const revivir = slot(3, "Revivir", 1);
+  const rows = [pocion, antidoto, revivir];
+
+  test("alternar una fila la marca y volver a alternarla la desmarca", () => {
+    const marcada = toggleSelected(new Set(), 1);
+    expect([...marcada]).toEqual([1]);
+    expect([...toggleSelected(marcada, 1)]).toEqual([]);
+  });
+
+  test("marcar Poción y Revivir deja ambas en la selección", () => {
+    const selection = toggleSelected(toggleSelected(new Set(), 1), 3);
+    expect([...selection].sort()).toEqual([1, 3]);
+  });
+
+  test("alternar no modifica la selección original", () => {
+    const original = new Set([1]);
+    toggleSelected(original, 2);
+    expect([...original]).toEqual([1]);
+  });
+
+  test("marcar la cabecera con ninguna marcada selecciona las tres filas", () => {
+    expect([...toggleAll(new Set(), rows)].sort()).toEqual([1, 2, 3]);
+  });
+
+  test("marcar la cabecera con alguna marcada selecciona todas", () => {
+    expect([...toggleAll(new Set([2]), rows)].sort()).toEqual([1, 2, 3]);
+  });
+
+  test("desmarcar la cabecera con todas marcadas vacía la selección", () => {
+    expect([...toggleAll(new Set([1, 2, 3]), rows)]).toEqual([]);
+  });
+
+  test("la cabecera está marcada con todas, parcial con alguna y vacía con ninguna", () => {
+    expect(headerState(new Set([1, 2, 3]), rows)).toBe("all");
+    expect(headerState(new Set([2]), rows)).toBe("some");
+    expect(headerState(new Set(), rows)).toBe("none");
+    expect(headerState(new Set(), [])).toBe("none");
+  });
+
+  test("quitar seleccionados deja solo las filas no marcadas con su cantidad y su orden", () => {
+    const rest = removeSelected(rows, new Set([1, 3]));
+    expect(rest).toEqual([antidoto]);
+    expect(removeSelected(rows, new Set([2])).map((r) => r.item)).toEqual([1, 3]);
+  });
+
+  test("la selección solo conserva ids presentes en la lista actual", () => {
+    expect([...pruneSelection(new Set([1, 9]), rows)]).toEqual([1]);
   });
 });
