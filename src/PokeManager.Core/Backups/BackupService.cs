@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using PokeManager.Core.Azahar;
@@ -11,8 +12,10 @@ public static class BackupReason
     public const string BeforeWrite = "before-write";
     public const string BeforeRestore = "before-restore";
     public const string BeforeTrade = "before-trade";
+    public const string Imported = "imported";
 
-    public static bool IsAutomatic(string reason) => reason != Manual;
+    /// <summary>Only the backups taken by Poke Manager itself before a risky operation are automatic (and prunable).</summary>
+    public static bool IsAutomatic(string reason) => reason is BeforeWrite or BeforeRestore or BeforeTrade;
 }
 
 public sealed record BackupManifest(
@@ -43,6 +46,14 @@ public sealed class BackupService(AppPaths paths)
     private const string DataFolder = "data";
     private const string ExtDataFolder = "extdata";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    /// <summary>Largest backup archive accepted for import.</summary>
+    public const int MaxArchiveBytes = 64 * 1024 * 1024;
+
+    /// <summary>Largest total size an imported archive may expand to (guards against zip bombs).</summary>
+    public const long MaxExtractedBytes = 256L * 1024 * 1024;
+
+    private readonly object _idLock = new();
 
     public string Root => paths.BackupsDir;
 
@@ -129,6 +140,214 @@ public sealed class BackupService(AppPaths paths)
         var ext = Path.Combine(dir, ExtDataFolder);
         if (extDataDir is not null && Directory.Exists(ext))
             ReplaceDirectory(ext, extDataDir);
+    }
+
+    /// <summary>Writes a backup as a portable .zip (manifest.json, data/ and, if it has one, extdata/) to a stream.</summary>
+    public void Export(string id, Stream output)
+    {
+        var manifest = Get(id);
+        var dir = GetBackupDir(id);
+        using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
+        AddFile(zip, Path.Combine(dir, ManifestName), ManifestName);
+        AddFolder(zip, Path.Combine(dir, DataFolder), DataFolder);
+        if (manifest.HasExtData)
+            AddFolder(zip, Path.Combine(dir, ExtDataFolder), ExtDataFolder);
+    }
+
+    /// <summary>
+    /// Registers a backup archive (see <see cref="Export"/>) as a new backup with reason <see cref="BackupReason.Imported"/>.
+    /// Nothing is created unless the whole archive is valid. When <paramref name="titleId"/> is given the archive must be of that game.
+    /// </summary>
+    public BackupManifest Import(Stream archive, string? titleId, string? label, string? fileName = null)
+    {
+        ZipArchive zip;
+        try
+        {
+            zip = new ZipArchive(archive, ZipArchiveMode.Read, leaveOpen: true);
+        }
+        catch (InvalidDataException)
+        {
+            throw new BackupException("backup.invalidFile");
+        }
+
+        using (zip)
+        {
+            try
+            {
+                return ImportArchive(zip, titleId, label, fileName);
+            }
+            catch (InvalidDataException)
+            {
+                throw new BackupException("backup.invalidFile");
+            }
+        }
+    }
+
+    private BackupManifest ImportArchive(ZipArchive zip, string? titleId, string? label, string? fileName)
+    {
+        var files = new Dictionary<string, ZipArchiveEntry>(StringComparer.Ordinal);
+        long total = 0;
+        foreach (var entry in zip.Entries)
+        {
+            if (!IsSafeEntryName(entry.FullName))
+                throw new BackupException("backup.invalidFile");
+            if (entry.FullName.EndsWith('/'))
+                continue;
+            if (!files.TryAdd(entry.FullName, entry))
+                throw new BackupException("backup.invalidFile");
+            total += entry.Length;
+            if (total > MaxExtractedBytes)
+                throw new BackupException("backup.badSize");
+        }
+
+        if (!files.TryGetValue(ManifestName, out var manifestEntry))
+            throw new BackupException("backup.invalidFile");
+        var original = ReadImportedManifest(manifestEntry);
+        if (titleId is not null && !original.TitleId.Equals(titleId, StringComparison.OrdinalIgnoreCase))
+            throw new BackupException("backup.wrongGame", original.GameName, original.TitleId, titleId);
+
+        var relative = original.SaveFileRelativePath;
+        if (!IsSafeRelativePath(relative) || !files.TryGetValue($"{DataFolder}/{relative.Replace('\\', '/')}", out var saveEntry))
+            throw new BackupException("backup.invalidFile");
+        if (!HashEntry(saveEntry).Equals(original.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new BackupException("backup.corrupt");
+
+        var chosenLabel = !string.IsNullOrWhiteSpace(label) ? label.Trim()
+            : !string.IsNullOrWhiteSpace(fileName) ? FileStem(fileName) : null;
+        var hasExt = original.HasExtData || files.Keys.Any(n => n.StartsWith(ExtDataFolder + "/", StringComparison.Ordinal));
+        var payload = files.Values.Where(e => e.FullName.StartsWith(DataFolder + "/", StringComparison.Ordinal)
+            || e.FullName.StartsWith(ExtDataFolder + "/", StringComparison.Ordinal)).ToList();
+
+        lock (_idLock)
+        {
+            var created = DateTime.UtcNow;
+            var id = NextId(original.TitleId, created);
+            var dir = Path.Combine(Root, id);
+            Directory.CreateDirectory(dir);
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(dir, DataFolder));
+                if (hasExt)
+                    Directory.CreateDirectory(Path.Combine(dir, ExtDataFolder));
+                long written = 0;
+                foreach (var entry in payload)
+                    written = ExtractEntry(entry, dir, written);
+
+                var manifest = original with
+                {
+                    Id = id,
+                    CreatedUtc = created,
+                    Reason = BackupReason.Imported,
+                    Label = chosenLabel,
+                    HasExtData = hasExt,
+                };
+                File.WriteAllText(Path.Combine(dir, ManifestName), JsonSerializer.Serialize(manifest, Json));
+                return manifest;
+            }
+            catch
+            {
+                TryDelete(dir);
+                throw;
+            }
+        }
+    }
+
+    private static BackupManifest ReadImportedManifest(ZipArchiveEntry entry)
+    {
+        BackupManifest? manifest;
+        try
+        {
+            if (entry.Length > 1024 * 1024)
+                throw new BackupException("backup.invalidFile");
+            using var stream = entry.Open();
+            manifest = JsonSerializer.Deserialize<BackupManifest>(stream, Json);
+        }
+        catch (JsonException)
+        {
+            throw new BackupException("backup.invalidFile");
+        }
+
+        if (manifest is null || !IsTitleId(manifest.TitleId)
+            || string.IsNullOrWhiteSpace(manifest.SaveFileRelativePath) || string.IsNullOrWhiteSpace(manifest.Sha256))
+            throw new BackupException("backup.invalidFile");
+        return manifest with
+        {
+            GameName = manifest.GameName ?? "",
+            Version = manifest.Version ?? "",
+            TrainerName = manifest.TrainerName ?? "",
+            PlayTime = manifest.PlayTime ?? "",
+        };
+    }
+
+    private static bool IsTitleId(string? value) =>
+        value is { Length: 16 } && value.All(Uri.IsHexDigit);
+
+    /// <summary>An archive entry name that stays inside the archive: relative, forward slashes, no "." or ".." segments.</summary>
+    private static bool IsSafeEntryName(string name)
+    {
+        if (name.Length == 0 || name.Contains('\\') || name.Contains(':') || name.Contains('\0') || name.StartsWith('/'))
+            return false;
+        var segments = name.EndsWith('/') ? name[..^1].Split('/') : name.Split('/');
+        return segments.All(s => s.Length > 0 && s is not "." and not "..");
+    }
+
+    private static bool IsSafeRelativePath(string path)
+    {
+        var normalized = path.Replace('\\', '/');
+        return !Path.IsPathRooted(path) && !normalized.StartsWith('/') && !normalized.Contains(':')
+            && normalized.Split('/').All(s => s.Length > 0 && s is not "." and not "..");
+    }
+
+    private static string FileStem(string fileName)
+    {
+        var name = fileName.Replace('\\', '/');
+        name = name[(name.LastIndexOf('/') + 1)..].Trim();
+        return name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? name[..^4].Trim() : name;
+    }
+
+    private static string HashEntry(ZipArchiveEntry entry)
+    {
+        using var stream = entry.Open();
+        return Convert.ToHexStringLower(SHA256.HashData(stream));
+    }
+
+    /// <summary>Copies one archive entry under <paramref name="dir"/>, refusing anything that would land outside it.</summary>
+    private static long ExtractEntry(ZipArchiveEntry entry, string dir, long written)
+    {
+        var root = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
+        var target = Path.GetFullPath(Path.Combine(dir, entry.FullName));
+        if (!target.StartsWith(root, StringComparison.Ordinal))
+            throw new BackupException("backup.invalidFile");
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+
+        using var input = entry.Open();
+        using var output = File.Create(target);
+        var buffer = new byte[81920];
+        int read;
+        while ((read = input.Read(buffer)) > 0)
+        {
+            written += read;
+            if (written > MaxExtractedBytes)
+                throw new BackupException("backup.badSize");
+            output.Write(buffer, 0, read);
+        }
+        return written;
+    }
+
+    private static void AddFile(ZipArchive zip, string path, string entryName)
+    {
+        var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
+        using var input = File.OpenRead(path);
+        using var output = entry.Open();
+        input.CopyTo(output);
+    }
+
+    private static void AddFolder(ZipArchive zip, string folder, string entryPrefix)
+    {
+        if (!Directory.Exists(folder))
+            return;
+        foreach (var file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+            AddFile(zip, file, $"{entryPrefix}/{Path.GetRelativePath(folder, file).Replace(Path.DirectorySeparatorChar, '/')}");
     }
 
     public void Delete(string id) => Directory.Delete(GetBackupDir(id), recursive: true);
