@@ -306,6 +306,46 @@ public sealed class BackupTransferTests : IDisposable
         Assert.Equal(before, Snapshot(backups));
     }
 
+    [Fact]
+    public void Names_that_differ_only_by_unicode_normalization_are_rejected_so_the_checked_save_cannot_be_overwritten()
+    {
+        var game = SourceGame(withExtData: false);
+        var original = Machine(_source).Create(game);
+        var entries = Entries(Export(Machine(_source), original.Id));
+        var save = entries.Single(e => e.Name == "data/00000001/main").Data;
+        var composed = "00000001/caf\u00e9";
+        var decomposed = "00000001/cafe\u0301";
+        var manifest = original with { SaveFileRelativePath = composed };
+        var archive = Zip([
+            ("manifest.json", Manifest(manifest)),
+            ($"data/{composed}", save),
+            ($"data/{decomposed}", "other save"u8.ToArray()),
+        ]);
+        var backups = Machine(_other);
+        Directory.CreateDirectory(backups.Root);
+        var before = Snapshot(backups);
+
+        var error = Assert.Throws<BackupException>(() => backups.Import(new MemoryStream(archive), game.TitleId, "x", null));
+
+        Assert.Equal("backup.invalidFile", error.Key);
+        Assert.Equal(before, Snapshot(backups));
+    }
+
+    [Fact]
+    public void An_archive_that_expands_beyond_the_limit_is_rejected_by_its_declared_size_and_creates_nothing()
+    {
+        var game = SourceGame(withExtData: false);
+        var archive = Export(Machine(_source), Machine(_source).Create(game).Id);
+        var backups = new BackupService(_other.Paths) { MaxExtractedLimit = 16 };
+        Directory.CreateDirectory(backups.Root);
+        var before = Snapshot(backups);
+
+        var error = Assert.Throws<BackupException>(() => backups.Import(new MemoryStream(archive), game.TitleId, "x", null));
+
+        Assert.Equal("backup.badSize", error.Key);
+        Assert.Equal(before, Snapshot(backups));
+    }
+
     [Theory]
     [InlineData("data/../../escape.txt")]
     [InlineData("/etc/escape.txt")]

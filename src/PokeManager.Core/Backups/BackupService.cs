@@ -1,3 +1,4 @@
+using System.Text;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -54,6 +55,9 @@ public sealed class BackupService(AppPaths paths)
     public const long MaxExtractedBytes = 256L * 1024 * 1024;
 
     private readonly object _idLock = new();
+
+    /// <summary>Total size an imported archive may expand to; defaults to <see cref="MaxExtractedBytes"/>.</summary>
+    public long MaxExtractedLimit { get; init; } = MaxExtractedBytes;
 
     public string Root => paths.BackupsDir;
 
@@ -194,7 +198,7 @@ public sealed class BackupService(AppPaths paths)
             if (!seen.Add(CollisionKey(entry.FullName)) || !files.TryAdd(entry.FullName, entry))
                 throw new BackupException("backup.invalidFile");
             total += entry.Length;
-            if (total > MaxExtractedBytes)
+            if (total > MaxExtractedLimit)
                 throw new BackupException("backup.badSize");
         }
 
@@ -222,9 +226,8 @@ public sealed class BackupService(AppPaths paths)
             Directory.CreateDirectory(Path.Combine(dir, DataFolder));
             if (hasExt)
                 Directory.CreateDirectory(Path.Combine(dir, ExtDataFolder));
-            long written = 0;
             foreach (var entry in payload)
-                written = ExtractEntry(entry, dir, written);
+                ExtractEntry(entry, dir);
 
             var manifest = original with
             {
@@ -277,9 +280,11 @@ public sealed class BackupService(AppPaths paths)
     /// <summary>
     /// Names that land on the same file on a case-insensitive filesystem (macOS, Windows) share a key:
     /// compared ignoring case and ignoring trailing dots and spaces, which Windows drops from each segment.
+    /// Names are Unicode-normalized first: APFS and NTFS treat composed (NFC) and decomposed (NFD) forms as one name.
     /// </summary>
     private static string CollisionKey(string name) =>
-        string.Join('/', name.Split('/').Select(s => s.TrimEnd('.', ' ').ToUpperInvariant()));
+        string.Join('/', name.Normalize(NormalizationForm.FormD).Split('/')
+            .Select(s => s.TrimEnd('.', ' ').ToUpperInvariant()));
 
     /// <summary>An archive entry name that stays inside the archive: relative, forward slashes, no "." or ".." segments.</summary>
     private static bool IsSafeEntryName(string name)
@@ -310,8 +315,11 @@ public sealed class BackupService(AppPaths paths)
         return Convert.ToHexStringLower(SHA256.HashData(stream));
     }
 
-    /// <summary>Copies one archive entry under <paramref name="dir"/>, refusing anything that would land outside it.</summary>
-    private static long ExtractEntry(ZipArchiveEntry entry, string dir, long written)
+    /// <summary>
+    /// Copies one archive entry under <paramref name="dir"/>, refusing anything that would land outside it.
+    /// The reader never yields more than the entry's declared length, which <see cref="ImportArchive"/> has already bounded.
+    /// </summary>
+    private static void ExtractEntry(ZipArchiveEntry entry, string dir)
     {
         var root = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
         var target = Path.GetFullPath(Path.Combine(dir, entry.FullName));
@@ -321,16 +329,7 @@ public sealed class BackupService(AppPaths paths)
 
         using var input = entry.Open();
         using var output = File.Create(target);
-        var buffer = new byte[81920];
-        int read;
-        while ((read = input.Read(buffer)) > 0)
-        {
-            written += read;
-            if (written > MaxExtractedBytes)
-                throw new BackupException("backup.badSize");
-            output.Write(buffer, 0, read);
-        }
-        return written;
+        input.CopyTo(output);
     }
 
     private static void AddFile(ZipArchive zip, string path, string entryName)
