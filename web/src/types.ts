@@ -200,6 +200,7 @@ export interface PokemonDetail {
   abilityHelpUrl: string | null;
   itemHelpUrl: string | null;
   learnset: Learnset;
+  family: EvolutionStage[];
 }
 
 export interface PokemonEdit {

@@ -5,8 +5,10 @@ import type { Meta, PokemonDetail, PokemonEdit, SlotRef } from "../types";
 import { useT } from "../I18nProvider";
 import { errorNotice, type Notice } from "../message";
 import type { MessageKey, Params } from "../i18n";
+import { EvolutionFamily } from "./EvolutionFamily";
 import { Learnset } from "./Learnset";
 import { MoveSelector } from "./MoveSelector";
+import { SectionBox } from "./BattleDetail";
 import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, type PickerOption } from "./common";
 
 type Tab = "main" | "stats" | "moves" | "origin" | "legality";
@@ -184,7 +186,7 @@ const numberOr = (text: string, fallback: number) => {
   return Number.isNaN(value) ? fallback : value;
 };
 
-function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy }: TabProps & {
+export function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy }: TabProps & {
   applyNow: (changes: PokemonEdit) => void;
   speciesOptions: PickerOption[];
   busy: boolean;
@@ -206,82 +208,89 @@ function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy }: Tab
   const gender = draft.gender ?? summary.gender;
 
   return (
-    <div className="form-grid">
-      <label className="field wide">
-        <span>{t("editor.species")}</span>
-        <Picker options={speciesOptions} value={summary.species} disabled={busy} ariaLabel={t("editor.species")} onChange={(species) => applyNow({ species })} />
-      </label>
-
-      {pk.options.forms.length > 1 && (
+    <>
+      <div className="form-grid">
         <label className="field wide">
-          <span>{t("editor.form")}</span>
-          <select value={summary.form} disabled={busy} onChange={(event) => applyNow({ form: Number(event.target.value) })}>
-            {pk.options.forms.map((f) => <option key={f.form} value={f.form}>{f.name}</option>)}
+          <span>{t("editor.species")}</span>
+          <Picker options={speciesOptions} value={summary.species} disabled={busy} ariaLabel={t("editor.species")} onChange={(species) => applyNow({ species })} />
+        </label>
+
+        {pk.options.forms.length > 1 && (
+          <label className="field wide">
+            <span>{t("editor.form")}</span>
+            <select value={summary.form} disabled={busy} onChange={(event) => applyNow({ form: Number(event.target.value) })}>
+              {pk.options.forms.map((f) => <option key={f.form} value={f.form}>{f.name}</option>)}
+            </select>
+          </label>
+        )}
+
+        <label className="field">
+          <span>{t("editor.nickname")}</span>
+          <input
+            value={draft.nickname ?? summary.nickname}
+            maxLength={meta.maxNicknameLength}
+            onChange={(event) => patch({ nickname: event.target.value })}
+            placeholder={summary.speciesName}
+          />
+        </label>
+
+        <label className="field">
+          <span>{t("editor.level")}</span>
+          <input type="number" min={1} max={100} value={draft.level ?? summary.level} onChange={(event) => patch({ level: numberOr(event.target.value, summary.level) })} />
+        </label>
+
+        <label className="field">
+          <span>{t("editor.nature")}</span>
+          <select value={draft.nature ?? pk.nature} onChange={(event) => patch({ nature: Number(event.target.value) })}>
+            {meta.natures.map((n) => <option key={n.id} value={n.id}>{natureLabel(n)}</option>)}
           </select>
         </label>
-      )}
 
-      <label className="field">
-        <span>{t("editor.nickname")}</span>
-        <input
-          value={draft.nickname ?? summary.nickname}
-          maxLength={meta.maxNicknameLength}
-          onChange={(event) => patch({ nickname: event.target.value })}
-          placeholder={summary.speciesName}
-        />
-      </label>
+        <label className="field">
+          <span>{t("editor.ability")} <HelpLink url={pk.abilityHelpUrl} label="?" title={t("common.dittobaseItem", { name: pk.abilityName })} /></span>
+          <select value={draft.abilityIndex ?? pk.abilityIndex} onChange={(event) => patch({ abilityIndex: Number(event.target.value) })}>
+            {pk.options.abilities.map((a) => (
+              <option key={a.index} value={a.index}>{a.hidden ? t("editor.hidden", { name: a.name }) : a.name}</option>
+            ))}
+          </select>
+        </label>
 
-      <label className="field">
-        <span>{t("editor.level")}</span>
-        <input type="number" min={1} max={100} value={draft.level ?? summary.level} onChange={(event) => patch({ level: numberOr(event.target.value, summary.level) })} />
-      </label>
+        <label className="field wide">
+          <span>{t("editor.heldItem")} <HelpLink url={pk.itemHelpUrl} label="?" title={t("common.dittobaseItem", { name: summary.heldItemName })} /></span>
+          <Picker options={itemOptions} value={draft.heldItem ?? summary.heldItem} ariaLabel={t("editor.heldItem")} onChange={(heldItem) => patch({ heldItem })} />
+        </label>
 
-      <label className="field">
-        <span>{t("editor.nature")}</span>
-        <select value={draft.nature ?? pk.nature} onChange={(event) => patch({ nature: Number(event.target.value) })}>
-          {meta.natures.map((n) => <option key={n.id} value={n.id}>{natureLabel(n)}</option>)}
-        </select>
-      </label>
-
-      <label className="field">
-        <span>{t("editor.ability")} <HelpLink url={pk.abilityHelpUrl} label="?" title={t("common.dittobaseItem", { name: pk.abilityName })} /></span>
-        <select value={draft.abilityIndex ?? pk.abilityIndex} onChange={(event) => patch({ abilityIndex: Number(event.target.value) })}>
-          {pk.options.abilities.map((a) => (
-            <option key={a.index} value={a.index}>{a.hidden ? t("editor.hidden", { name: a.name }) : a.name}</option>
-          ))}
-        </select>
-      </label>
-
-      <label className="field wide">
-        <span>{t("editor.heldItem")} <HelpLink url={pk.itemHelpUrl} label="?" title={t("common.dittobaseItem", { name: summary.heldItemName })} /></span>
-        <Picker options={itemOptions} value={draft.heldItem ?? summary.heldItem} ariaLabel={t("editor.heldItem")} onChange={(heldItem) => patch({ heldItem })} />
-      </label>
-
-      <div className="field">
-        <span>{t("editor.gender")}</span>
-        <div className="segmented">
-          {pk.options.genders.map((g) => (
-            <button key={g} type="button" className={gender === g ? "active" : ""} onClick={() => patch({ gender: g })}>
-              {g === 0 ? `♂ ${t("gender.male")}` : g === 1 ? `♀ ${t("gender.female")}` : t("gender.none")}
-            </button>
-          ))}
+        <div className="field">
+          <span>{t("editor.gender")}</span>
+          <div className="segmented">
+            {pk.options.genders.map((g) => (
+              <button key={g} type="button" className={gender === g ? "active" : ""} onClick={() => patch({ gender: g })}>
+                {g === 0 ? `♂ ${t("gender.male")}` : g === 1 ? `♀ ${t("gender.female")}` : t("gender.none")}
+              </button>
+            ))}
+          </div>
         </div>
+
+        <label className="field">
+          <span>{t("editor.friendship")}</span>
+          <input type="number" min={0} max={255} value={draft.friendship ?? pk.friendship} onChange={(event) => patch({ friendship: numberOr(event.target.value, pk.friendship) })} />
+        </label>
+
+        <label className="check">
+          <input type="checkbox" checked={draft.isShiny ?? summary.isShiny} onChange={(event) => patch({ isShiny: event.target.checked })} />
+          {t("editor.shiny")}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={draft.isEgg ?? summary.isEgg} onChange={(event) => patch({ isEgg: event.target.checked })} />
+          {t("editor.isEgg")}
+        </label>
       </div>
 
-      <label className="field">
-        <span>{t("editor.friendship")}</span>
-        <input type="number" min={0} max={255} value={draft.friendship ?? pk.friendship} onChange={(event) => patch({ friendship: numberOr(event.target.value, pk.friendship) })} />
-      </label>
-
-      <label className="check">
-        <input type="checkbox" checked={draft.isShiny ?? summary.isShiny} onChange={(event) => patch({ isShiny: event.target.checked })} />
-        {t("editor.shiny")}
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={draft.isEgg ?? summary.isEgg} onChange={(event) => patch({ isEgg: event.target.checked })} />
-        {t("editor.isEgg")}
-      </label>
-    </div>
+      <SectionBox label={t("editor.family")}>
+        <h3>{t("editor.family")}</h3>
+        <EvolutionFamily family={pk.family} current={summary} label={t("editor.family")} />
+      </SectionBox>
+    </>
   );
 }
 

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import type { EvolutionMember, FormOption, Matchup, MatchupEntry, TypeMultiplier } from "../types";
+import type { FormOption, Matchup, MatchupEntry, TypeMultiplier } from "../types";
 import type { DefenseGroup } from "../matchup";
 import type { MessageKey, Params } from "../i18n";
-import { MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefenses, isSameMember, rankTeam } from "../matchup";
+import { MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefenses, rankTeam } from "../matchup";
 import { AdvantagePill } from "./AdvantagePill";
 import { DangerPill } from "./DangerPill";
+import { EvolutionFamily } from "./EvolutionFamily";
 import { PokemonSprite, TypeBadge } from "./common";
 import { MoveStatsCells } from "./MoveStatsInfo";
 
@@ -127,22 +128,7 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, 
 
       <SectionBox label={t("battle.family")}>
         <h3>{t("battle.family")}</h3>
-        <ol className="battle-family" aria-label={t("battle.family")}>
-          {target.family.map((stage) => (
-            <li key={stage.stage} className="battle-family-stage">
-              <ul className="battle-family-members">
-                {stage.members.map((member) => (
-                  <FamilyMember
-                    key={`${member.species}-${member.form}`}
-                    member={member}
-                    current={isSameMember(member, target)}
-                    onSelect={() => onSelect(member.species, member.form)}
-                  />
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ol>
+        <EvolutionFamily family={target.family} current={target} label={t("battle.family")} onSelect={onSelect} />
       </SectionBox>
 
       <SectionBox label={t("battle.best")} wide>
@@ -188,19 +174,6 @@ function DefenseSection({ title, groups, t }: { title: string; groups: DefenseGr
         ))}
       </dl>
     </section>
-  );
-}
-
-function FamilyMember({ member, current, onSelect }: { member: EvolutionMember; current: boolean; onSelect: () => void }) {
-  const label = member.formName ? `${member.speciesName} · ${member.formName}` : member.speciesName;
-  return (
-    <li>
-      <button type="button" className={current ? "active" : ""} aria-pressed={current} title={label} onClick={onSelect}>
-        <PokemonSprite spriteKey={member.spriteKey} label={member.speciesName} size={48} />
-        <span className="small">{member.speciesName}</span>
-        {member.formName && <span className="muted small">{member.formName}</span>}
-      </button>
-    </li>
   );
 }
 
