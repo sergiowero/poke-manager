@@ -121,3 +121,8 @@ export function typeInto(input: FakeNode, value: string) {
 export function pressKey(target: FakeNode, key: string) {
   handlersOf(target).onKeyDown?.({ key, target, currentTarget: target, preventDefault() {}, stopPropagation() {} });
 }
+
+/** Picks a file in a file input: runs its onChange with the files a browser would report. */
+export function chooseFile(input: FakeNode, file: File | null) {
+  handlersOf(input).onChange?.({ target: { files: file ? [file] : [] }, currentTarget: input });
+}

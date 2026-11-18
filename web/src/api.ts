@@ -90,6 +90,12 @@ export const api = {
   restoreBackup: (backupId: string, force: boolean) =>
     request<unknown>("POST", `/api/backups/${backupId}/restore`, { force }),
   deleteBackup: (backupId: string) => request<void>("DELETE", `/api/backups/${backupId}`),
+  /** Where a backup downloads as a portable .zip. */
+  exportBackupUrl: (backupId: string) => `/api/backups/${encodeURIComponent(backupId)}/export`,
+  /** Registers a backup .zip (from another machine) as a new backup of the game. */
+  importBackup: (titleId: string, label: string, file: Blob) =>
+    request<BackupManifest>(
+      "POST", `/api/backups/import?titleId=${encodeURIComponent(titleId)}&label=${encodeURIComponent(label)}`, undefined, file),
 };
 
 export const pokemonSprite = (key: string) => `/api/sprites/pokemon/${key}.png`;

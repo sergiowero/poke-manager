@@ -237,5 +237,13 @@
   "backups.label": "Etiqueta",
   "backups.restore": "Restaurar",
   "backups.delete": "Borrar",
-  "backups.confirmDelete": "¿Borrar este backup? No se puede deshacer."
+  "backups.confirmDelete": "¿Borrar este backup? No se puede deshacer.",
+  "backups.reason.imported": "Importado",
+  "backups.export": "Exportar",
+  "backups.import": "Importar",
+  "backups.importFile": "Archivo de backup (.zip)",
+  "backups.importName": "Nombre del backup importado",
+  "backups.importNamePlaceholder": "Nombre (opcional); si lo dejas vacío se usa el del archivo",
+  "backups.importHint": "Exporta un backup para llevarlo a otra máquina e impórtalo aquí: aparecerá como un backup nuevo, con el nombre que elijas, y podrás restaurarlo como cualquier otro.",
+  "backups.imported": "Backup importado como una entrada nueva de la lista."
 }

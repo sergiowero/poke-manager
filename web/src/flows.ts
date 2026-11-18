@@ -33,6 +33,14 @@ export async function backupFlow(action: () => Promise<unknown>, done?: MessageK
   }
 }
 
+/** The name an imported backup gets: the one typed, or else the file's name without its .zip extension. */
+export function importLabel(typed: string, fileName: string): string {
+  const name = typed.trim();
+  if (name) return name;
+  const file = fileName.trim();
+  return file.toLowerCase().endsWith(".zip") ? file.slice(0, -4).trim() : file;
+}
+
 /** The banners a screen is showing. */
 export interface Messages {
   error: Notice | null;

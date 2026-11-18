@@ -41,7 +41,7 @@ Funciona en Windows, macOS y Linux.
 | **Entrenador** | Nombre, género, ID e ID secreto, dinero y tiempo jugado. |
 | **Mochila** | Edición por bolsillos con icono y nombre de cada objeto, con filtro por nombre (sin distinguir mayúsculas ni acentos); solo admite los objetos válidos de cada bolsillo y respeta las cantidades máximas. |
 | **Ayuda contextual** | Cada Pokémon, movimiento, objeto y habilidad enlaza a su ficha de [Dittobase](https://www.dittobase.com) para el juego de la partida abierta. |
-| **Backups** | Manuales desde la web o el CLI, y automáticos antes de cada guardado, restauración e intercambio. |
+| **Backups** | Manuales desde la web o el CLI, y automáticos antes de cada guardado, restauración e intercambio. Cada backup se puede **exportar** a un archivo `.zip` y ese archivo se puede **importar** en otra máquina (ver [Compartir backups entre máquinas](#compartir-backups-entre-máquinas)). |
 | **Intercambios** | Un comando abre dos instancias de Azahar, la principal y una desechable, unidas por una sala local. |
 
 ## Juegos compatibles
@@ -135,7 +135,7 @@ poke-manager trade [juego] [--source main|empty|backup:<id>] [--rom ruta] [--por
 | `doctor` | Muestra las rutas de Azahar detectadas y el ROM asociado a cada partida. |
 | `backup create` | Copia la partida tal como está en disco. |
 | `backup restore` | Restaura un backup; antes guarda el estado actual como otro backup. |
-| `backup prune` | Borra backups automáticos antiguos. Los manuales nunca se borran. |
+| `backup prune` | Borra backups automáticos antiguos. Los manuales y los importados nunca se borran. |
 | `trade` | Lanza dos instancias de Azahar para intercambiar. |
 
 `[juego]` acepta el id de título, la versión (`US`, `AS`, `X`…) o parte del nombre. Si solo hay una
@@ -181,6 +181,29 @@ El perfil desechable queda aislado del principal de esta forma:
 | Linux y macOS | Variables `XDG_DATA_HOME`, `XDG_CONFIG_HOME` y `XDG_CACHE_HOME` apuntando al perfil temporal. |
 
 El perfil recibe además un ID de consola nuevo, porque la sala no admite dos miembros con el mismo.
+
+## Compartir backups entre máquinas
+
+Para llevar una partida de un ordenador a otro, en la pantalla **Backups**:
+
+1. En la máquina de origen, pulsa **Exportar** en la fila del backup: se descarga un archivo
+   `poke-manager-backup-<id>.zip` con el `manifest.json`, la carpeta `data/` y, si el backup la tiene, `extdata/`.
+2. En la máquina de destino, elige ese `.zip` en el panel de importación, escribe un **nombre** para
+   identificarlo (si lo dejas vacío se usa el nombre del archivo sin `.zip`) y pulsa **Importar**.
+3. El backup aparece en la lista como una entrada nueva de tipo **Importado**, con ese nombre, y se
+   restaura como cualquier otro (antes se crea el backup de seguridad habitual).
+
+Reglas:
+
+- Importar nunca sobrescribe un backup existente: cada importación crea un backup nuevo, aunque sea el mismo archivo.
+- Solo se aceptan archivos exportados por Poke Manager del **mismo juego** que el de la pantalla; un `.zip`
+  que no lo sea, esté corrupto (la partida no coincide con su SHA-256), vacío, contenga rutas que salgan de
+  la carpeta del backup o supere los 64 MB se rechaza con un mensaje y no deja nada en la carpeta de backups.
+- Los backups importados, igual que los manuales, nunca se borran con `backup prune`.
+- Exportar no modifica el backup ni la partida.
+
+La API lo expone como `GET /api/backups/{id}/export` (`application/zip`) y
+`POST /api/backups/import?titleId=<juego>&label=<nombre>` con el `.zip` como cuerpo de la petición.
 
 ## Seguridad de tus partidas
 

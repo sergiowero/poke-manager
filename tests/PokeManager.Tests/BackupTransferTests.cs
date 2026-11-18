@@ -361,4 +361,17 @@ public sealed class BackupTransferTests : IDisposable
     [InlineData(BackupReason.Imported, false)]
     public void Only_the_before_reasons_are_automatic(string reason, bool automatic) =>
         Assert.Equal(automatic, BackupReason.IsAutomatic(reason));
+
+    [Theory]
+    [InlineData("backup.invalidFile")]
+    [InlineData("backup.corrupt")]
+    [InlineData("backup.badSize")]
+    public void The_new_server_texts_exist_in_spanish_and_english(string key)
+    {
+        var (es, en) = PokeManager.Core.Localization.Texts.Raw(key);
+
+        Assert.False(string.IsNullOrWhiteSpace(es));
+        Assert.False(string.IsNullOrWhiteSpace(en));
+        Assert.NotEqual(es, en);
+    }
 }
