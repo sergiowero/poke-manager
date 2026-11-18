@@ -45,14 +45,14 @@ public sealed class BackupTransferTests : IDisposable
         return buffer.ToArray();
     }
 
-    private static byte[] Zip(IEnumerable<(string Name, byte[] Data)> entries)
+    private static byte[] Zip(IEnumerable<(string Name, byte[] Data)> entries, CompressionLevel level = CompressionLevel.Optimal)
     {
         using var buffer = new MemoryStream();
         using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
         {
             foreach (var (name, data) in entries)
             {
-                using var stream = zip.CreateEntry(name).Open();
+                using var stream = zip.CreateEntry(name, level).Open();
                 stream.Write(data);
             }
         }
@@ -337,6 +337,42 @@ public sealed class BackupTransferTests : IDisposable
         var game = SourceGame(withExtData: false);
         var archive = Export(Machine(_source), Machine(_source).Create(game).Id);
         var backups = new BackupService(_other.Paths) { MaxExtractedLimit = 16 };
+        Directory.CreateDirectory(backups.Root);
+        var before = Snapshot(backups);
+
+        var error = Assert.Throws<BackupException>(() => backups.Import(new MemoryStream(archive), game.TitleId, "x", null));
+
+        Assert.Equal("backup.badSize", error.Key);
+        Assert.Equal(before, Snapshot(backups));
+    }
+
+    /// <summary>Rewrites the uncompressed size the central directory declares for one entry, leaving its real data alone.</summary>
+    private static void DeclareLength(byte[] archive, string name, uint declared)
+    {
+        var key = Encoding.UTF8.GetBytes(name);
+        for (var i = 0; i + 46 + key.Length <= archive.Length; i++)
+        {
+            if (BitConverter.ToUInt32(archive, i) != 0x02014b50 || !archive.AsSpan(i + 46, key.Length).SequenceEqual(key))
+                continue;
+            BitConverter.GetBytes(declared).CopyTo(archive, i + 24);
+            return;
+        }
+        throw new InvalidOperationException($"{name} not in the central directory");
+    }
+
+    [Fact]
+    public void An_entry_that_holds_more_than_it_declares_is_rejected_and_creates_nothing()
+    {
+        var game = SourceGame(withExtData: false);
+        var original = Machine(_source).Create(game);
+        var save = Entries(Export(Machine(_source), original.Id)).Single(e => e.Name == "data/00000001/main").Data;
+        var archive = Zip([
+            ("manifest.json", Manifest(original with { HasExtData = true })),
+            ("data/00000001/main", save),
+            ("extdata/big.bin", new byte[64 * 1024]),
+        ], CompressionLevel.NoCompression);
+        DeclareLength(archive, "extdata/big.bin", 8);
+        var backups = new BackupService(_other.Paths) { MaxExtractedLimit = save.Length + 1024 };
         Directory.CreateDirectory(backups.Root);
         var before = Snapshot(backups);
 

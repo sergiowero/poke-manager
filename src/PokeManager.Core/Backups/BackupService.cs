@@ -226,8 +226,9 @@ public sealed class BackupService(AppPaths paths)
             Directory.CreateDirectory(Path.Combine(dir, DataFolder));
             if (hasExt)
                 Directory.CreateDirectory(Path.Combine(dir, ExtDataFolder));
+            var budget = MaxExtractedLimit;
             foreach (var entry in payload)
-                ExtractEntry(entry, dir);
+                budget = ExtractEntry(entry, dir, budget);
 
             var manifest = original with
             {
@@ -317,9 +318,12 @@ public sealed class BackupService(AppPaths paths)
 
     /// <summary>
     /// Copies one archive entry under <paramref name="dir"/>, refusing anything that would land outside it.
-    /// The reader never yields more than the entry's declared length, which <see cref="ImportArchive"/> has already bounded.
+    /// The bytes actually written are counted, not the declared sizes (a crafted archive can lie about them, and
+    /// stored or overlapping entries can yield more than they declare): an entry that yields more than it declared
+    /// is too big, and the running <paramref name="budget"/> shared by all entries is the real expanded-size bound.
+    /// Returns what is left of the budget.
     /// </summary>
-    private static void ExtractEntry(ZipArchiveEntry entry, string dir)
+    private static long ExtractEntry(ZipArchiveEntry entry, string dir, long budget)
     {
         var root = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
         var target = Path.GetFullPath(Path.Combine(dir, entry.FullName));
@@ -329,7 +333,18 @@ public sealed class BackupService(AppPaths paths)
 
         using var input = entry.Open();
         using var output = File.Create(target);
-        input.CopyTo(output);
+        var buffer = new byte[81920];
+        long written = 0;
+        int read;
+        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            written += read;
+            if (written > entry.Length || read > budget)
+                throw new BackupException("backup.badSize");
+            budget -= read;
+            output.Write(buffer, 0, read);
+        }
+        return budget;
     }
 
     private static void AddFile(ZipArchive zip, string path, string entryName)
