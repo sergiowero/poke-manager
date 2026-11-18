@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.Features;
 using PokeManager.Core;
 using PokeManager.Core.Azahar;
 using PokeManager.Core.Backups;
@@ -161,6 +162,37 @@ public static class Api
 
         api.MapPost("/backups", (CreateBackupRequest request, AzaharLocator locator, BackupService backups, LanguageSettings language) =>
             backups.Create(RequireGame(locator, language, request.GameId), BackupReason.Manual, request.Label));
+
+        api.MapGet("/backups/{backupId}/export", (string backupId, BackupService backups) =>
+        {
+            using var buffer = new MemoryStream();
+            backups.Export(backupId, buffer);
+            return Results.File(buffer.ToArray(), "application/zip", $"poke-manager-backup-{backupId}.zip");
+        });
+
+        api.MapPost("/backups/import", async (string? titleId, string? label, string? fileName, HttpRequest request, BackupService backups) =>
+        {
+            // Kestrel's default body limit (30 MB) is lower than ours, so raise it here and enforce our own below.
+            var limit = request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
+            if (limit is { IsReadOnly: false })
+                limit.MaxRequestBodySize = BackupService.MaxArchiveBytes + 1;
+            if (request.ContentLength > BackupService.MaxArchiveBytes)
+                throw new BackupException("backup.badSize");
+
+            using var buffer = new MemoryStream();
+            var chunk = new byte[81920];
+            int read;
+            while ((read = await request.Body.ReadAsync(chunk)) > 0)
+            {
+                if (buffer.Length + read > BackupService.MaxArchiveBytes)
+                    throw new BackupException("backup.badSize");
+                buffer.Write(chunk, 0, read);
+            }
+            if (buffer.Length == 0)
+                throw new BackupException("backup.badSize");
+            buffer.Position = 0;
+            return backups.Import(buffer, titleId, label, fileName);
+        });
 
         api.MapPost("/backups/{backupId}/restore", (string backupId, RestoreRequest? request, AzaharLocator locator,
             BackupService backups, SessionStore sessions, LanguageSettings language) =>

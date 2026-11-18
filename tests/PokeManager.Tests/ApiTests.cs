@@ -222,6 +222,101 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_backup_exported_here_imports_on_another_machine_and_restores_there()
+    {
+        var backup = (await (await _http.PostAsJsonAsync("/api/backups", new CreateBackupRequest(_game, "viaje"))).Content.ReadFromJsonAsync<BackupManifest>(Json))!;
+        var export = await _http.GetAsync($"/api/backups/{backup.Id}/export");
+        export.EnsureSuccessStatusCode();
+        Assert.Equal("application/zip", export.Content.Headers.ContentType!.MediaType);
+        Assert.EndsWith(".zip", export.Content.Headers.ContentDisposition!.FileNameStar ?? export.Content.Headers.ContentDisposition.FileName);
+        Assert.Contains(backup.Id, export.Content.Headers.ContentDisposition.FileNameStar ?? export.Content.Headers.ContentDisposition.FileName);
+        var archive = await export.Content.ReadAsByteArrayAsync();
+        var originalSave = File.ReadAllBytes(SaveFile(_azahar));
+
+        using var machine = new FakeAzahar();
+        var otherGame = machine.AddGame(GameVersion.US, trainer: "Otro");
+        await using var other = await StartServer(machine);
+        var differentSave = File.ReadAllBytes(otherGame.SavePath);
+
+        var import = await other.Http.PostAsync($"/api/backups/import?titleId={backup.TitleId}&label=Partida%20de%20Juan", new ByteArrayContent(archive));
+        import.EnsureSuccessStatusCode();
+        var imported = (await import.Content.ReadFromJsonAsync<BackupManifest>(Json))!;
+        Assert.Equal(BackupReason.Imported, imported.Reason);
+        Assert.Equal("Partida de Juan", imported.Label);
+        Assert.Equal(backup.Sha256, imported.Sha256);
+        Assert.Equal([imported.Id], (await other.Http.GetFromJsonAsync<List<BackupManifest>>($"/api/backups?titleId={backup.TitleId}", Json))!.Select(b => b.Id));
+
+        (await other.Http.PostAsJsonAsync($"/api/backups/{imported.Id}/restore", new RestoreRequest(Force: true))).EnsureSuccessStatusCode();
+
+        Assert.Equal(originalSave, File.ReadAllBytes(otherGame.SavePath));
+        var all = (await other.Http.GetFromJsonAsync<List<BackupManifest>>("/api/backups", Json))!;
+        Assert.Contains(all, b => b.Reason == BackupReason.BeforeRestore);
+        Assert.Equal(differentSave, File.ReadAllBytes(Path.Combine(machine.Paths.BackupsDir, all.Single(b => b.Reason == BackupReason.BeforeRestore).Id, "data", "00000001", "main")));
+    }
+
+    [Theory]
+    [InlineData("no-existe", "No existe el backup 'no-existe'.")]
+    [InlineData("a..b", "Identificador de backup no válido: 'a..b'.")]
+    public async Task Exporting_an_unknown_or_invalid_backup_is_a_localized_error(string id, string message)
+    {
+        var response = await _http.GetAsync($"/api/backups/{id}/export");
+
+        Assert.False(response.IsSuccessStatusCode);
+        Assert.Equal(message, (await response.Content.ReadFromJsonAsync<ErrorResponse>(Json))!.Error);
+    }
+
+    [Fact]
+    public async Task Importing_an_empty_or_too_large_body_is_a_localized_error_and_creates_nothing()
+    {
+        var empty = await _http.PostAsync($"/api/backups/import?titleId={FakeAzahar.UltraSunTitle}", new ByteArrayContent([]));
+        var huge = await _http.PostAsync($"/api/backups/import?titleId={FakeAzahar.UltraSunTitle}", new ByteArrayContent(new byte[BackupService.MaxArchiveBytes + 1]));
+
+        foreach (var response in new[] { empty, huge })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal("El archivo de backup está vacío o es demasiado grande.", (await response.Content.ReadFromJsonAsync<ErrorResponse>(Json))!.Error);
+        }
+        Assert.Empty(await Get<List<BackupManifest>>("/api/backups"));
+    }
+
+    [Fact]
+    public async Task Importing_something_that_is_not_a_backup_or_is_from_another_game_is_refused_in_the_active_language()
+    {
+        (await _http.PutAsJsonAsync("/api/language", new LanguageRequest("en"))).EnsureSuccessStatusCode();
+        var backup = (await (await _http.PostAsJsonAsync("/api/backups", new CreateBackupRequest(_game, null))).Content.ReadFromJsonAsync<BackupManifest>(Json))!;
+        var archive = await _http.GetByteArrayAsync($"/api/backups/{backup.Id}/export");
+
+        var junk = await _http.PostAsync($"/api/backups/import?titleId={backup.TitleId}", new ByteArrayContent("not a zip"u8.ToArray()));
+        var otherGame = await _http.PostAsync("/api/backups/import?titleId=0004000000055d00", new ByteArrayContent(archive));
+
+        Assert.Equal("The file is not a valid Poke Manager backup file.", (await junk.Content.ReadFromJsonAsync<ErrorResponse>(Json))!.Error);
+        Assert.Contains("is for", (await otherGame.Content.ReadFromJsonAsync<ErrorResponse>(Json))!.Error);
+        Assert.Single(await Get<List<BackupManifest>>("/api/backups"));
+    }
+
+    private static string SaveFile(FakeAzahar azahar) => azahar.SavePath(FakeAzahar.UltraSunTitle);
+
+    private sealed class Server(WebApplication app, HttpClient http) : IAsyncDisposable
+    {
+        public HttpClient Http { get; } = http;
+
+        public async ValueTask DisposeAsync()
+        {
+            Http.Dispose();
+            await app.StopAsync();
+            await app.DisposeAsync();
+        }
+    }
+
+    private static async Task<Server> StartServer(FakeAzahar azahar)
+    {
+        var app = ServerApp.Build(new ServerOptions { Port = 0, AzaharUserDir = azahar.UserDir, Paths = azahar.Paths, SpriteHttpHandler = new StubSprites() });
+        await app.StartAsync();
+        var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        return new Server(app, new HttpClient { BaseAddress = new Uri(address) });
+    }
+
+    [Fact]
     public async Task Requests_from_other_sites_are_refused()
     {
         var crossOrigin = new HttpRequestMessage(HttpMethod.Post, "/api/saves/open") { Content = JsonContent.Create(new OpenRequest(_game)) };
