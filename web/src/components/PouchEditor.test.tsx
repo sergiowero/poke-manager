@@ -244,6 +244,32 @@ describe("el bolsillo de la Mochila con casillas, montado de verdad", () => {
       expect(view.quantity("Revivir")).toBe("1");
     });
 
+    test("AC-5: seleccionar todos con filtro marca solo la visible; al vaciar el filtro las ocultas siguen sin marcar", () => {
+      const view = mount(pouchWith(three));
+      const box = (name: string) => view.rowBox(name) as FakeNode & { checked: boolean };
+      view.filter("anti");
+      view.press(view.headerBox());
+      view.filter("");
+      expect(box("Antídoto").checked).toBe(true);
+      expect(box("Poción").checked).toBe(false);
+      expect(box("Revivir").checked).toBe(false);
+      expect(view.buttonText("Quitar seleccionados").text).toBe("Quitar seleccionados (1)");
+    });
+
+    test("AC-5: una segunda pulsación de la casilla general con filtro desmarca solo las visibles", () => {
+      const view = mount(pouchWith(three));
+      const box = (name: string) => view.rowBox(name) as FakeNode & { checked: boolean };
+      view.press(view.rowBox("Poción"));
+      view.filter("anti");
+      view.press(view.headerBox());
+      view.press(view.headerBox());
+      view.filter("");
+      expect(box("Antídoto").checked).toBe(false);
+      expect(box("Poción").checked).toBe(false);
+      expect(box("Revivir").checked).toBe(false);
+      expect(view.buttonText("Quitar seleccionados").text).toBe("Quitar seleccionados (0)");
+    });
+
     test("AC-6: con solo Revivir visible, cambiar su cantidad y quitar su fila afectan a Revivir", () => {
       const view = mount(pouchWith([slot(1, "Poción", 5), slot(2, "Antídoto", 3), slot(3, "Revivir", 1)]));
       view.filter("reviv");
