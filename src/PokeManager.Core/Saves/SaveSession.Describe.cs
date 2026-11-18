@@ -175,7 +175,8 @@ public sealed partial class SaveSession
             options.HelpUrl,
             pk.Ability > 0 ? DittobaseLinks.Ability(version, pk.Ability) : null,
             pk.HeldItem > 0 ? DittobaseLinks.Item(version, pk.HeldItem) : null,
-            DescribeLearnset(pk, (byte)options.Form));
+            DescribeLearnset(pk, (byte)options.Form),
+            BuildFamily(pk.Species, (byte)options.Form));
     }
 
     private MoveSlot DescribeMove(ushort move, int pp, int ppUps, PKM pk)
