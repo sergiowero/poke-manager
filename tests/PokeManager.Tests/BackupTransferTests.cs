@@ -212,6 +212,24 @@ public sealed class BackupTransferTests : IDisposable
     }
 
     [Fact]
+    public void Creating_and_importing_at_the_same_time_never_share_an_id_nor_lose_a_backup()
+    {
+        var game = SourceGame(withExtData: false);
+        var archive = Export(Machine(_source), Machine(_source).Create(game).Id);
+        var backups = Machine(_other);
+        var target = _other.AddGame(GameVersion.US);
+
+        var results = Enumerable.Range(0, 24).AsParallel().WithDegreeOfParallelism(8)
+            .Select(i => i % 2 == 0
+                ? backups.Create(target)
+                : backups.Import(new MemoryStream(archive), game.TitleId, "x", null))
+            .ToList();
+
+        Assert.Equal(24, results.Select(r => r.Id).Distinct().Count());
+        Assert.Equal(24, backups.List(game.TitleId).Count);
+    }
+
+    [Fact]
     public void Importing_never_overwrites_an_existing_backup_that_has_the_id_of_the_moment()
     {
         var game = SourceGame(withExtData: false);

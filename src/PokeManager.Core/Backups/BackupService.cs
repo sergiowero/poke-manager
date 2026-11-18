@@ -62,10 +62,7 @@ public sealed class BackupService(AppPaths paths)
         if (!Directory.Exists(game.DataDir))
             throw new BackupException("backup.noDataDir", game.DataDir);
 
-        var created = DateTime.UtcNow;
-        var id = NextId(game.TitleId, created);
-        var dir = Path.Combine(Root, id);
-        Directory.CreateDirectory(dir);
+        var (id, dir, created) = ClaimFolder(game.TitleId);
         try
         {
             CopyDirectory(game.DataDir, Path.Combine(dir, DataFolder));
@@ -218,37 +215,31 @@ public sealed class BackupService(AppPaths paths)
         var payload = files.Values.Where(e => e.FullName.StartsWith(DataFolder + "/", StringComparison.Ordinal)
             || e.FullName.StartsWith(ExtDataFolder + "/", StringComparison.Ordinal)).ToList();
 
-        lock (_idLock)
+        var (id, dir, created) = ClaimFolder(original.TitleId);
+        try
         {
-            var created = DateTime.UtcNow;
-            var id = NextId(original.TitleId, created);
-            var dir = Path.Combine(Root, id);
-            Directory.CreateDirectory(dir);
-            try
-            {
-                Directory.CreateDirectory(Path.Combine(dir, DataFolder));
-                if (hasExt)
-                    Directory.CreateDirectory(Path.Combine(dir, ExtDataFolder));
-                long written = 0;
-                foreach (var entry in payload)
-                    written = ExtractEntry(entry, dir, written);
+            Directory.CreateDirectory(Path.Combine(dir, DataFolder));
+            if (hasExt)
+                Directory.CreateDirectory(Path.Combine(dir, ExtDataFolder));
+            long written = 0;
+            foreach (var entry in payload)
+                written = ExtractEntry(entry, dir, written);
 
-                var manifest = original with
-                {
-                    Id = id,
-                    CreatedUtc = created,
-                    Reason = BackupReason.Imported,
-                    Label = chosenLabel,
-                    HasExtData = hasExt,
-                };
-                File.WriteAllText(Path.Combine(dir, ManifestName), JsonSerializer.Serialize(manifest, Json));
-                return manifest;
-            }
-            catch
+            var manifest = original with
             {
-                TryDelete(dir);
-                throw;
-            }
+                Id = id,
+                CreatedUtc = created,
+                Reason = BackupReason.Imported,
+                Label = chosenLabel,
+                HasExtData = hasExt,
+            };
+            File.WriteAllText(Path.Combine(dir, ManifestName), JsonSerializer.Serialize(manifest, Json));
+            return manifest;
+        }
+        catch
+        {
+            TryDelete(dir);
+            throw;
         }
     }
 
@@ -377,13 +368,23 @@ public sealed class BackupService(AppPaths paths)
         return dir;
     }
 
-    private string NextId(string titleId, DateTime created)
+    /// <summary>
+    /// Picks a free id and creates its folder in one step, so two backups taken in the same second
+    /// (a Create and an Import, say) can never share a folder and one cannot delete the other on failure.
+    /// </summary>
+    private (string Id, string Dir, DateTime Created) ClaimFolder(string titleId)
     {
-        var stem = $"{titleId[^8..]}-{created:yyyyMMdd-HHmmss}";
-        var id = stem;
-        for (var i = 2; Directory.Exists(Path.Combine(Root, id)); i++)
-            id = $"{stem}-{i}";
-        return id;
+        lock (_idLock)
+        {
+            var created = DateTime.UtcNow;
+            var stem = $"{titleId[^8..]}-{created:yyyyMMdd-HHmmss}";
+            var id = stem;
+            for (var i = 2; Directory.Exists(Path.Combine(Root, id)); i++)
+                id = $"{stem}-{i}";
+            var dir = Path.Combine(Root, id);
+            Directory.CreateDirectory(dir);
+            return (id, dir, created);
+        }
     }
 
     private static BackupManifest? ReadManifest(string dir)

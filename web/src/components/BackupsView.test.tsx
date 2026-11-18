@@ -138,6 +138,21 @@ describe("importing a backup file, mounted for real", () => {
     expect(view.disabled()).toBe(false);
   });
 
+  test("AC-15: while the import is running the button is disabled and a second click imports nothing more", async () => {
+    let finish = () => {};
+    const view = mount(() => new Promise((resolve) => { finish = () => resolve({}); }));
+    view.choose(zip);
+
+    await view.pressImport();
+    expect(view.disabled()).toBe(true);
+    await view.pressImport();
+    expect(view.imports).toHaveLength(1);
+
+    await act(async () => { finish(); });
+    expect(view.imports).toHaveLength(1);
+    expect(view.text()).toContain("Backup importado");
+  });
+
   test("AC-16: without a file the Import button is disabled and does nothing", async () => {
     const view = mount(async () => ({}));
     expect(view.disabled()).toBe(true);

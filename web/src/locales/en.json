@@ -245,5 +245,6 @@
   "backups.importName": "Name of the imported backup",
   "backups.importNamePlaceholder": "Name (optional); the file's name is used when left empty",
   "backups.importHint": "Export a backup to take it to another machine and import it here: it appears as a new backup with the name you choose, and you can restore it like any other.",
+  "backups.importing": "Importing…",
   "backups.imported": "Backup imported as a new entry in the list."
 }

@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useState } from "react";
+import { useMemo, useReducer, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import type { BackupReason, GameDto, ItemSlot, Pouch, Status, Trainer, TrainerEdit } from "../types";
@@ -336,6 +336,9 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
   const [importName, setImportName] = useState("");
   // The file input cannot be emptied from React, so a new key gives a fresh, empty one after an import.
   const [fileInputKey, setFileInputKey] = useState(0);
+  // A ref as well as state: a second click can land before React re-renders the disabled button.
+  const importing = useRef(false);
+  const [importBusy, setImportBusy] = useState(false);
   const [{ error, notice }, messages] = useReducer(messagesReducer, {
     ...noMessages, error: start.error ?? null, notice: start.notice ?? null,
   });
@@ -355,11 +358,18 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
   };
 
   const importChosen = async () => {
-    if (!file) return;
-    if (await run(() => api.importBackup(gameId, importLabel(importName, file.name), file), "backups.imported")) {
-      setFile(null);
-      setImportName("");
-      setFileInputKey((key) => key + 1);
+    if (!file || importing.current) return;
+    importing.current = true;
+    setImportBusy(true);
+    try {
+      if (await run(() => api.importBackup(gameId, importLabel(importName, file.name), file), "backups.imported")) {
+        setFile(null);
+        setImportName("");
+        setFileInputKey((key) => key + 1);
+      }
+    } finally {
+      importing.current = false;
+      setImportBusy(false);
     }
   };
 
@@ -382,6 +392,7 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
       <section className="panel pouch-toolbar">
         <input
           key={fileInputKey}
+          className="grow file-input"
           type="file"
           accept=".zip,application/zip"
           aria-label={t("backups.importFile")}
@@ -394,11 +405,13 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
           value={importName}
           onChange={(event) => setImportName(event.target.value)}
         />
-        <button type="button" disabled={!file} onClick={() => void importChosen()}>{t("backups.import")}</button>
+        <button type="button" disabled={!file || importBusy} onClick={() => void importChosen()}>{t("backups.import")}</button>
       </section>
+      {importBusy && <p className="hint" role="status">{t("backups.importing")}</p>}
       <p className="hint">{t("backups.importHint")}</p>
       {backups.data?.length === 0 && <p className="muted">{t("backups.none")}</p>}
       {backups.data && backups.data.length > 0 && (
+        <div className="table-scroll">
         <table className="item-table">
           <thead>
             <tr><th>{t("backups.date")}</th><th>{t("backups.type")}</th><th>{t("backups.trainer")}</th><th>{t("backups.time")}</th><th>{t("backups.label")}</th><th /></tr>
@@ -428,6 +441,7 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );
