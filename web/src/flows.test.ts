@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { api, errorMessage } from "./api";
-import { backupFlow, messagesReducer, runBackup, runSave, saveFlow, type Messages, type MessagesAction } from "./flows";
+import { backupFlow, importLabel, messagesReducer, runBackup, runSave, saveFlow, type Messages, type MessagesAction } from "./flows";
 import { setCurrentLanguage } from "./i18n";
 import { errorNotice, noticeText, reloadedNotice, type Notice } from "./message";
 
@@ -127,5 +127,15 @@ describe("what the banners hold after a handler runs", () => {
     const state = { error: errorNotice(new Error("x")), notice: reloadedNotice(), canForce: false };
     expect(messagesReducer(state, { type: "dismissError" }).notice).toBe(state.notice);
     expect(messagesReducer(state, { type: "dismissNotice" }).error).toBe(state.error);
+  });
+});
+
+describe("naming an imported backup", () => {
+  test("the typed name wins, trimmed", () => expect(importLabel("  Partida de Juan ", "x.zip")).toBe("Partida de Juan"));
+
+  test("an empty or blank name falls back to the file name without the .zip extension", () => {
+    expect(importLabel("", "Partida de Juan.zip")).toBe("Partida de Juan");
+    expect(importLabel("   ", "copia.final.ZIP")).toBe("copia.final");
+    expect(importLabel("", "sin-extension")).toBe("sin-extension");
   });
 });

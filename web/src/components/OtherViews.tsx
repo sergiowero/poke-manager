@@ -1,11 +1,11 @@
-import { useMemo, useReducer, useState } from "react";
+import { useMemo, useReducer, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
-import type { GameDto, ItemSlot, Pouch, Status, Trainer, TrainerEdit } from "../types";
+import type { BackupReason, GameDto, ItemSlot, Pouch, Status, Trainer, TrainerEdit } from "../types";
 import { useI18n, useT } from "../I18nProvider";
 import type { MessageKey } from "../i18n";
 import { errorNotice, type Notice } from "../message";
-import { messagesReducer, noMessages, runBackup } from "../flows";
+import { importLabel, messagesReducer, noMessages, runBackup } from "../flows";
 import { filterSlots, headerState, pruneSelection, relabelSlots, removeSelected, toggleAll, toggleSelected, type Selection } from "../pouch";
 import { ErrorBanner, HelpLink, NoticeBanner, ItemSprite, Picker, type PickerOption } from "./common";
 
@@ -314,8 +314,9 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
 
 // ----- Backups --------------------------------------------------------------------------------
 
-const REASON_KEYS: Record<string, MessageKey> = {
+const REASON_KEYS: Record<BackupReason, MessageKey> = {
   manual: "backups.reason.manual",
+  imported: "backups.reason.imported",
   "before-write": "backups.reason.before-write",
   "before-restore": "backups.reason.before-restore",
   "before-trade": "backups.reason.before-trade",
@@ -331,6 +332,13 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
   const client = useQueryClient();
   const backups = useQuery({ queryKey: ["backups", gameId], queryFn: () => api.backups(gameId) });
   const [label, setLabel] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [importName, setImportName] = useState("");
+  // The file input cannot be emptied from React, so a new key gives a fresh, empty one after an import.
+  const [fileInputKey, setFileInputKey] = useState(0);
+  // A ref as well as state: a second click can land before React re-renders the disabled button.
+  const importing = useRef(false);
+  const [importBusy, setImportBusy] = useState(false);
   const [{ error, notice }, messages] = useReducer(messagesReducer, {
     ...noMessages, error: start.error ?? null, notice: start.notice ?? null,
   });
@@ -349,6 +357,22 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
     if (await run(() => api.restoreBackup(id, false), "backups.restored")) onRestored();
   };
 
+  const importChosen = async () => {
+    if (!file || importing.current) return;
+    importing.current = true;
+    setImportBusy(true);
+    try {
+      if (await run(() => api.importBackup(gameId, importLabel(importName, file.name), file), "backups.imported")) {
+        setFile(null);
+        setImportName("");
+        setFileInputKey((key) => key + 1);
+      }
+    } finally {
+      importing.current = false;
+      setImportBusy(false);
+    }
+  };
+
   return (
     <div className="page">
       <h1>{t("backups.title")}</h1>
@@ -365,8 +389,29 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
         </button>
       </section>
       <p className="hint">{t("backups.hint")}</p>
+      <section className="panel pouch-toolbar">
+        <input
+          key={fileInputKey}
+          className="grow file-input"
+          type="file"
+          accept=".zip,application/zip"
+          aria-label={t("backups.importFile")}
+          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+        />
+        <input
+          className="grow"
+          placeholder={t("backups.importNamePlaceholder")}
+          aria-label={t("backups.importName")}
+          value={importName}
+          onChange={(event) => setImportName(event.target.value)}
+        />
+        <button type="button" disabled={!file || importBusy} onClick={() => void importChosen()}>{t("backups.import")}</button>
+      </section>
+      {importBusy && <p className="hint" role="status">{t("backups.importing")}</p>}
+      <p className="hint">{t("backups.importHint")}</p>
       {backups.data?.length === 0 && <p className="muted">{t("backups.none")}</p>}
       {backups.data && backups.data.length > 0 && (
+        <div className="table-scroll">
         <table className="item-table">
           <thead>
             <tr><th>{t("backups.date")}</th><th>{t("backups.type")}</th><th>{t("backups.trainer")}</th><th>{t("backups.time")}</th><th>{t("backups.label")}</th><th /></tr>
@@ -381,6 +426,7 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
                 <td>{b.label ?? ""}</td>
                 <td className="row-actions">
                   <button type="button" onClick={() => void restore(b.id)}>{t("backups.restore")}</button>
+                  <a className="button" href={api.exportBackupUrl(b.id)} download>{t("backups.export")}</a>
                   <button
                     type="button"
                     className="link-button danger-text"
@@ -395,6 +441,7 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

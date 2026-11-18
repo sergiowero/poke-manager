@@ -326,6 +326,9 @@ export interface Pouch {
   legalItems: ItemOption[];
 }
 
+/** Why a backup exists; only the three "before-*" ones are automatic (and prunable). */
+export type BackupReason = "manual" | "before-write" | "before-restore" | "before-trade" | "imported";
+
 export interface BackupManifest {
   id: string;
   titleId: string;
@@ -334,7 +337,7 @@ export interface BackupManifest {
   trainerName: string;
   playTime: string;
   createdUtc: string;
-  reason: string;
+  reason: BackupReason;
   label: string | null;
 }
 
