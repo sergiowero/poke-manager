@@ -68,14 +68,21 @@ export interface PickerOption {
 
 const MAX_RESULTS = 80;
 
-/** Searchable drop-down showing an icon and name for every choice, with a help link per row. */
-export function Picker({ options, value, onChange, placeholder, disabled, ariaLabel }: {
+/**
+ * Searchable drop-down showing an icon and name for every choice, with a help link per row.
+ * `renderOption` and `renderValue` replace how a row and the chosen value are drawn (the help link, search and keys stay the same);
+ * `className` is added to the root so a specialised picker can restyle it.
+ */
+export function Picker({ options, value, onChange, placeholder, disabled, ariaLabel, className, renderOption, renderValue }: {
   options: PickerOption[];
   value: number | null;
   onChange: (id: number) => void;
   placeholder?: string;
   disabled?: boolean;
   ariaLabel?: string;
+  className?: string;
+  renderOption?: (option: PickerOption, selected: boolean) => ReactNode;
+  renderValue?: (option: PickerOption) => ReactNode;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -106,7 +113,7 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
   };
 
   return (
-    <div className="picker" ref={root}>
+    <div className={className ? `picker ${className}` : "picker"} ref={root}>
       <button
         type="button"
         className="picker-button"
@@ -117,10 +124,12 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
         onClick={() => setOpen((o) => !o)}
       >
         {current ? (
-          <>
-            {current.icon}
-            <span className="picker-name" title={current.name}>{current.name}</span>
-          </>
+          renderValue ? renderValue(current) : (
+            <>
+              {current.icon}
+              <span className="picker-name" title={current.name}>{current.name}</span>
+            </>
+          )
         ) : (
           <span className="picker-placeholder">{placeholder ?? t("common.choose")}</span>
         )}
@@ -152,9 +161,13 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
                 onMouseEnter={() => setActive(index)}
                 onClick={() => choose(option)}
               >
-                {option.icon}
-                <span className="picker-name" title={option.name}>{option.name}</span>
-                {option.detail && <span className="picker-detail">{option.detail}</span>}
+                {renderOption ? renderOption(option, option.id === value) : (
+                  <>
+                    {option.icon}
+                    <span className="picker-name" title={option.name}>{option.name}</span>
+                    {option.detail && <span className="picker-detail">{option.detail}</span>}
+                  </>
+                )}
                 <HelpLink url={option.helpUrl} label="?" title={t("common.dittobaseItem", { name: option.name })} />
               </li>
             ))}

@@ -19,6 +19,8 @@ export class FakeNode {
   /** React's change plugin reads `type` to tell a checkbox (which reports changes on click) from a text input. */
   get type() { return this.attributes.type ?? "text"; }
   get firstChild() { return this.childNodes[0] ?? null; }
+  /** What a <select> reads to mark its chosen <option>. */
+  get options(): FakeNode[] { return this.querySelectorAll("option"); }
   get nextSibling(): FakeNode | null { return this.parentNode?.childNodes[this.parentNode.childNodes.indexOf(this) + 1] ?? null; }
   appendChild(child: FakeNode) { return this.insertBefore(child, null); }
   insertBefore(child: FakeNode, before: FakeNode | null) {
@@ -98,4 +100,24 @@ export function click(container: FakeNode, button: FakeNode) {
     preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, composedPath: () => [button],
   };
   for (const listener of container.listeners.get("click") ?? []) listener(event);
+}
+
+/**
+ * The handlers React attached to an element. Typing and key presses go through them directly: React's own input and key
+ * plugins need a focus model (and `oninput` support) that this fake document does not have.
+ */
+const handlersOf = (node: FakeNode) => {
+  const key = Object.keys(node).find((k) => k.startsWith("__reactProps$"));
+  return (key ? (node as unknown as Record<string, Record<string, (event: unknown) => void>>)[key] : {});
+};
+
+/** Types into a text input: runs its onChange with the new value. */
+export function typeInto(input: FakeNode, value: string) {
+  (input as FakeNode & { value: string }).value = value;
+  handlersOf(input).onChange?.({ target: input, currentTarget: input });
+}
+
+/** Presses a key with the focus on `target`: runs its onKeyDown. */
+export function pressKey(target: FakeNode, key: string) {
+  handlersOf(target).onKeyDown?.({ key, target, currentTarget: target, preventDefault() {}, stopPropagation() {} });
 }

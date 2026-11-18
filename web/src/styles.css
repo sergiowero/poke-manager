@@ -285,7 +285,7 @@ main { padding: 1rem; flex: 1; }
 .ev-total.over { color: var(--danger); font-weight: 700; }
 
 .move-list { display: grid; gap: .5rem; container-type: inline-size; }
-.move-row { display: grid; grid-template-columns: minmax(0, 1fr) 6.2rem auto auto auto; gap: .5rem; align-items: center; }
+.move-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; align-items: center; }
 .pp-ups { display: flex; gap: .3rem; align-items: center; font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .pp-ups select { width: 3.6rem; }
 /* Judged on the list, not the window: the editor column can be as narrow as 380px. Below ~40rem the picker would be squeezed, so the row wraps and the picker takes its own line. */
@@ -296,24 +296,34 @@ main { padding: 1rem; flex: 1; }
 
 .learn-box { margin-top: 1.2rem; container-type: inline-size; }
 .learn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
-.learn-row { display: grid; grid-template-columns: 4.2rem minmax(9rem, 1fr) 6rem 11.2rem 4.2rem 5rem 5.5rem; gap: .5rem; align-items: center; padding: .25rem .4rem; border-radius: 6px; background: var(--panel-2); }
+.learn-row { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) 4.2rem 5.5rem; gap: .5rem; align-items: center; padding: .25rem .4rem; border-radius: 6px; background: var(--panel-2); }
 .learn-row.locked { opacity: .6; }
 .learn-row .help-link { justify-self: start; }
 .learn-lead { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--muted); }
 .learn-name { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; min-width: 0; }
+.learn-name .move-card { flex: 1 1 14rem; }
 .move-stats { display: inline-grid; grid-template-columns: 4.6rem 2.6rem 3.2rem; gap: .4rem; align-items: center; font-size: .8rem; white-space: nowrap; }
 .move-power, .move-accuracy { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .move-category { font-weight: 600; }
-.learn-pp { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+
+/* The standard move card: the name gets the whole width of its line (never cut), the data wraps onto a second line. */
+.move-card { display: flex; flex-direction: column; gap: .25rem; min-width: 0; text-align: left; }
+.move-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; }
+.move-card-name { font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+.move-card-empty .move-card-name { color: var(--muted); font-weight: 400; }
+.move-card-stats { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .7rem; }
+.move-card-pp { font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .learn-mark { font-size: .72rem; padding: .05rem .4rem; border-radius: 999px; background: var(--accent-soft); color: var(--text); white-space: nowrap; }
 .learn-mark.locked { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }
 .learn-replace { margin-top: 1rem; padding: .7rem; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); }
 .learn-replace p { margin: 0 0 .5rem; }
 .learn-replace-options { display: flex; flex-wrap: wrap; gap: .4rem; }
-/* Judged on the box, not the window: the editor sits in columns of very different width. Below ~48.5rem the seven tracks (45.1rem) plus gaps and padding no longer fit. */
-@container (max-width: 49rem) {
+/* Judged on the box, not the window: the editor sits in columns of very different width (down to 380px). Below ~30rem the card takes the whole line and the help link and Equip button go under it. */
+@container (max-width: 30rem) {
   .learn-row { grid-template-columns: 3.6rem minmax(0, 1fr) auto; }
-  .learn-row .move-stats { grid-column: 2 / -1; }
+  .learn-row > .learn-name { grid-column: 2 / -1; }
+  .learn-row > :nth-child(3) { grid-column: 2; }
+  .learn-row > button { grid-column: 3; }
 }
 
 /* ----- Picker ------------------------------------------------------------------------------ */
@@ -342,6 +352,15 @@ main { padding: 1rem; flex: 1; }
 .picker-option.selected .picker-name { font-weight: 700; }
 .picker-detail { color: var(--muted); font-size: .8rem; margin-left: auto; }
 .picker-option .help-link { font-size: .75rem; padding: 0 .45rem; }
+/* The move selector: taller options and value, so a card (name on one line, data on the next) fits whole. */
+.move-selector .picker-button { min-height: 3.6rem; padding: .4rem .6rem; }
+.move-selector .picker-popover { width: max(100%, 340px); max-width: calc(100vw - 2rem); }
+.move-selector .picker-list { max-height: 420px; }
+.move-selector .picker-option { align-items: flex-start; flex-wrap: nowrap; padding: .55rem .6rem; }
+.move-selector .picker-option .move-card { flex: 1 1 0; }
+.move-selector .picker-option .help-link { flex: none; margin-left: auto; }
+.move-selector .picker-button .move-card { flex: 1; }
+.move-selector .picker-option.selected { box-shadow: inset 3px 0 0 var(--accent); }
 .picker-empty, .picker-more { color: var(--muted); padding: .4rem; font-size: .85rem; }
 
 /* ----- Tables ------------------------------------------------------------------------------ */

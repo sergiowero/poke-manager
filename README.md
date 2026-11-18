@@ -208,7 +208,10 @@ Los datos de la aplicación se guardan en:
   marcar como no legal un encuentro o movimiento que el hack sí permite.
 - **Datos de movimientos y habilidades.** Cada movimiento muestra nombre, tipo, PP, categoría
   (Físico, Especial o Estado), potencia y precisión (en el editor, en las listas de aprendibles, en el
-  selector y en el ranking de Combate). Potencia y precisión salen de una tabla embebida
+  selector y en el ranking de Combate). En el editor, los cuatro movimientos y las listas de
+  aprendibles se dibujan con la misma ficha de movimiento (`MoveCard`), y los selectores de movimientos
+  (`MoveSelector`) usan una ficha por opción, con el nombre completo en la primera línea; los
+  recordables usan la ficha compacta (nombre y tipo). Potencia y precisión salen de una tabla embebida
   (`moves.csv`, datos de PokeAPI): los movimientos de estado no tienen potencia y los que nunca
   fallan no tienen precisión; ambos casos se ven «—». Los de potencia variable (como Patada Baja o
   Retroceso) muestran su potencia nominal. Las
