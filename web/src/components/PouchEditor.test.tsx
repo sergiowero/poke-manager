@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import { renderToStaticMarkup } from "react-dom/server";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { click, fakeContainer, installFakeDom, type FakeNode } from "../fakeDom";
+import { click, fakeContainer, installFakeDom, typeInto, type FakeNode } from "../fakeDom";
 import { I18nContext, makeI18n } from "../I18nProvider";
 import type { Language } from "../i18n";
 import type { ItemSlot, Pouch } from "../types";
@@ -63,6 +63,8 @@ describe("el bolsillo de la Mochila con casillas, montado de verdad", () => {
       rowBox: (name: string) => byLabel(`Seleccionar ${name}`),
       headerBox: () => byLabel("Seleccionar todos los objetos"),
       ticked: () => container.querySelectorAll("input").filter((i) => i.getAttribute("aria-label")?.startsWith("Seleccionar ") && i.getAttribute("aria-label") !== "Seleccionar todos los objetos" && (i as FakeNode & { checked?: boolean }).checked).map((i) => i.getAttribute("aria-label")),
+      filter: (text: string) => act(() => typeInto(byLabel("Filtrar objetos"), text)),
+      quantity: (name: string) => (byLabel(`Cantidad de ${name}`) as FakeNode & { value: unknown }).value,
       rows: () => container.querySelectorAll("td.item-name").map((cell) => cell.text),
       disabled: (node: FakeNode) => node.getAttribute("disabled") !== null,
       current: () => current,
@@ -197,6 +199,152 @@ describe("el bolsillo de la Mochila con casillas, montado de verdad", () => {
     expect(view.headerBox()).toBeUndefined();
     expect(view.disabled(view.buttonText("Quitar seleccionados"))).toBe(true);
   });
+  describe("filtro por nombre", () => {
+    test("AC-1: escribir «poc» deja visible solo la fila de Poción", () => {
+      const view = mount(pouchWith(three));
+      view.filter("poc");
+      expect(view.rows()).toEqual(["Poción"]);
+    });
+
+    test("AC-2: «POCION» y «potion» muestran «Poción (Potion)»", () => {
+      const view = mount(pouchWith([slot(1, "Poción (Potion)", 5), slot(2, "Antídoto (Antidote)", 3)]));
+      view.filter("POCION");
+      expect(view.rows()).toEqual(["Poción (Potion)"]);
+      view.filter("potion");
+      expect(view.rows()).toEqual(["Poción (Potion)"]);
+    });
+
+    test("AC-3: vaciar el filtro o dejarlo con espacios muestra todas las filas en orden", () => {
+      const view = mount(pouchWith(three));
+      view.filter("poc");
+      view.filter("");
+      expect(view.rows()).toEqual(["Poción", "Antídoto", "Revivir"]);
+      view.filter("poc");
+      view.filter("   ");
+      expect(view.rows()).toEqual(["Poción", "Antídoto", "Revivir"]);
+    });
+
+    test("AC-4: sin coincidencias aparece el mensaje de sin resultados y no la tabla ni el de bolsillo vacío", () => {
+      const view = mount(pouchWith(three));
+      view.filter("zzz");
+      expect(view.container.text).toContain("Ningún objeto coincide con el filtro.");
+      expect(view.container.text).not.toContain("Este bolsillo está vacío.");
+      expect(view.container.querySelector("table")).toBeNull();
+    });
+
+    test("AC-5: con 1 de 3 filas visibles, seleccionar todos y Quitar seleccionados solo quita la visible", () => {
+      const view = mount(pouchWith(three));
+      view.filter("anti");
+      view.press(view.headerBox());
+      expect(view.buttonText("Quitar seleccionados").text).toBe("Quitar seleccionados (1)");
+      view.press(view.buttonText("Quitar seleccionados"));
+      view.filter("");
+      expect(view.rows()).toEqual(["Poción", "Revivir"]);
+      expect(view.quantity("Poción")).toBe("5");
+      expect(view.quantity("Revivir")).toBe("1");
+    });
+
+    test("AC-5: seleccionar todos con filtro marca solo la visible; al vaciar el filtro las ocultas siguen sin marcar", () => {
+      const view = mount(pouchWith(three));
+      const box = (name: string) => view.rowBox(name) as FakeNode & { checked: boolean };
+      view.filter("anti");
+      view.press(view.headerBox());
+      view.filter("");
+      expect(box("Antídoto").checked).toBe(true);
+      expect(box("Poción").checked).toBe(false);
+      expect(box("Revivir").checked).toBe(false);
+      expect(view.buttonText("Quitar seleccionados").text).toBe("Quitar seleccionados (1)");
+    });
+
+    test("AC-5: una segunda pulsación de la casilla general con filtro desmarca solo las visibles", () => {
+      const view = mount(pouchWith(three));
+      const box = (name: string) => view.rowBox(name) as FakeNode & { checked: boolean };
+      view.press(view.rowBox("Poción"));
+      view.filter("anti");
+      view.press(view.headerBox());
+      view.press(view.headerBox());
+      view.filter("");
+      expect(box("Antídoto").checked).toBe(false);
+      expect(box("Poción").checked).toBe(false);
+      expect(box("Revivir").checked).toBe(false);
+      expect(view.buttonText("Quitar seleccionados").text).toBe("Quitar seleccionados (0)");
+    });
+
+    test("AC-6: con solo Revivir visible, cambiar su cantidad y quitar su fila afectan a Revivir", () => {
+      const view = mount(pouchWith([slot(1, "Poción", 5), slot(2, "Antídoto", 3), slot(3, "Revivir", 1)]));
+      view.filter("reviv");
+      act(() => typeInto(view.byLabel("Cantidad de Revivir"), "9"));
+      view.filter("");
+      expect(view.quantity("Revivir")).toBe("9");
+      expect(view.quantity("Poción")).toBe("5");
+      expect(view.quantity("Antídoto")).toBe("3");
+      view.filter("reviv");
+      const row = view.container.querySelectorAll("tr").find((r) => r.querySelector("td.item-name")?.text === "Revivir")!;
+      view.press(row.querySelector("button.link-button") as FakeNode);
+      view.filter("");
+      expect(view.rows()).toEqual(["Poción", "Antídoto"]);
+      expect(view.quantity("Poción")).toBe("5");
+      expect(view.quantity("Antídoto")).toBe("3");
+    });
+
+    test("AC-7: una fila marcada que queda oculta no cuenta en Quitar seleccionados ni en la casilla general", () => {
+      const view = mount(pouchWith(three));
+      view.press(view.rowBox("Poción"));
+      view.filter("anti");
+      expect(view.buttonText("Quitar seleccionados").text).toBe("Quitar seleccionados (0)");
+      expect(view.disabled(view.buttonText("Quitar seleccionados"))).toBe(true);
+      const header = view.headerBox() as FakeNode & { checked: boolean; indeterminate: boolean };
+      expect(header.checked).toBe(false);
+      expect(header.indeterminate).toBe(false);
+    });
+
+    test("AC-8: con filtro activo y una cantidad editada, Aplicar envía todos los objetos, también los ocultos, en su orden", async () => {
+      const view = mount(pouchWith(three));
+      view.filter("anti");
+      act(() => typeInto(view.byLabel("Cantidad de Antídoto"), "7"));
+      await act(async () => { click(view.container, view.buttonText("Aplicar")); });
+      expect(view.sent).toEqual([{ type: "items", items: [{ item: 1, count: 5 }, { item: 2, count: 7 }, { item: 3, count: 1 }] }]);
+    });
+
+    test("AC-9: con un filtro activo el contador muestra el total del bolsillo frente a su capacidad", () => {
+      const view = mount(pouchWith(three));
+      view.filter("anti");
+      expect(view.container.text).toContain("3 / 10 objetos distintos");
+    });
+
+    test("AC-10: al cambiar de bolsillo el filtro del nuevo está vacío y se ven todas sus filas", async () => {
+      const objetos = pouchWith(three);
+      const medicinas: Pouch = { ...pouchWith([slot(7, "Hiperpoción", 2), slot(8, "Superpoción", 1)]), type: "medicine", name: "Medicinas" };
+      const realInventory = api.inventory;
+      api.inventory = (async () => [objetos, medicinas]) as typeof api.inventory;
+      try {
+        const container = fakeContainer();
+        const root = createRoot(container as never);
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        await act(async () => {
+          root.render(
+            <QueryClientProvider client={client}>
+              <I18nContext.Provider value={makeI18n("es", async () => {})}>
+                <InventoryView saveId="s" onChanged={() => {}} />
+              </I18nContext.Provider>
+            </QueryClientProvider>,
+          );
+        });
+        await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+        const filterBox = () => container.querySelectorAll("input").find((i) => i.getAttribute("aria-label") === "Filtrar objetos") as FakeNode & { value: string };
+        const rows = () => container.querySelectorAll("td.item-name").map((c) => c.text);
+        const tab = (name: string) => container.querySelector("nav.tabs")!.querySelectorAll("button").find((b) => b.text.startsWith(name)) as FakeNode;
+        act(() => typeInto(filterBox(), "poc"));
+        expect(rows()).toEqual(["Poción"]);
+        act(() => click(container, tab("Medicinas")));
+        expect(filterBox().value).toBe("");
+        expect(rows()).toEqual(["Hiperpoción", "Superpoción"]);
+      } finally {
+        api.inventory = realInventory;
+      }
+    });
+  });
+
 });
 
 describe("AC-12: textos de la selección en ambos idiomas", () => {
@@ -213,5 +361,19 @@ describe("AC-12: textos de la selección en ambos idiomas", () => {
     expect(html).toContain('aria-label="Select Poción"');
     expect(html).toContain('aria-label="Select all items"');
     expect(html).not.toContain("Quitar seleccionados");
+  });
+});
+
+describe("textos del filtro en ambos idiomas", () => {
+  test("en español el campo y su aria-label están en español", () => {
+    const html = draw("es", pouchWith(three));
+    expect(html).toContain('aria-label="Filtrar objetos"');
+    expect(html).toContain('placeholder="Filtrar por nombre…"');
+  });
+
+  test("en inglés el campo y su aria-label están en inglés", () => {
+    const html = draw("en", pouchWith(three));
+    expect(html).toContain('aria-label="Filter items"');
+    expect(html).toContain('placeholder="Filter by name…"');
   });
 });
