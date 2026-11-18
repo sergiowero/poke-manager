@@ -183,6 +183,7 @@ public sealed class BackupService(AppPaths paths)
     private BackupManifest ImportArchive(ZipArchive zip, string? titleId, string? label, string? fileName)
     {
         var files = new Dictionary<string, ZipArchiveEntry>(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         long total = 0;
         foreach (var entry in zip.Entries)
         {
@@ -190,7 +191,7 @@ public sealed class BackupService(AppPaths paths)
                 throw new BackupException("backup.invalidFile");
             if (entry.FullName.EndsWith('/'))
                 continue;
-            if (!files.TryAdd(entry.FullName, entry))
+            if (!seen.Add(CollisionKey(entry.FullName)) || !files.TryAdd(entry.FullName, entry))
                 throw new BackupException("backup.invalidFile");
             total += entry.Length;
             if (total > MaxExtractedBytes)
@@ -272,6 +273,13 @@ public sealed class BackupService(AppPaths paths)
 
     private static bool IsTitleId(string? value) =>
         value is { Length: 16 } && value.All(Uri.IsHexDigit);
+
+    /// <summary>
+    /// Names that land on the same file on a case-insensitive filesystem (macOS, Windows) share a key:
+    /// compared ignoring case and ignoring trailing dots and spaces, which Windows drops from each segment.
+    /// </summary>
+    private static string CollisionKey(string name) =>
+        string.Join('/', name.Split('/').Select(s => s.TrimEnd('.', ' ').ToUpperInvariant()));
 
     /// <summary>An archive entry name that stays inside the archive: relative, forward slashes, no "." or ".." segments.</summary>
     private static bool IsSafeEntryName(string name)

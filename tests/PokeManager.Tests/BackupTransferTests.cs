@@ -287,6 +287,26 @@ public sealed class BackupTransferTests : IDisposable
     }
 
     [Theory]
+    [InlineData("data/00000001/MAIN")]
+    [InlineData("DATA/00000001/main")]
+    [InlineData("data/00000001/main.")]
+    [InlineData("data/00000001/main ")]
+    public void Two_entries_that_differ_only_by_case_or_trailing_dots_are_rejected_so_the_checked_save_cannot_be_overwritten(string twin)
+    {
+        var game = SourceGame(withExtData: false);
+        var entries = Entries(Export(Machine(_source), Machine(_source).Create(game).Id));
+        var archive = Zip([.. entries, (twin, "other save"u8.ToArray())]);
+        var backups = Machine(_other);
+        Directory.CreateDirectory(backups.Root);
+        var before = Snapshot(backups);
+
+        var error = Assert.Throws<BackupException>(() => backups.Import(new MemoryStream(archive), game.TitleId, "x", null));
+
+        Assert.Equal("backup.invalidFile", error.Key);
+        Assert.Equal(before, Snapshot(backups));
+    }
+
+    [Theory]
     [InlineData("data/../../escape.txt")]
     [InlineData("/etc/escape.txt")]
     [InlineData("extdata/../../escape.txt")]
