@@ -6,7 +6,7 @@ import { useI18n, useT } from "../I18nProvider";
 import type { MessageKey } from "../i18n";
 import { errorNotice, type Notice } from "../message";
 import { messagesReducer, noMessages, runBackup } from "../flows";
-import { headerState, pruneSelection, relabelSlots, removeSelected, toggleAll, toggleSelected, type Selection } from "../pouch";
+import { filterSlots, headerState, pruneSelection, relabelSlots, removeSelected, toggleAll, toggleSelected, type Selection } from "../pouch";
 import { ErrorBanner, HelpLink, NoticeBanner, ItemSprite, Picker, type PickerOption } from "./common";
 
 const numberOr = (text: string, fallback: number) => {
@@ -190,10 +190,13 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
   const [error, setError] = useState<Notice | null>(null);
   const dirty = edited !== null;
   const items = useMemo(() => relabelSlots(edited ?? pouch.items, pouch.legalItems), [edited, pouch.items, pouch.legalItems]);
+  // The filter only narrows what is shown; edits, the counter and Apply always work on the whole pouch.
+  const [filter, setFilter] = useState("");
+  const visible = useMemo(() => filterSlots(items, filter), [items, filter]);
   // Ticked rows are only meaningful for the rows on screen, so the selection is always read pruned to them.
   const [ticked, setTicked] = useState<Selection>(new Set());
-  const selected = useMemo(() => pruneSelection(ticked, items), [ticked, items]);
-  const header = headerState(selected, items);
+  const selected = useMemo(() => pruneSelection(ticked, visible), [ticked, visible]);
+  const header = headerState(selected, visible);
   const clearSelection = () => setTicked(new Set());
 
   const available = useMemo<PickerOption[]>(() => {
@@ -235,6 +238,14 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
           <Picker options={available} value={null} placeholder={full ? t("inventory.full") : t("inventory.add")} disabled={full || available.length === 0} ariaLabel={t("inventory.addLabel")} onChange={add} />
         </div>
         <span className="muted">{t("inventory.count", { count: items.length, capacity: pouch.capacity })}</span>
+        <input
+          type="search"
+          className="pouch-filter"
+          placeholder={t("inventory.filter")}
+          aria-label={t("inventory.filterLabel")}
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+        />
         <span className="spacer" />
         <button type="button" onClick={() => change(items.map((i) => ({ ...i, count: i.maxCount })))} disabled={items.length === 0}>{t("inventory.maxAll")}</button>
         <button type="button" disabled={selected.size === 0} onClick={() => { change(removeSelected(items, selected)); clearSelection(); }}>{t("inventory.removeSelected", { count: selected.size })}</button>
@@ -243,6 +254,8 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
       </div>
       {items.length === 0 ? (
         <p className="muted">{t("inventory.empty")}</p>
+      ) : visible.length === 0 ? (
+        <p className="muted">{t("inventory.noResults")}</p>
       ) : (
         <table className="item-table">
           <thead>
@@ -253,13 +266,13 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
                   checked={header === "all"}
                   ref={(box) => { if (box) box.indeterminate = header === "some"; }}
                   aria-label={t("inventory.selectAll")}
-                  onChange={() => setTicked(toggleAll(selected, items))}
+                  onChange={() => setTicked(toggleAll(selected, visible))}
                 />
               </th>
               <th>{t("inventory.item")}</th><th>{t("inventory.quantity")}</th><th /><th /></tr>
           </thead>
           <tbody>
-            {items.map((item, index) => (
+            {visible.map((item) => (
               <tr key={item.item}>
                 <td>
                   <input
@@ -281,14 +294,14 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
                     value={item.count}
                     aria-label={t("inventory.quantityOf", { name: item.name })}
                     onChange={(event) =>
-                      change(items.map((it, i) => (i === index ? { ...it, count: Math.max(1, Math.min(it.maxCount, numberOr(event.target.value, 1))) } : it)))
+                      change(items.map((it) => (it.item === item.item ? { ...it, count: Math.max(1, Math.min(it.maxCount, numberOr(event.target.value, 1))) } : it)))
                     }
                   />
                   <span className="muted small"> / {item.maxCount}</span>
                 </td>
                 <td><HelpLink url={item.helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name: item.name })} /></td>
                 <td>
-                  <button type="button" className="link-button danger-text" onClick={() => { change(items.filter((_, i) => i !== index)); setTicked(pruneSelection(selected, items.filter((_, i) => i !== index))); }}>{t("inventory.remove")}</button>
+                  <button type="button" className="link-button danger-text" onClick={() => { const rest = items.filter((it) => it.item !== item.item); change(rest); setTicked(pruneSelection(selected, rest)); }}>{t("inventory.remove")}</button>
                 </td>
               </tr>
             ))}

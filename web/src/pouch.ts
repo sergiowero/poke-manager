@@ -1,3 +1,4 @@
+import { normalizeText } from "./search";
 import type { ItemSlot } from "./types";
 
 interface LegalItem { id: number; name: string; spriteKey: string; helpUrl?: string | null }
@@ -45,4 +46,11 @@ export function removeSelected<T extends ItemSlot>(items: T[], selected: Selecti
 export function pruneSelection(selected: Selection, items: ItemSlot[]): Selection {
   const present = new Set(items.map((i) => i.item));
   return new Set([...selected].filter((id) => present.has(id)));
+}
+
+/** The rows whose name contains the filter, ignoring case and accents; a blank filter keeps them all. Order is untouched. */
+export function filterSlots<T extends ItemSlot>(items: T[], filter: string): T[] {
+  const query = normalizeText(filter.trim());
+  if (query === "") return items;
+  return items.filter((i) => normalizeText(i.name).includes(query));
 }

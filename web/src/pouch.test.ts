@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { headerState, pruneSelection, relabelSlots, removeSelected, toggleAll, toggleSelected } from "./pouch";
+import { filterSlots, headerState, pruneSelection, relabelSlots, removeSelected, toggleAll, toggleSelected } from "./pouch";
 
 const slot = (item: number, name: string, count: number) => ({ item, name, spriteKey: "k", count, maxCount: 99, helpUrl: null });
 
@@ -69,5 +69,28 @@ describe("selección de filas de la mochila", () => {
 
   test("la selección solo conserva ids presentes en la lista actual", () => {
     expect([...pruneSelection(new Set([1, 9]), rows)]).toEqual([1]);
+  });
+});
+
+describe("filtrado de las filas de un bolsillo", () => {
+  const rows = [slot(1, "Poción (Potion)", 5), slot(2, "Antídoto (Antidote)", 3), slot(3, "Revivir (Revive)", 1)];
+
+  test("AC-1: «poc» deja solo la fila de Poción", () => {
+    expect(filterSlots(rows, "poc").map((r) => r.item)).toEqual([1]);
+  });
+
+  test("AC-2: «POCION» y «potion» encuentran «Poción (Potion)» sin distinguir mayúsculas ni acentos", () => {
+    expect(filterSlots(rows, "POCION").map((r) => r.item)).toEqual([1]);
+    expect(filterSlots(rows, "potion").map((r) => r.item)).toEqual([1]);
+  });
+
+  test("AC-3: un filtro vacío o solo con espacios devuelve todas las filas en el orden del bolsillo", () => {
+    expect(filterSlots(rows, "").map((r) => r.item)).toEqual([1, 2, 3]);
+    expect(filterSlots(rows, "   ").map((r) => r.item)).toEqual([1, 2, 3]);
+  });
+
+  test("las filas visibles mantienen el orden del bolsillo y un filtro sin coincidencias no deja ninguna", () => {
+    expect(filterSlots(rows, "i").map((r) => r.item)).toEqual([1, 2, 3]);
+    expect(filterSlots(rows, "zzz")).toEqual([]);
   });
 });
