@@ -99,3 +99,23 @@ export function click(container: FakeNode, button: FakeNode) {
   };
   for (const listener of container.listeners.get("click") ?? []) listener(event);
 }
+
+/**
+ * The handlers React attached to an element. Typing and key presses go through them directly: React's own input and key
+ * plugins need a focus model (and `oninput` support) that this fake document does not have.
+ */
+const handlersOf = (node: FakeNode) => {
+  const key = Object.keys(node).find((k) => k.startsWith("__reactProps$"));
+  return (key ? (node as unknown as Record<string, Record<string, (event: unknown) => void>>)[key] : {});
+};
+
+/** Types into a text input: runs its onChange with the new value. */
+export function typeInto(input: FakeNode, value: string) {
+  (input as FakeNode & { value: string }).value = value;
+  handlersOf(input).onChange?.({ target: input, currentTarget: input });
+}
+
+/** Presses a key with the focus on `target`: runs its onKeyDown. */
+export function pressKey(target: FakeNode, key: string) {
+  handlersOf(target).onKeyDown?.({ key, target, currentTarget: target, preventDefault() {}, stopPropagation() {} });
+}
