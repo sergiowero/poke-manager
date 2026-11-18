@@ -113,7 +113,8 @@ public sealed record PokemonDetail(
     string HelpUrl,
     string? AbilityHelpUrl,
     string? ItemHelpUrl,
-    LearnsetDto Learnset);
+    LearnsetDto Learnset,
+    IReadOnlyList<EvolutionStage> Family);
 
 /// <summary>Choices that depend on the species/form: forms, abilities, genders.</summary>
 public sealed record SpeciesOptions(

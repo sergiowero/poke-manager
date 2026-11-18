@@ -6,6 +6,7 @@ import { translate } from "../i18n";
 import type { MessageKey, Params } from "../i18n";
 import type { Matchup, MatchupEntry } from "../types";
 import { BattleControls, BattleDetail } from "./BattleDetail";
+import { EvolutionFamily } from "./EvolutionFamily";
 
 const t = (key: MessageKey, params?: Params) => translate("es", key, params);
 
@@ -102,6 +103,39 @@ describe("battle detail sections", () => {
     );
     const header = html.slice(html.indexOf('aria-label="Datos del Pokémon"'), html.indexOf('aria-label="Debilidades y fortalezas"'));
     expect(header.indexOf("<select")).toBeGreaterThan(header.indexOf("Nivel"));
+  });
+});
+
+describe("battle detail family", () => {
+  const withFamily = {
+    ...matchup,
+    target: {
+      ...matchup.target,
+      family: [
+        { stage: 0, members: [{ species: 37, form: 1, speciesName: "Vulpix", formName: "Alola", spriteKey: "unknown" }] },
+        { stage: 1, members: [{ species: 38, form: 1, speciesName: "Ninetales", formName: "Alola", spriteKey: "unknown" }] },
+      ],
+    },
+  } as Matchup;
+
+  test("family members are buttons and only the one being looked at is aria-pressed", () => {
+    const html = renderToStaticMarkup(
+      <BattleDetail data={withFamily} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={t} />,
+    );
+    const family = html.slice(html.indexOf('<ol class="battle-family"'), html.indexOf("</ol>", html.indexOf('<ol class="battle-family"')));
+    const buttons = [...family.matchAll(/<button[^>]*>/g)].map((match) => match[0]);
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toContain('aria-pressed="true"');
+    expect(buttons[1]).toContain('aria-pressed="false"');
+  });
+
+  test("clicking a family member reports its species and form to onSelect", () => {
+    const selected: [number, number][] = [];
+    const tree = BattleDetail({ data: withFamily, statNames, level: 50, onLevelChange: () => {}, onSelect: (species, form) => selected.push([species, form]), t });
+    const family = findElements(tree, (element) => element.type === EvolutionFamily)[0] as ReactElement<{ onSelect?: (species: number, form: number) => void }>;
+    expect(family.props.onSelect).toBeDefined();
+    family.props.onSelect!(38, 1);
+    expect(selected).toEqual([[38, 1]]);
   });
 });
 

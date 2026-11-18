@@ -122,6 +122,25 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_slot_detail_json_includes_the_evolution_family_with_its_members()
+    {
+        await OpenSave();
+        (await _http.PutAsJsonAsync($"/api/saves/{_game}/slots/box/0/0", new PokemonEdit { Species = 5 })).EnsureSuccessStatusCode();
+
+        using var json = JsonDocument.Parse(await _http.GetStringAsync($"/api/saves/{_game}/slots/box/0/0"));
+
+        var family = json.RootElement.GetProperty("family");
+        Assert.Equal(3, family.GetArrayLength());
+        var member = family[1].GetProperty("members")[0];
+        Assert.Equal(5, member.GetProperty("species").GetInt32());
+        Assert.Equal(0, member.GetProperty("form").GetInt32());
+        Assert.False(string.IsNullOrEmpty(member.GetProperty("speciesName").GetString()));
+        Assert.True(member.TryGetProperty("formName", out _));
+        Assert.False(string.IsNullOrEmpty(member.GetProperty("spriteKey").GetString()));
+        Assert.Equal(1, family[1].GetProperty("stage").GetInt32());
+    }
+
+    [Fact]
     public async Task Export_and_import_round_trip_through_the_api()
     {
         await OpenSave();
