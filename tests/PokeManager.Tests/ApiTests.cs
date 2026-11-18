@@ -16,6 +16,8 @@ public sealed class ApiTests : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    private const string FaviconSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 8 8\"><circle cx=\"4\" cy=\"4\" r=\"3\"/></svg>";
+
     private readonly FakeAzahar _azahar = new();
     private readonly StubSprites _sprites = new();
     private WebApplication _app = null!;
@@ -28,6 +30,7 @@ public sealed class ApiTests : IAsyncLifetime
         var webRoot = Path.Combine(_azahar.Root, "web");
         Directory.CreateDirectory(webRoot);
         File.WriteAllText(Path.Combine(webRoot, "index.html"), "<html>poke-manager-ui</html>");
+        File.WriteAllText(Path.Combine(webRoot, "favicon.svg"), FaviconSvg);
 
         _app = ServerApp.Build(new ServerOptions
         {
@@ -257,6 +260,16 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.Contains("poke-manager-ui", await _http.GetStringAsync("/"));
         Assert.Contains("poke-manager-ui", await _http.GetStringAsync("/boxes/3"));
         Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/nope")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Favicon_is_served_from_the_web_root_as_svg_and_not_as_the_index_fallback()
+    {
+        var response = await _http.GetAsync("/favicon.svg");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/svg+xml", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(FaviconSvg, await response.Content.ReadAsStringAsync());
     }
 
     private sealed class StubSprites : HttpMessageHandler
