@@ -19,6 +19,8 @@ export class FakeNode {
   /** React's change plugin reads `type` to tell a checkbox (which reports changes on click) from a text input. */
   get type() { return this.attributes.type ?? "text"; }
   get firstChild() { return this.childNodes[0] ?? null; }
+  /** What a <select> reads to mark its chosen <option>. */
+  get options(): FakeNode[] { return this.querySelectorAll("option"); }
   get nextSibling(): FakeNode | null { return this.parentNode?.childNodes[this.parentNode.childNodes.indexOf(this) + 1] ?? null; }
   appendChild(child: FakeNode) { return this.insertBefore(child, null); }
   insertBefore(child: FakeNode, before: FakeNode | null) {

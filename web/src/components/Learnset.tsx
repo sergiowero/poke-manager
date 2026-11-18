@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState, type Ref } from "react";
-import { equipMove, firstEmptySlot, isEquipped, levelMark, pendingMove, pressEquip, type EquippedMoves, type LevelMark } from "../equip";
-import type { MessageKey } from "../i18n";
+import { equipMove, firstEmptySlot, isEquipped, levelMark, pendingMove, pressEquip, type EquippedMoves } from "../equip";
 import { useT } from "../I18nProvider";
-import type { Learnset as LearnsetData, MoveStats } from "../types";
-import { HelpLink, TypeBadge } from "./common";
-import { MoveStatsInfo } from "./MoveStatsInfo";
+import type { Learnset as LearnsetData } from "../types";
+import { MoveRow } from "./MoveRow";
 
 interface Props {
   learnset: LearnsetData;
@@ -53,43 +51,6 @@ export function ReplaceChooser({ title, slotLabels, cancelLabel, onPick, onCance
         <button type="button" className="link-button" onClick={onCancel}>{cancelLabel}</button>
       </div>
     </div>
-  );
-}
-
-const MARK_LABEL: Record<LevelMark, MessageKey> = {
-  start: "learnset.start",
-  evolve: "learnset.evolve",
-  locked: "learnset.locked",
-};
-
-interface RowProps extends MoveStats {
-  move: number;
-  name: string;
-  type: number;
-  typeName: string;
-  pp: number;
-  helpUrl: string | null;
-  lead: string;
-  mark?: LevelMark | null;
-  equipped: boolean;
-  onEquip: () => void;
-}
-
-function MoveRow({ move, name, type, typeName, pp, category, power, accuracy, helpUrl, lead, mark, equipped, onEquip }: RowProps) {
-  const t = useT();
-  return (
-    <li className={`learn-row${mark === "locked" ? " locked" : ""}`} data-move={move}>
-      <span className="learn-lead">{lead}</span>
-      <span className="learn-name">
-        {name}
-        {mark && <span className={`learn-mark ${mark}`}>{t(MARK_LABEL[mark])}</span>}
-      </span>
-      {typeName ? <TypeBadge type={type} name={typeName} /> : <span />}
-      <MoveStatsInfo category={category} power={power} accuracy={accuracy} />
-      <span className="learn-pp">{t("learnset.pp", { pp })}</span>
-      {helpUrl ? <HelpLink url={helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name })} /> : <span />}
-      <button type="button" disabled={equipped} title={equipped ? t("learnset.equipped") : undefined} onClick={onEquip}>{t("learnset.equip")}</button>
-    </li>
   );
 }
 
