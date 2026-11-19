@@ -9,7 +9,7 @@ import { EvolutionFamily } from "./EvolutionFamily";
 import { Learnset } from "./Learnset";
 import { MoveSelector } from "./MoveSelector";
 import { SectionBox } from "./BattleDetail";
-import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, type PickerOption } from "./common";
+import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, descriptionTitle, type PickerOption } from "./common";
 
 type Tab = "main" | "stats" | "moves" | "origin" | "legality";
 
@@ -200,10 +200,12 @@ export function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy
       name: i.name,
       icon: i.id === 0 ? undefined : <ItemSprite spriteKey={i.spriteKey} label={i.name} size={28} />,
       helpUrl: i.helpUrl,
+      description: i.description,
     })),
     [meta.heldItems],
   );
   const statNames = meta.statNames;
+  const abilityDescription = pk.options.abilities.find((a) => a.index === (draft.abilityIndex ?? pk.abilityIndex))?.description;
   const natureLabel = (n: Meta["natures"][number]) =>
     n.up < 0 ? t("editor.natureNeutral", { name: n.name }) : t("editor.natureStats", { name: n.name, up: statNames[n.up], down: statNames[n.down] });
   const gender = draft.gender ?? summary.gender;
@@ -248,16 +250,16 @@ export function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy
         </label>
 
         <label className="field">
-          <span>{t("editor.ability")} <HelpLink url={pk.abilityHelpUrl} label="?" title={t("common.dittobaseItem", { name: pk.abilityName })} /></span>
-          <select value={draft.abilityIndex ?? pk.abilityIndex} onChange={(event) => patch({ abilityIndex: Number(event.target.value) })}>
+          <span>{t("editor.ability")} <HelpLink url={pk.abilityHelpUrl} label="?" title={t("common.dittobaseItem", { name: pk.abilityName })} description={pk.abilityDescription} /></span>
+          <select title={descriptionTitle(abilityDescription)} value={draft.abilityIndex ?? pk.abilityIndex} onChange={(event) => patch({ abilityIndex: Number(event.target.value) })}>
             {pk.options.abilities.map((a) => (
-              <option key={a.index} value={a.index}>{a.hidden ? t("editor.hidden", { name: a.name }) : a.name}</option>
+              <option key={a.index} value={a.index} title={descriptionTitle(a.description)}>{a.hidden ? t("editor.hidden", { name: a.name }) : a.name}</option>
             ))}
           </select>
         </label>
 
         <label className="field wide">
-          <span>{t("editor.heldItem")} <HelpLink url={pk.itemHelpUrl} label="?" title={t("common.dittobaseItem", { name: summary.heldItemName })} /></span>
+          <span>{t("editor.heldItem")} <HelpLink url={pk.itemHelpUrl} label="?" title={t("common.dittobaseItem", { name: summary.heldItemName })} description={pk.itemDescription} /></span>
           <Picker options={itemOptions} value={draft.heldItem ?? summary.heldItem} ariaLabel={t("editor.heldItem")} onChange={(heldItem) => patch({ heldItem })} />
         </label>
 
@@ -373,7 +375,7 @@ export function MovesTab({ pk, meta, draft, patch }: TabProps) {
                   {[0, 1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
-              <HelpLink url={info?.helpUrl} label={t("common.help")} title={info ? t("common.dittobaseItem", { name: info.name }) : undefined} />
+              <HelpLink url={info?.helpUrl} label={t("common.help")} title={info ? t("common.dittobaseItem", { name: info.name }) : undefined} description={info?.description} />
             </div>
           );
         })}

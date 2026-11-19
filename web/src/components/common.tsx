@@ -41,8 +41,14 @@ export const ItemSprite = ({ spriteKey, label, size = 28 }: { spriteKey: string 
   <Sprite src={!spriteKey || spriteKey === "unknown" ? null : itemSprite(spriteKey)} label={label} size={size} className="pixel" />
 );
 
-/** Link to the matching Dittobase page; opens in a new tab. */
-export function HelpLink({ url, label, title }: { url: string | null | undefined; label?: string; title?: string }) {
+/** The tooltip of a name: its description, or nothing at all when there is none (never an empty title). */
+export const descriptionTitle = (description: string | null | undefined): string | undefined => description || undefined;
+
+/** The tooltip of a Dittobase link: the description followed by the link text, or just the link text when there is no description. */
+export const linkTitle = (description: string | null | undefined, text: string): string => (description ? `${description}\n${text}` : text);
+
+/** Link to the matching Dittobase page; opens in a new tab. Its tooltip starts with the description when there is one. */
+export function HelpLink({ url, label, title, description }: { url: string | null | undefined; label?: string; title?: string; description?: string | null }) {
   const t = useT();
   if (!url) return null;
   return (
@@ -51,7 +57,7 @@ export function HelpLink({ url, label, title }: { url: string | null | undefined
       href={url}
       target="_blank"
       rel="noreferrer"
-      title={title ?? t("common.dittobase")}
+      title={linkTitle(description, title ?? t("common.dittobase"))}
       onClick={(event) => event.stopPropagation()}
     >
       {label ?? t("common.help")} ↗
@@ -68,6 +74,8 @@ export interface PickerOption {
   helpUrl?: string | null;
   /** Ids of the Pokémon types of this choice; used by the picker's type filter. */
   types?: number[];
+  /** Game text shown as the tooltip of the name and at the start of the help link's tooltip. */
+  description?: string | null;
 }
 
 const MAX_RESULTS = 80;
@@ -156,7 +164,7 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
           renderValue ? renderValue(current) : (
             <>
               {current.icon}
-              <span className="picker-name" title={current.name}>{current.name}</span>
+              <span className="picker-name" title={current.description || current.name}>{current.name}</span>
             </>
           )
         ) : (
@@ -188,11 +196,11 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
                 {renderOption ? renderOption(option, option.id === value) : (
                   <>
                     {option.icon}
-                    <span className="picker-name" title={option.name}>{option.name}</span>
+                    <span className="picker-name" title={option.description || option.name}>{option.name}</span>
                     {option.detail && <span className="picker-detail">{option.detail}</span>}
                   </>
                 )}
-                <HelpLink url={option.helpUrl} label="?" title={t("common.dittobaseItem", { name: option.name })} />
+                <HelpLink url={option.helpUrl} label="?" title={t("common.dittobaseItem", { name: option.name })} description={option.description} />
               </li>
             ))}
           </ul>

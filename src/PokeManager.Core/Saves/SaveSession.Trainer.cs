@@ -1,4 +1,5 @@
 using PKHeX.Core;
+using PokeManager.Core.Descriptions;
 using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Saves;
@@ -138,7 +139,8 @@ public sealed partial class SaveSession
             .Select(i => new ItemSlot(
                 i.Index, ItemName(i.Index), SpriteSources.ItemKey(i.Index),
                 i.Count, Math.Max(bag.GetMaxCount(pouch.Type, i.Index), 1),
-                DittobaseLinks.Item(version, i.Index)))
+                DittobaseLinks.Item(version, i.Index),
+                DescriptionCatalog.Item(i.Index, Language)))
             .ToList();
 
         var legal = new List<ItemOption>();
@@ -149,7 +151,7 @@ public sealed partial class SaveSession
             var name = ItemName(id);
             if (string.IsNullOrWhiteSpace(name))
                 continue;
-            legal.Add(new ItemOption(id, name, SpriteSources.ItemKey(id), Math.Max(bag.GetMaxCount(pouch.Type, id), 1), DittobaseLinks.Item(version, id)));
+            legal.Add(new ItemOption(id, name, SpriteSources.ItemKey(id), Math.Max(bag.GetMaxCount(pouch.Type, id), 1), DittobaseLinks.Item(version, id), DescriptionCatalog.Item(id, Language)));
         }
         legal.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
 

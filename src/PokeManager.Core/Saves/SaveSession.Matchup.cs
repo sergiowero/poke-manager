@@ -1,5 +1,6 @@
 using PKHeX.Core;
 using PokeManager.Core.Battle;
+using PokeManager.Core.Descriptions;
 
 namespace PokeManager.Core.Saves;
 
@@ -124,7 +125,8 @@ public sealed partial class SaveSession
 
         MatchupMove? best = result.Best is { } b
             ? new MatchupMove(b.Move.Id, MoveName(b.Move.Id), b.Move.Type, TypeName(b.Move.Type),
-                b.Move.Stats.Category, b.Move.Stats.Power, b.Move.Stats.Accuracy, b.Stab, b.Effectiveness, b.Score)
+                b.Move.Stats.Category, b.Move.Stats.Power, b.Move.Stats.Accuracy, b.Stab, b.Effectiveness, b.Score,
+                DescriptionCatalog.Move(b.Move.Id, Language))
             : null;
 
         var entry = new MatchupEntry(

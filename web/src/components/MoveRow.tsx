@@ -31,7 +31,7 @@ export function MoveRow({ move, helpUrl, lead, mark, equipped, onEquip, ...card 
         <MoveCard move={card} />
         {mark && <span className={`learn-mark ${mark}`}>{t(MARK_LABEL[mark])}</span>}
       </span>
-      {helpUrl ? <HelpLink url={helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name: card.name })} /> : <span />}
+      {helpUrl ? <HelpLink url={helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name: card.name })} description={card.description} /> : <span />}
       <button type="button" disabled={equipped} title={equipped ? t("learnset.equipped") : undefined} onClick={onEquip}>{t("learnset.equip")}</button>
     </li>
   );

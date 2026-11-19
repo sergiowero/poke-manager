@@ -1,6 +1,6 @@
 import { useT } from "../I18nProvider";
 import type { MoveStats } from "../types";
-import { TypeBadge } from "./common";
+import { TypeBadge, descriptionTitle } from "./common";
 import { MoveStatsCells } from "./MoveStatsInfo";
 
 /** What a MoveCard needs to draw a move; move options, equipped slots and learnset entries all fit. */
@@ -9,6 +9,8 @@ export interface MoveCardData extends MoveStats {
   type: number;
   typeName: string;
   pp: number;
+  /** Game text of the move, shown as the tooltip of its name. */
+  description?: string | null;
 }
 
 /** «full» has name, type, category, power, accuracy and PP; «compact» only name and type. */
@@ -20,7 +22,7 @@ export function MoveCard({ move, variant = "full", empty = false }: { move: Move
   return (
     <span className={`move-card move-card-${variant}${empty ? " move-card-empty" : ""}`}>
       <span className="move-card-head">
-        <span className="move-card-name">{move.name}</span>
+        <span className="move-card-name" title={descriptionTitle(move.description)}>{move.name}</span>
         {!empty && <TypeBadge type={move.type} name={move.typeName} />}
       </span>
       {!empty && variant === "full" && (

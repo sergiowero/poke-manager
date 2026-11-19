@@ -7,7 +7,7 @@ import type { MessageKey } from "../i18n";
 import { errorNotice, type Notice } from "../message";
 import { importLabel, messagesReducer, noMessages, runBackup } from "../flows";
 import { filterSlots, headerState, pruneSelection, relabelSlots, removeSelected, toggleAll, toggleSelected, type Selection } from "../pouch";
-import { ErrorBanner, HelpLink, NoticeBanner, ItemSprite, Picker, type PickerOption } from "./common";
+import { ErrorBanner, HelpLink, NoticeBanner, ItemSprite, Picker, descriptionTitle, type PickerOption } from "./common";
 
 const numberOr = (text: string, fallback: number) => {
   const value = Number.parseInt(text, 10);
@@ -203,7 +203,7 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
     const used = new Set(items.map((i) => i.item));
     return pouch.legalItems
       .filter((i) => !used.has(i.id))
-      .map((i) => ({ id: i.id, name: i.name, icon: <ItemSprite spriteKey={i.spriteKey} label={i.name} size={28} />, helpUrl: i.helpUrl }));
+      .map((i) => ({ id: i.id, name: i.name, icon: <ItemSprite spriteKey={i.spriteKey} label={i.name} size={28} />, helpUrl: i.helpUrl, description: i.description }));
   }, [pouch.legalItems, items]);
 
   const change = (next: ItemSlot[]) => {
@@ -213,7 +213,7 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
   const add = (id: number) => {
     const option = pouch.legalItems.find((i) => i.id === id);
     if (!option) return;
-    change([...items, { item: id, name: option.name, spriteKey: option.spriteKey, count: 1, maxCount: option.maxCount, helpUrl: option.helpUrl }]);
+    change([...items, { item: id, name: option.name, spriteKey: option.spriteKey, count: 1, maxCount: option.maxCount, helpUrl: option.helpUrl, description: option.description }]);
   };
 
   const save = async () => {
@@ -284,7 +284,7 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
                 </td>
                 <td className="item-name">
                   <ItemSprite spriteKey={item.spriteKey} label={item.name} size={32} />
-                  {item.name}
+                  <span title={descriptionTitle(item.description)}>{item.name}</span>
                 </td>
                 <td>
                   <input
@@ -299,7 +299,7 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
                   />
                   <span className="muted small"> / {item.maxCount}</span>
                 </td>
-                <td><HelpLink url={item.helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name: item.name })} /></td>
+                <td><HelpLink url={item.helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name: item.name })} description={item.description} /></td>
                 <td>
                   <button type="button" className="link-button danger-text" onClick={() => { const rest = items.filter((it) => it.item !== item.item); change(rest); setTicked(pruneSelection(selected, rest)); }}>{t("inventory.remove")}</button>
                 </td>

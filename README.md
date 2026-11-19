@@ -40,7 +40,7 @@ Funciona en Windows, macOS y Linux.
 | **Combate** | Pestaña de solo lectura: busca una especie por nombre (sin distinguir mayúsculas ni acentos), mira su sprite, tipos y estadísticas base, elige el nivel (1-100) para ver el rango mínimo-máximo de cada estadística y, si tiene varias formas, cambia de forma (el selector queda justo debajo del de nivel). Cada sección se muestra en su propia caja, de dos en dos: datos del Pokémon junto a debilidades y fortalezas, estadísticas junto a la familia evolutiva y, al final y a todo el ancho, el ranking de tu equipo (en pantallas estrechas las cajas se apilan en una columna). Muestra su familia evolutiva completa (pre-evoluciones y todas las ramas, como las de Eevee) agrupada por etapas, con la especie actual resaltada y el nivel al que evoluciona cada miembro cuando depende de un nivel; pulsa un miembro para consultarlo conservando el nivel. Ordena tu equipo de mejor a peor contra ella (primero los favorables, luego los igualados y al final los desfavorables, y dentro de cada grupo por puntuación) con flechas de color (▲ verde favorable, ► amarilla igualado, ▼ roja desfavorable) según los tipos y los movimientos de daño de cada Pokémon (potencia × STAB × efectividad). Un pill rojo «Recibe ×N» avisa de que los tipos de la especie le hacen ×2 o ×4 de daño, y un pill verde «Pega ×N» de que su mejor movimiento le pega ×2 o ×4 a la especie. Junto al mejor movimiento de cada Pokémon se muestran su tipo, categoría, potencia y precisión. Nunca modifica la partida. |
 | **Entrenador** | Nombre, género, ID e ID secreto, dinero y tiempo jugado. |
 | **Mochila** | Edición por bolsillos con icono y nombre de cada objeto, con filtro por nombre (sin distinguir mayúsculas ni acentos); solo admite los objetos válidos de cada bolsillo y respeta las cantidades máximas. |
-| **Ayuda contextual** | Cada Pokémon, movimiento, objeto y habilidad enlaza a su ficha de [Dittobase](https://www.dittobase.com) para el juego de la partida abierta. |
+| **Ayuda contextual** | Cada Pokémon, movimiento, objeto y habilidad enlaza a su ficha de [Dittobase](https://www.dittobase.com) para el juego de la partida abierta. Además, al pasar el ratón por el nombre de un movimiento, objeto o habilidad aparece su descripción del juego (en el idioma activo) como tooltip; el enlace de Dittobase conserva su URL y su tooltip empieza por esa descripción. |
 | **Backups** | Manuales desde la web o el CLI, y automáticos antes de cada guardado, restauración e intercambio. Cada backup se puede **exportar** a un archivo `.zip` y ese archivo se puede **importar** en otra máquina (ver [Compartir backups entre máquinas](#compartir-backups-entre-máquinas)). |
 | **Intercambios** | Un comando abre dos instancias de Azahar, la principal y una desechable, unidas por una sala local. |
 
@@ -237,8 +237,11 @@ Los datos de la aplicación se guardan en:
   recordables usan la ficha compacta (nombre y tipo). Potencia y precisión salen de una tabla embebida
   (`moves.csv`, datos de PokeAPI): los movimientos de estado no tienen potencia y los que nunca
   fallan no tienen precisión; ambos casos se ven «—». Los de potencia variable (como Patada Baja o
-  Retroceso) muestran su potencia nominal. Las
-  descripciones no están en PKHeX.Core; para eso están los enlaces a Dittobase.
+  Retroceso) muestran su potencia nominal. Las descripciones de movimientos, objetos y habilidades no
+  están en PKHeX.Core: salen de otra tabla embebida (`descriptions.tsv`, textos del juego en español e
+  inglés de PokeAPI, CC0, generada con `tools/generate_descriptions.py`) y se muestran como tooltip del
+  nombre y del enlace de Dittobase. Si un texto no existe en el idioma activo se usa el del otro idioma
+  y, si no existe en ninguno, no hay tooltip en el nombre.
 - **Sprites.** Se descargan la primera vez desde Pokémon Showdown y PokeAPI y quedan en caché local.
   Sin conexión se muestra un marcador con el nombre.
 - **macOS y Linux.** El código compila para ambas plataformas, pero el lanzamiento de Azahar solo se

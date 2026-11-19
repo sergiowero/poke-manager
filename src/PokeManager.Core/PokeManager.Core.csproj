@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Battle\moves.csv" LogicalName="PokeManager.Core.Battle.moves.csv" />
+    <EmbeddedResource Include="Descriptions\descriptions.tsv" LogicalName="PokeManager.Core.Descriptions.descriptions.tsv" />
   </ItemGroup>
 
   <ItemGroup>
