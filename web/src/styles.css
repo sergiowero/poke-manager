@@ -443,3 +443,9 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .advantage-pill { display: inline-block; margin-left: .4rem; border-radius: 999px; padding: .05rem .55rem; font-size: .72rem; font-weight: 700; color: var(--ok-text); background: var(--ok-bg); border: 1px solid var(--ok-text); vertical-align: middle; }
 @media (max-width: 800px) { .battle-layout { grid-template-columns: 1fr; } .battle-sections { grid-template-columns: 1fr; } }
 .pouch-filter { width: 220px; max-width: 100%; }
+
+.type-filter { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.type-filter-select { width: auto; max-width: 100%; }
+.type-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .4rem .1rem .15rem; border-radius: 999px; }
+.type-filter-clear { font-size: .8rem; padding: .15rem .5rem; }
+.slot.type-dim { opacity: .35; }
