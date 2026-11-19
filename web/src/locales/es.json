@@ -160,6 +160,7 @@
   "battle.searchTitle": "Buscar Pokémon",
   "battle.placeholder": "Nombre del Pokémon…",
   "battle.searchLabel": "Buscar Pokémon por nombre",
+  "battle.moreResults": "Solo se muestran los primeros {count} resultados. Escribe más del nombre para acotarlos.",
   "battle.searchHelp": "Escribe el nombre de un Pokémon para ver sus datos y qué miembro de tu equipo le planta mejor cara.",
   "battle.choose": "Elige un Pokémon en la búsqueda para empezar.",
   "battle.calculating": "Calculando…",
@@ -248,5 +249,9 @@
   "backups.importNamePlaceholder": "Nombre (opcional); si lo dejas vacío se usa el del archivo",
   "backups.importHint": "Exporta un backup para llevarlo a otra máquina e impórtalo aquí: aparecerá como un backup nuevo, con el nombre que elijas, y podrás restaurarlo como cualquier otro.",
   "backups.importing": "Importando…",
-  "backups.imported": "Backup importado como una entrada nueva de la lista."
+  "backups.imported": "Backup importado como una entrada nueva de la lista.",
+  "typeFilter.add": "Añadir tipo",
+  "typeFilter.addButton": "Añadir",
+  "typeFilter.remove": "Quitar tipo {name}",
+  "typeFilter.clear": "Limpiar tipos"
 }

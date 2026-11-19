@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { filterOptions } from "./search";
+import { filterOptions, matchesTypes } from "./search";
 
 const moves = [
   { id: 33, name: "Tackle (Placaje)" },
@@ -31,5 +31,31 @@ describe("move and item search", () => {
   test("a number finds the option with that id and an empty query lists the first options", () => {
     expect(filterOptions(moves, "57", 10).map((m) => m.id)).toEqual([57]);
     expect(filterOptions(moves, "  ", 2).map((m) => m.id)).toEqual([33, 85]);
+  });
+});
+
+describe("type filter matching", () => {
+  const species = [
+    { id: 1, name: "Bulbasaur", types: [{ id: 11 }, { id: 3 }] },
+    { id: 4, name: "Charmander", types: [{ id: 9 }] },
+    { id: 7, name: "Squirtle", types: [{ id: 10 }] },
+  ];
+
+  test("matchesTypes keeps Charmander and Squirtle and drops Bulbasaur for Fire and Water", () => {
+    expect(species.filter((s) => matchesTypes(s.types, [9, 10])).map((s) => s.name)).toEqual(["Charmander", "Squirtle"]);
+  });
+
+  test("a species matches when any of its types is selected, even its second type", () => {
+    expect(species.filter((s) => matchesTypes(s.types, [3])).map((s) => s.name)).toEqual(["Bulbasaur"]);
+  });
+
+  test("an empty filter excludes nothing, not even something without types", () => {
+    expect(species.every((s) => matchesTypes(s.types, []))).toBe(true);
+    expect(matchesTypes([], [])).toBe(true);
+  });
+
+  test("something without types (an empty slot) never matches a non-empty filter", () => {
+    expect(matchesTypes([], [9])).toBe(false);
+    expect(matchesTypes(undefined, [9])).toBe(false);
   });
 });

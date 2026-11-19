@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { itemSprite, pokemonSprite } from "../api";
 import { useI18n, useT } from "../I18nProvider";
 import { noticeText, type Notice } from "../message";
-import { filterOptions } from "../search";
+import { filterOptions, matchesTypes } from "../search";
+import type { NamedOption } from "../types";
+import { TypeFilter } from "./TypeFilter";
 
 /** Image that falls back to a labelled placeholder, so nothing is ever shown as an empty hole. */
 export function Sprite({ src, label, size = 64, className = "" }: { src: string | null; label: string; size?: number; className?: string }) {
@@ -64,6 +66,8 @@ export interface PickerOption {
   detail?: string;
   icon?: ReactNode;
   helpUrl?: string | null;
+  /** Ids of the Pokémon types of this choice; used by the picker's type filter. */
+  types?: number[];
 }
 
 const MAX_RESULTS = 80;
@@ -72,8 +76,9 @@ const MAX_RESULTS = 80;
  * Searchable drop-down showing an icon and name for every choice, with a help link per row.
  * `renderOption` and `renderValue` replace how a row and the chosen value are drawn (the help link, search and keys stay the same);
  * `className` is added to the root so a specialised picker can restyle it.
+ * With `typeFilter` (the types that can be chosen) the popover also offers a type filter and only lists options that have one of them.
  */
-export function Picker({ options, value, onChange, placeholder, disabled, ariaLabel, className, renderOption, renderValue }: {
+export function Picker({ options, value, onChange, placeholder, disabled, ariaLabel, className, renderOption, renderValue, typeFilter }: {
   options: PickerOption[];
   value: number | null;
   onChange: (id: number) => void;
@@ -83,16 +88,22 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
   className?: string;
   renderOption?: (option: PickerOption, selected: boolean) => ReactNode;
   renderValue?: (option: PickerOption) => ReactNode;
+  typeFilter?: NamedOption[];
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [selectedTypes, setSelectedTypes] = useState<number[]>([]);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const current = useMemo(() => options.find((o) => o.id === value) ?? null, [options, value]);
 
-  const matches = useMemo(() => filterOptions(options, query, MAX_RESULTS), [options, query]);
+  const matches = useMemo(
+    () => filterOptions(typeFilter ? options.filter((o) => matchesTypes(o.types?.map((id) => ({ id })), selectedTypes)) : options, query, MAX_RESULTS),
+    [options, query, typeFilter, selectedTypes],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -104,7 +115,7 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
 
-  useEffect(() => setActive(0), [query, open]);
+  useEffect(() => setActive(0), [query, open, selectedTypes]);
 
   const choose = (option: PickerOption) => {
     onChange(option.id);
@@ -112,9 +123,27 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
     setQuery("");
   };
 
+  /**
+   * Keys of the whole popover, so they work from the search box and from the type filter alike: Escape closes it
+   * (focus back on the button), the arrows move through the list and Enter chooses from the search box. The type
+   * selector keeps its own arrows and Enter, and the filter's buttons keep Enter (they remove a chip / clear); an
+   * arrow pressed on one of them moves the highlight and hands the focus back to the search box, so Enter then chooses.
+   */
+  const onPopoverKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+    if (event.key === "Escape") { setOpen(false); toggle.current?.focus(); return; }
+    if (target.tagName === "SELECT") return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((a) => event.key === "ArrowDown" ? Math.min(a + 1, matches.length - 1) : Math.max(a - 1, 0));
+      if (target.tagName !== "INPUT") input.current?.focus();
+    } else if (event.key === "Enter" && target.tagName === "INPUT" && matches[active]) { event.preventDefault(); choose(matches[active]); }
+  };
+
   return (
     <div className={className ? `picker ${className}` : "picker"} ref={root}>
       <button
+        ref={toggle}
         type="button"
         className="picker-button"
         disabled={disabled}
@@ -136,20 +165,15 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
         <span className="picker-caret">▾</span>
       </button>
       {open && (
-        <div className="picker-popover">
+        <div className="picker-popover" onKeyDown={onPopoverKeyDown}>
           <input
             ref={input}
             className="picker-search"
             placeholder={t("picker.search")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowDown") { event.preventDefault(); setActive((a) => Math.min(a + 1, matches.length - 1)); }
-              else if (event.key === "ArrowUp") { event.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-              else if (event.key === "Enter" && matches[active]) { event.preventDefault(); choose(matches[active]); }
-              else if (event.key === "Escape") setOpen(false);
-            }}
           />
+          {typeFilter && <TypeFilter className="picker-type-filter" types={typeFilter} selected={selectedTypes} onChange={setSelectedTypes} />}
           <ul className="picker-list" role="listbox">
             {matches.length === 0 && <li className="picker-empty">{t("common.noResults")}</li>}
             {matches.map((option, index) => (

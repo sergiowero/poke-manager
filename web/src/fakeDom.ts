@@ -117,9 +117,25 @@ export function typeInto(input: FakeNode, value: string) {
   handlersOf(input).onChange?.({ target: input, currentTarget: input });
 }
 
-/** Presses a key with the focus on `target`: runs its onKeyDown. */
+/** Presses a key with the focus on `target`: runs its onKeyDown and those of its ancestors, as a browser bubbles it. */
 export function pressKey(target: FakeNode, key: string) {
-  handlersOf(target).onKeyDown?.({ key, target, currentTarget: target, preventDefault() {}, stopPropagation() {} });
+  for (let node: FakeNode | null = target; node; node = node.parentNode) {
+    handlersOf(node).onKeyDown?.({ key, target, currentTarget: node, preventDefault() {}, stopPropagation() {} });
+  }
+}
+
+/**
+ * Drops a dragged payload (mime type → data) on `target`: runs its onDragOver and then its onDrop, as a browser does.
+ * Like a browser, it only drops when the dragover was prevented (the target accepts the drop); returns whether it did.
+ */
+export function dropOn(target: FakeNode, data: Record<string, string>, altKey = false) {
+  const dataTransfer = { types: Object.keys(data), getData: (type: string) => data[type] ?? "" };
+  let accepted = false;
+  const event = { target, currentTarget: target, dataTransfer, altKey, preventDefault() { accepted = true; }, stopPropagation() {} };
+  handlersOf(target).onDragOver?.(event);
+  if (!accepted) return false;
+  handlersOf(target).onDrop?.(event);
+  return true;
 }
 
 /** Picks a file in a file input: runs its onChange with the files a browser would report. */

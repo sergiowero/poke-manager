@@ -176,7 +176,7 @@ export function App({ start = {} }: { start?: AppStart }) {
       <main>
         {view === "boxes" && (
           <div className="boxes-layout">
-            <BoxView saveId={saveId} info={info.data} box={box} onBoxChange={setBox} selected={selected} onSelect={setSelected} onTransfer={(from, to, copy) => void transfer(from, to, copy)} />
+            <BoxView saveId={saveId} info={info.data} box={box} onBoxChange={setBox} selected={selected} onSelect={setSelected} onTransfer={(from, to, copy) => void transfer(from, to, copy)} types={meta.data?.types} />
             {selected && meta.data ? (
               <PokemonEditor key={editorKey(scope) ?? undefined} saveId={saveId} meta={meta.data} loc={selected} onChanged={refresh} />
             ) : (

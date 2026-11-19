@@ -50,6 +50,7 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
       detail: `#${String(s.id).padStart(3, "0")}`,
       icon: <PokemonSprite spriteKey={s.spriteKey} label={s.name} size={40} />,
       helpUrl: s.helpUrl,
+      types: s.types.map((type) => type.id),
     })),
     [meta.species],
   );
@@ -93,7 +94,7 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
         <p>{t("editor.emptyHelp")}</p>
         <label className="field">
           <span>{t("editor.species")}</span>
-          <Picker options={speciesOptions} value={null} placeholder={t("editor.searchPokemon")} disabled={busy} ariaLabel={t("editor.species")}
+          <Picker options={speciesOptions} typeFilter={meta.types} value={null} placeholder={t("editor.searchPokemon")} disabled={busy} ariaLabel={t("editor.species")}
             onChange={(species) => void run(() => api.update(saveId, loc, { species }))} />
         </label>
         <div className="editor-actions">
@@ -212,7 +213,7 @@ export function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy
       <div className="form-grid">
         <label className="field wide">
           <span>{t("editor.species")}</span>
-          <Picker options={speciesOptions} value={summary.species} disabled={busy} ariaLabel={t("editor.species")} onChange={(species) => applyNow({ species })} />
+          <Picker options={speciesOptions} typeFilter={meta.types} value={summary.species} disabled={busy} ariaLabel={t("editor.species")} onChange={(species) => applyNow({ species })} />
         </label>
 
         {pk.options.forms.length > 1 && (

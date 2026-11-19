@@ -28,7 +28,8 @@ public sealed partial class SaveSession
             .Select(s => new SpeciesOption(
                 s.Value, s.Text,
                 SpriteSources.PokemonKey((ushort)s.Value, 0, false, false, context),
-                DittobaseLinks.Pokemon(version, (ushort)s.Value, 0, context)))
+                DittobaseLinks.Pokemon(version, (ushort)s.Value, 0, context),
+                TypesOf(_sav.Personal.GetFormEntry((ushort)s.Value, 0))))
             .ToList();
 
         var moves = _filtered.Moves
@@ -96,7 +97,7 @@ public sealed partial class SaveSession
     {
         var locked = !loc.IsParty && _sav.IsBoxSlotOverwriteProtected(loc.Box, loc.Slot);
         if (pk.Species == 0)
-            return new PokemonSummary(loc, true, 0, "", 0, "", "", false, 0, false, false, 2, 0, "", "unknown", null, true, locked);
+            return new PokemonSummary(loc, true, 0, "", 0, "", "", false, 0, false, false, 2, 0, "", "unknown", null, true, locked, []);
 
         return new PokemonSummary(
             loc,
@@ -116,7 +117,8 @@ public sealed partial class SaveSession
             SpriteSources.PokemonKey(pk.Species, pk.Form, pk.IsShiny, pk.IsEgg, _sav.Context),
             pk.HeldItem > 0 ? SpriteSources.ItemKey(pk.HeldItem) : null,
             IsLegal(pk, loc),
-            locked);
+            locked,
+            TypesOf(_sav.Personal.GetFormEntry(pk.Species, pk.Form)));
     }
 
     private PokemonDetail Describe(PKM pk, SlotRef loc)
@@ -195,6 +197,15 @@ public sealed partial class SaveSession
     /// <summary>Category, power and accuracy of a move from moves.csv; the empty slot (id 0) and unknown ids are status moves without power or accuracy.</summary>
     private static MoveStats MoveStatsOf(int move) => MoveData.Get(move);
 
+    /// <summary>One or two distinct types of a personal entry.</summary>
+    private List<NamedOption> TypesOf(IPersonalType info)
+    {
+        var types = new List<NamedOption> { new(info.Type1, TypeName(info.Type1)) };
+        if (info.Type2 != info.Type1)
+            types.Add(new NamedOption(info.Type2, TypeName(info.Type2)));
+        return types;
+    }
+
     private SpeciesOptions BuildSpeciesOptions(ushort species, byte form)
     {
         var table = _sav.Personal;
@@ -223,14 +234,10 @@ public sealed partial class SaveSession
 
         int[] genders = info.Genderless ? [2] : info.OnlyFemale ? [1] : info.OnlyMale ? [0] : [0, 1];
 
-        var types = new List<NamedOption> { new(info.Type1, TypeName(info.Type1)) };
-        if (info.Type2 != info.Type1)
-            types.Add(new NamedOption(info.Type2, TypeName(info.Type2)));
-
         return new SpeciesOptions(
             species, form, forms, abilities, genders,
             [info.HP, info.ATK, info.DEF, info.SPA, info.SPD, info.SPE],
-            types,
+            TypesOf(info),
             DittobaseLinks.Pokemon(_sav.Version, species, form, context));
     }
 

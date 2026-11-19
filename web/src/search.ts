@@ -23,3 +23,12 @@ export function filterOptions<T extends Searchable>(options: T[], query: string,
   }
   return [...starts, ...contains].slice(0, limit);
 }
+
+/**
+ * Whether something with these types passes a type filter: an empty filter lets everything through,
+ * otherwise it needs at least one of the selected types (OR). Having no types never matches a non-empty filter.
+ */
+export function matchesTypes(types: { id: number }[] | undefined, selected: number[]): boolean {
+  if (selected.length === 0) return true;
+  return (types ?? []).some((type) => selected.includes(type.id));
+}
