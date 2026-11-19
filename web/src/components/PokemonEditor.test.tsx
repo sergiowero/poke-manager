@@ -24,9 +24,8 @@ const meta = { species, types: [FIRE, GRASS], heldItems: [], natures: [], statNa
 const speciesOf = (view: FakeNode) =>
   view.querySelectorAll("li").filter((li) => li.getAttribute("role") === "option").map((li) => li.text);
 
-/** Opens the species picker, adds the Grass type to its filter and searches «b». */
+/** With the species picker open, adds the Grass type to its filter and searches «b». */
 const filterByGrassAndSearchB = (view: FakeNode) => {
-  act(() => click(view, view.querySelector("button") as FakeNode));
   act(() => typeInto(view.querySelector("select") as FakeNode, String(GRASS.id)));
   act(() => click(view, view.querySelector("button.type-filter-add") as FakeNode));
   act(() => typeInto(view.querySelector("input") as FakeNode, "b"));
@@ -74,9 +73,7 @@ describe("selector de especie del editor: filtro por tipos", () => {
     });
 
     act(() => click(view, view.querySelector("button") as FakeNode));
-    act(() => typeInto(view.querySelector("select") as FakeNode, String(GRASS.id)));
-    act(() => click(view, view.querySelector("button.type-filter-add") as FakeNode));
-    act(() => typeInto(view.querySelector("input") as FakeNode, "b"));
+    filterByGrassAndSearchB(view);
 
     expect(speciesOf(view).map((text) => text.match(/Bulbasaur|Butterfree|Charmander|Tangela/)?.[0])).toEqual(["Bulbasaur"]);
   });
