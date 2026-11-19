@@ -448,7 +448,7 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .type-filter { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
 .type-filter-select { width: auto; max-width: 100%; }
 .type-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .4rem .1rem .15rem; border-radius: 999px; }
-.type-filter-clear { font-size: .8rem; padding: .15rem .5rem; }
+.type-filter-add, .type-filter-clear { font-size: .8rem; padding: .15rem .5rem; }
 .slot.type-dim { opacity: .35; }
 .picker-type-filter { margin-top: .4rem; }
 .box-type-filter { margin-bottom: .6rem; }

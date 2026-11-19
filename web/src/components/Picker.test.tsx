@@ -118,8 +118,10 @@ describe("Picker con filtro de tipos", () => {
     view.open();
     return view;
   };
-  const addType = (view: ReturnType<typeof mount>, id: number) =>
+  const addType = (view: ReturnType<typeof mount>, id: number) => {
     act(() => typeInto(view.container.querySelector("select") as FakeNode, String(id)));
+    act(() => click(view.container, view.container.querySelector("button.type-filter-add") as FakeNode));
+  };
 
   test("con el filtro Planta, buscar «b» solo lista las especies Planta cuyo nombre coincide", () => {
     const view = openWithFilter();

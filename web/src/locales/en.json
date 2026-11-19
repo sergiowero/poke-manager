@@ -251,6 +251,7 @@
   "backups.importing": "Importing…",
   "backups.imported": "Backup imported as a new entry in the list.",
   "typeFilter.add": "Add type",
+  "typeFilter.addButton": "Add",
   "typeFilter.remove": "Remove type {name}",
   "typeFilter.clear": "Clear types"
 }

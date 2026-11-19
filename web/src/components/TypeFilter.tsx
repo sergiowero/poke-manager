@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "../I18nProvider";
 import type { NamedOption } from "../types";
 import { TypeBadge } from "./common";
@@ -22,6 +22,15 @@ export function TypeFilter({ types, selected, onChange, className }: {
   }, [selected]);
   const remove = (next: number[]) => { refocus.current = true; onChange(next); };
   const offered = types.filter((type) => !selected.includes(type.id));
+  // Moving through the selector (arrow keys on a closed one change its value) only previews a type: it joins the
+  // filter on an explicit action, Enter on the selector or the Add button.
+  const [pending, setPending] = useState("");
+  const pendingId = offered.some((type) => String(type.id) === pending) ? Number(pending) : null;
+  const add = () => {
+    if (pendingId === null) return;
+    setPending("");
+    onChange([...selected, pendingId]);
+  };
   const chosen = selected.map((id) => types.find((type) => type.id === id)).filter((type): type is NamedOption => !!type);
 
   return (
@@ -30,16 +39,17 @@ export function TypeFilter({ types, selected, onChange, className }: {
         ref={select}
         className="type-filter-select"
         aria-label={t("typeFilter.add")}
-        value=""
+        value={pendingId === null ? "" : String(pendingId)}
         disabled={offered.length === 0}
-        onChange={(event) => {
-          const id = Number(event.target.value);
-          if (event.target.value !== "" && !selected.includes(id)) onChange([...selected, id]);
+        onChange={(event) => setPending(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && pendingId !== null) { event.preventDefault(); add(); }
         }}
       >
         <option value="">{t("typeFilter.add")}</option>
         {offered.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
       </select>
+      <button type="button" className="type-filter-add" disabled={pendingId === null} onClick={add}>{t("typeFilter.addButton")}</button>
       {chosen.map((type) => (
         <button
           key={type.id}

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fakeContainer, installFakeDom, typeInto, type FakeNode } from "../fakeDom";
+import { click, fakeContainer, installFakeDom, typeInto, type FakeNode } from "../fakeDom";
 import { I18nContext, makeI18n } from "../I18nProvider";
 import type { Meta } from "../types";
 import { BattleView } from "./BattleView";
@@ -42,7 +42,10 @@ const mount = (current: Meta = meta) => {
     results: () => container.querySelectorAll("ul").filter((u) => u.matches("ul.battle-results"))[0]?.querySelectorAll("li").map((li) => li.text) ?? [],
     panel: () => (container.querySelector("section.battle-search") as FakeNode).text,
     query: () => container.querySelector("input") as FakeNode,
-    addType: (id: number) => act(() => typeInto(container.querySelector("select") as FakeNode, String(id))),
+    addType: (id: number) => {
+      act(() => typeInto(container.querySelector("select") as FakeNode, String(id)));
+      act(() => click(container, container.querySelector("button.type-filter-add") as FakeNode));
+    },
     search: (text: string) => act(() => typeInto(container.querySelector("input") as FakeNode, text)),
   };
 };

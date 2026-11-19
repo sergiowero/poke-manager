@@ -53,7 +53,10 @@ const mount = () => {
   return {
     slots, selected, transfers, container,
     dimmed: () => slots().map((b) => (b.getAttribute("class") ?? "").split(" ").includes("type-dim")),
-    addType: (id: number) => act(() => typeInto(container.querySelector("select.type-filter-select") as FakeNode, String(id))),
+    addType: (id: number) => {
+      act(() => typeInto(container.querySelector("select.type-filter-select") as FakeNode, String(id)));
+      act(() => click(container, container.querySelector("button.type-filter-add") as FakeNode));
+    },
   };
 };
 

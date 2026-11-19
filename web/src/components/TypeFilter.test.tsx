@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { click, fakeContainer, installFakeDom, typeInto, type FakeNode } from "../fakeDom";
+import { click, fakeContainer, installFakeDom, pressKey, typeInto, type FakeNode } from "../fakeDom";
 import { I18nContext, makeI18n } from "../I18nProvider";
 import type { Language } from "../i18n";
 import type { NamedOption } from "../types";
@@ -26,11 +26,17 @@ const mount = (initial: number[] = [], language: Language = "es") => {
   });
   return {
     history,
+    container,
     select: () => container.querySelector("select") as FakeNode,
     offered: () => container.querySelectorAll("option").map((o) => o.text),
     chips: () => container.querySelectorAll("button").filter((b) => b.matches("button.type-chip")),
     clear: () => container.querySelector("button.type-filter-clear"),
-    add: (id: number) => act(() => typeInto(container.querySelector("select") as FakeNode, String(id))),
+    preview: (id: number) => act(() => typeInto(container.querySelector("select") as FakeNode, String(id))),
+    addButton: () => container.querySelector("button.type-filter-add") as FakeNode,
+    add(id: number) {
+      this.preview(id);
+      act(() => click(container, this.addButton()));
+    },
     press: (button: FakeNode) => act(() => click(container, button)),
   };
 };
@@ -46,6 +52,32 @@ describe("TypeFilter", () => {
     expect(view.history).toEqual([[9, 10]]);
     expect(view.chips().map((c) => c.text)).toEqual(["Fuego×", "Agua×"]);
     expect(view.offered()).toEqual(["Añadir tipo", "Planta"]);
+  });
+
+  test("recorrer el selector con las flechas solo previsualiza: el tipo entra con Enter o el botón Añadir", () => {
+    const view = mount([9]);
+    expect(view.addButton().getAttribute("disabled")).not.toBeNull();
+
+    view.preview(10);
+    view.preview(11);
+    expect(view.history).toEqual([]);
+    expect(view.chips().map((c) => c.text)).toEqual(["Fuego×"]);
+    expect(view.addButton().getAttribute("disabled")).toBeNull();
+
+    act(() => pressKey(view.select(), "Enter"));
+    expect(view.history).toEqual([[9, 11]]);
+    expect(view.chips().map((c) => c.text)).toEqual(["Fuego×", "Planta×"]);
+    expect(view.addButton().getAttribute("disabled")).not.toBeNull();
+
+    view.preview(10);
+    act(() => click(view.container, view.addButton()));
+    expect(view.history).toEqual([[9, 11], [9, 11, 10]]);
+  });
+
+  test("Enter en el selector sin tipo previsualizado no añade nada", () => {
+    const view = mount([9]);
+    act(() => pressKey(view.select(), "Enter"));
+    expect(view.history).toEqual([]);
   });
 
   test("sin tipos elegidos no hay chips ni botón de limpiar", () => {
