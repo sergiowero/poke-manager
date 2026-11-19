@@ -1,9 +1,11 @@
 import { useState, type DragEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, sameSlot } from "../api";
-import type { PokemonSummary, SaveInfo, SlotRef } from "../types";
+import type { NamedOption, PokemonSummary, SaveInfo, SlotRef } from "../types";
+import { matchesTypes } from "../search";
 import { useT } from "../I18nProvider";
 import { GenderIcon, ItemSprite, PokemonSprite } from "./common";
+import { TypeFilter } from "./TypeFilter";
 
 const DRAG_TYPE = "application/x-poke-manager-slot";
 
@@ -16,10 +18,17 @@ interface Props {
   onSelect: (loc: SlotRef) => void;
   /** Moves (or with copy=true clones) a Pokémon between slots. */
   onTransfer: (from: SlotRef, to: SlotRef, copy: boolean) => void;
+  /** Types the filter can offer (the save's meta); without them the filter is not shown. */
+  types?: NamedOption[];
 }
 
-export function BoxView({ saveId, info, box, onBoxChange, selected, onSelect, onTransfer }: Props) {
+/** Whether a slot is dimmed by the type filter: empty slots and eggs never match a non-empty filter. */
+export const isDimmedByTypes = (pokemon: PokemonSummary, selected: number[]) =>
+  selected.length > 0 && (pokemon.empty || pokemon.isEgg || !matchesTypes(pokemon.types, selected));
+
+export function BoxView({ saveId, info, box, onBoxChange, selected, onSelect, onTransfer, types = [] }: Props) {
   const t = useT();
+  const [typeFilter, setTypeFilter] = useState<number[]>([]);
   const boxes = useQuery({ queryKey: ["boxes", saveId], queryFn: () => api.boxes(saveId) });
   const current = useQuery({ queryKey: ["box", saveId, box], queryFn: () => api.box(saveId, box) });
   const party = useQuery({ queryKey: ["party", saveId], queryFn: () => api.party(saveId), enabled: info.partyCount > 0 || info.generation > 0 });
@@ -29,12 +38,13 @@ export function BoxView({ saveId, info, box, onBoxChange, selected, onSelect, on
 
   return (
     <div className="box-view">
+      {types.length > 0 && <TypeFilter className="box-type-filter" types={types} selected={typeFilter} onChange={setTypeFilter} />}
       {party.data && party.data.length > 0 && (
         <section className="panel party-panel">
           <h2>{t("box.party")}</h2>
           <div className="party-grid">
             {party.data.map((pokemon) => (
-              <SlotCell key={pokemon.loc.slot} pokemon={pokemon} selected={sameSlot(selected, pokemon.loc)} onSelect={onSelect} onTransfer={onTransfer} />
+              <SlotCell key={pokemon.loc.slot} pokemon={pokemon} selected={sameSlot(selected, pokemon.loc)} dimmed={isDimmedByTypes(pokemon, typeFilter)} onSelect={onSelect} onTransfer={onTransfer} />
             ))}
           </div>
         </section>
@@ -54,7 +64,7 @@ export function BoxView({ saveId, info, box, onBoxChange, selected, onSelect, on
         </header>
         <div className="box-grid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {current.data?.slots.map((pokemon) => (
-            <SlotCell key={pokemon.loc.slot} pokemon={pokemon} selected={sameSlot(selected, pokemon.loc)} onSelect={onSelect} onTransfer={onTransfer} />
+            <SlotCell key={pokemon.loc.slot} pokemon={pokemon} selected={sameSlot(selected, pokemon.loc)} dimmed={isDimmedByTypes(pokemon, typeFilter)} onSelect={onSelect} onTransfer={onTransfer} />
           ))}
           {current.isLoading && <p className="muted">{t("box.loading")}</p>}
         </div>
@@ -64,9 +74,10 @@ export function BoxView({ saveId, info, box, onBoxChange, selected, onSelect, on
   );
 }
 
-function SlotCell({ pokemon, selected, onSelect, onTransfer }: {
+function SlotCell({ pokemon, selected, dimmed, onSelect, onTransfer }: {
   pokemon: PokemonSummary;
   selected: boolean;
+  dimmed: boolean;
   onSelect: (loc: SlotRef) => void;
   onTransfer: (from: SlotRef, to: SlotRef, copy: boolean) => void;
 }) {
@@ -82,7 +93,7 @@ function SlotCell({ pokemon, selected, onSelect, onTransfer }: {
     if (!sameSlot(from, pokemon.loc)) onTransfer(from, pokemon.loc, event.altKey);
   };
 
-  const classes = ["slot", pokemon.empty ? "empty" : "", selected ? "selected" : "", over ? "drop-target" : "", pokemon.locked ? "locked" : ""].join(" ");
+  const classes = ["slot", pokemon.empty ? "empty" : "", selected ? "selected" : "", over ? "drop-target" : "", pokemon.locked ? "locked" : "", dimmed ? "type-dim" : ""].join(" ");
   const label = pokemon.empty ? t("slot.empty") : t("slot.label", { name: pokemon.speciesName, level: pokemon.level });
 
   return (

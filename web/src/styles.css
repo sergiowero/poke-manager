@@ -451,3 +451,4 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .type-filter-clear { font-size: .8rem; padding: .15rem .5rem; }
 .slot.type-dim { opacity: .35; }
 .picker-type-filter { margin-top: .4rem; }
+.box-type-filter { margin-bottom: .6rem; }
