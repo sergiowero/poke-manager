@@ -57,7 +57,8 @@ public sealed record PokemonSummary(
     string SpriteKey,
     string? ItemSpriteKey,
     bool Legal,
-    bool Locked);
+    bool Locked,
+    IReadOnlyList<NamedOption> Types);
 
 public sealed record MoveSlot(int Move, string Name, int Type, string TypeName, int Pp, int PpUps, int MaxPp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl);
 
@@ -209,7 +210,7 @@ public sealed record PouchDto(
 
 public sealed record ItemCount(int Item, int Count);
 
-public sealed record SpeciesOption(int Id, string Name, string SpriteKey, string HelpUrl);
+public sealed record SpeciesOption(int Id, string Name, string SpriteKey, string HelpUrl, IReadOnlyList<NamedOption> Types);
 
 public sealed record MoveOption(int Id, string Name, int Type, string TypeName, int Pp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl);
 
