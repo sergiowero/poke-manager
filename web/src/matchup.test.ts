@@ -159,3 +159,24 @@ describe("advantage pill", () => {
     expect(advantagePill(entry(0, "favorable", 1, 2).bestMove, en)?.label).toContain("super effectively");
   });
 });
+
+describe("species search with a type filter", () => {
+  const named = (id: number, name: string, ...types: number[]) => ({ id, name, types: types.map((t) => ({ id: t })) });
+  const list = [named(4, "Charmander", 9), named(5, "Charmeleon", 9), named(7, "Squirtle", 10), named(147, "Dratini", 16), named(148, "Dragonair", 16)];
+
+  test("the name query and the types apply together", () => {
+    expect(searchSpecies(list, "char", 40, [10])).toEqual([]);
+    expect(searchSpecies(list, "char", 40, [9, 10]).map((s) => s.id)).toEqual([4, 5]);
+    expect(searchSpecies(list, "s", 40, [9, 10]).map((s) => s.id)).toEqual([7]);
+  });
+
+  test("with types and an empty query it lists the matching species, up to the limit", () => {
+    expect(searchSpecies(list, "", 40, [16]).map((s) => s.id)).toEqual([147, 148]);
+    expect(searchSpecies(list, "  ", 1, [16]).map((s) => s.id)).toEqual([147]);
+  });
+
+  test("without types an empty query still lists nothing and the name search is unchanged", () => {
+    expect(searchSpecies(list, "", 40, [])).toEqual([]);
+    expect(searchSpecies(list, "dra", 40, []).map((s) => s.id)).toEqual([147, 148]);
+  });
+});

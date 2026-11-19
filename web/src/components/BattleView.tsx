@@ -6,6 +6,7 @@ import { DEFAULT_LEVEL, searchSpecies } from "../matchup";
 import { useT } from "../I18nProvider";
 import { BattleDetail } from "./BattleDetail";
 import { ErrorBanner, PokemonSprite } from "./common";
+import { TypeFilter } from "./TypeFilter";
 
 interface Selection {
   species: number;
@@ -18,8 +19,9 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
   const [query, setQuery] = useState("");
   const [selection, setSelection] = useState<Selection | null>(null);
   const [level, setLevel] = useState(DEFAULT_LEVEL);
+  const [typeFilter, setTypeFilter] = useState<number[]>([]);
 
-  const results = useMemo(() => searchSpecies(meta.species, query), [meta.species, query]);
+  const results = useMemo(() => searchSpecies(meta.species, query, undefined, typeFilter), [meta.species, query, typeFilter]);
 
   const matchup = useQuery({
     queryKey: ["matchup", saveId, selection?.species, selection?.form, level],
@@ -41,7 +43,8 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        {query.trim() === "" ? (
+        <TypeFilter className="battle-type-filter" types={meta.types} selected={typeFilter} onChange={setTypeFilter} />
+        {query.trim() === "" && typeFilter.length === 0 ? (
           <p className="muted small">{t("battle.searchHelp")}</p>
         ) : results.length === 0 ? (
           <p className="muted">{t("common.noResults")}</p>

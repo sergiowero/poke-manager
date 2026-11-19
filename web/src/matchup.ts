@@ -1,6 +1,6 @@
 import type { MatchupEntry, MatchupMove, MatchupTier, TypeMultiplier } from "./types";
 import type { MessageKey, Params } from "./i18n";
-import { normalizeText } from "./search";
+import { matchesTypes, normalizeText } from "./search";
 
 export { normalizeText };
 
@@ -12,15 +12,21 @@ export const MAX_SEARCH_RESULTS = 40;
 export const clampLevel = (level: number) =>
   Number.isFinite(level) ? Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, Math.trunc(level))) : DEFAULT_LEVEL;
 
-/** Species whose name matches the query, names that start with it first. An empty query matches nothing. */
-export function searchSpecies<T extends { name: string }>(species: T[], query: string, limit = MAX_SEARCH_RESULTS): T[] {
+/**
+ * Species whose name matches the query and that have at least one of the selected types, names that start with the query first.
+ * An empty query matches nothing, unless types are selected: then it lists the species of those types.
+ */
+export function searchSpecies<T extends { name: string; types?: { id: number }[] }>(
+  species: T[], query: string, limit = MAX_SEARCH_RESULTS, selectedTypes: number[] = [],
+): T[] {
   const q = normalizeText(query.trim());
-  if (!q) return [];
+  if (!q && selectedTypes.length === 0) return [];
   const starts: T[] = [];
   const contains: T[] = [];
   for (const entry of species) {
+    if (!matchesTypes(entry.types, selectedTypes)) continue;
     const name = normalizeText(entry.name);
-    if (name.startsWith(q)) starts.push(entry);
+    if (!q || name.startsWith(q)) starts.push(entry);
     else if (name.includes(q)) contains.push(entry);
   }
   return [...starts, ...contains].slice(0, limit);
