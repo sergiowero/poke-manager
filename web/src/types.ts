@@ -115,6 +115,8 @@ export interface MoveSlot extends MoveStats {
   ppUps: number;
   maxPp: number;
   helpUrl: string | null;
+  /** Game text explaining it; null when there is none. */
+  description?: string | null;
 }
 
 export interface LevelUpMove extends Omit<MoveSlot, "ppUps" | "maxPp"> {
@@ -143,6 +145,8 @@ export interface AbilityOption {
   ability: number;
   name: string;
   hidden: boolean;
+  /** Game text explaining it; null when there is none. */
+  description?: string | null;
 }
 
 export interface SpeciesOptions {
@@ -200,6 +204,9 @@ export interface PokemonDetail {
   helpUrl: string;
   abilityHelpUrl: string | null;
   itemHelpUrl: string | null;
+  /** Game text of the ability and of the held item; null when there is none (no held item). */
+  abilityDescription?: string | null;
+  itemDescription?: string | null;
   learnset: Learnset;
   family: EvolutionStage[];
 }
@@ -250,6 +257,8 @@ export interface MoveOption extends MoveStats {
   typeName: string;
   pp: number;
   helpUrl: string | null;
+  /** Game text explaining it; null when there is none. */
+  description?: string | null;
 }
 
 export interface ItemOption {
@@ -258,6 +267,8 @@ export interface ItemOption {
   spriteKey: string;
   maxCount: number;
   helpUrl: string | null;
+  /** Game text explaining it; null when there is none. */
+  description?: string | null;
 }
 
 export interface NatureOption {
@@ -319,6 +330,8 @@ export interface ItemSlot {
   count: number;
   maxCount: number;
   helpUrl: string | null;
+  /** Game text explaining it; null when there is none. */
+  description?: string | null;
 }
 
 export interface Pouch {
@@ -401,6 +414,8 @@ export interface MatchupMove extends MoveStats {
   stab: boolean;
   effectiveness: number;
   score: number;
+  /** Game text explaining it; null when there is none. */
+  description?: string | null;
 }
 
 export type MatchupTier = "favorable" | "neutral" | "unfavorable";

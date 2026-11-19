@@ -24,4 +24,5 @@ export const moveOptionsFor = (moves: MoveOption[], t: Translate): PickerOption[
       ? undefined
       : t("moves.pickerDetail", { type: m.typeName, pp: m.pp, category: t(categoryKey(m.category)), power: powerText(m), accuracy: accuracyText(m) }),
     helpUrl: m.helpUrl,
+    description: m.description,
   }));
