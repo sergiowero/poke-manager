@@ -103,3 +103,43 @@ describe("Picker con dibujo propio de opciones y valor", () => {
     expect(view.button().text).not.toContain("valor");
   });
 });
+
+describe("Picker con filtro de tipos", () => {
+  const GRASS = { id: 11, name: "Planta" }, FIRE = { id: 9, name: "Fuego" };
+  const species: PickerOption[] = [
+    { id: 1, name: "Bulbasaur", types: [11, 3] },
+    { id: 2, name: "Butterfree", types: [6, 2] },
+    { id: 4, name: "Charmander", types: [9] },
+    { id: 114, name: "Tangela", types: [11] },
+  ];
+
+  const openWithFilter = () => {
+    const view = mount({ options: species, value: null, typeFilter: [GRASS, FIRE] });
+    view.open();
+    return view;
+  };
+  const addType = (view: ReturnType<typeof mount>, id: number) =>
+    act(() => typeInto(view.container.querySelector("select") as FakeNode, String(id)));
+
+  test("con el filtro Planta, buscar «b» solo lista las especies Planta cuyo nombre coincide", () => {
+    const view = openWithFilter();
+    expect(view.optionsList()).toHaveLength(4);
+    addType(view, GRASS.id);
+    act(() => typeInto(view.search(), "b"));
+    expect(view.optionsList().map((o) => o.text)).toEqual(["Bulbasaur"]);
+  });
+
+  test("sin tipos elegidos no se excluye nada y quitar el chip devuelve todas las especies", () => {
+    const view = openWithFilter();
+    addType(view, FIRE.id);
+    expect(view.optionsList().map((o) => o.text)).toEqual(["Charmander"]);
+    act(() => click(view.container, view.container.querySelector("button.type-chip") as FakeNode));
+    expect(view.optionsList()).toHaveLength(4);
+  });
+
+  test("sin typeFilter el desplegable no ofrece selector de tipos", () => {
+    const view = mount();
+    view.open();
+    expect(view.container.querySelector("select")).toBeNull();
+  });
+});
