@@ -55,6 +55,45 @@ public sealed class PokemonFamilyTests : IDisposable
     }
 
     [Fact]
+    public void The_Charmander_line_shows_the_level_each_member_evolves_at()
+    {
+        var detail = OpenUltraSun().Update(Slot, new PokemonEdit { Species = Charmeleon });
+
+        var levels = Flatten(detail.Family).ToDictionary(x => x.Member.Species, x => x.Member.EvolutionLevel);
+        Assert.Null(levels[Charmander]);
+        Assert.Equal(16, levels[Charmeleon]);
+        Assert.Equal(36, levels[Charizard]);
+    }
+
+    [Fact]
+    public void Eevee_and_its_non_level_evolutions_have_no_evolution_level()
+    {
+        var detail = OpenUltraSun().Update(Slot, new PokemonEdit { Species = Eevee });
+
+        Assert.All(Flatten(detail.Family), x => Assert.Null(x.Member.EvolutionLevel));
+    }
+
+    [Fact]
+    public void A_Pokemon_without_evolutions_has_no_evolution_level()
+    {
+        var detail = OpenUltraSun().Update(Slot, new PokemonEdit { Species = Tauros });
+
+        Assert.Null(Assert.Single(Assert.Single(detail.Family).Members).EvolutionLevel);
+    }
+
+    [Fact]
+    public void The_combat_family_of_a_Charmander_carries_the_same_evolution_levels_as_the_detail()
+    {
+        var session = OpenUltraSun();
+        var detail = session.Update(Slot, new PokemonEdit { Species = Charmander });
+
+        var combat = session.GetMatchup(Charmander, 0, 50).Target.Family;
+
+        Assert.Equal([null, 16, 36], Flatten(combat).Select(x => x.Member.EvolutionLevel));
+        Assert.Equal(Flatten(detail.Family), Flatten(combat));
+    }
+
+    [Fact]
     public void An_Alolan_Vulpix_has_the_Alolan_forms_in_its_family()
     {
         var detail = OpenUltraSun().Update(Slot, new PokemonEdit { Species = Vulpix, Form = AlolanForm });
