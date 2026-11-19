@@ -131,7 +131,7 @@ describe("TypeFilter", () => {
     expect(view.chips().every((c) => !c.focused)).toBe(false);
   });
 
-  test("los textos y los nombres de tipo salen en el idioma activo", () => {
+  test("los textos del filtro salen en el idioma activo; los nombres de tipo vienen ya traducidos del servidor", () => {
     const es = mount([9], "es");
     expect(es.select().getAttribute("aria-label")).toBe("Añadir tipo");
     expect(es.chips()[0].getAttribute("aria-label")).toBe("Quitar tipo Fuego");

@@ -29,6 +29,21 @@ public sealed class PokemonTypesTests : IDisposable
     }
 
     [Fact]
+    public void Type_names_follow_the_session_language_in_the_species_list_and_in_box_summaries()
+    {
+        var session = OpenUltraSun();
+        session.Update(Slot, new PokemonEdit { Species = Charizard });
+
+        session.SetLanguage("en");
+        Assert.Equal(["Fire", "Flying"], session.GetMeta().Species.Single(s => s.Id == Charizard).Types.Select(t => t.Name));
+        Assert.Equal(["Fire", "Flying"], session.GetBox(0).Slots[0].Types.Select(t => t.Name));
+
+        session.SetLanguage("es");
+        Assert.Equal(["Fuego", "Volador"], session.GetMeta().Species.Single(s => s.Id == Charizard).Types.Select(t => t.Name));
+        Assert.Equal(["Fuego", "Volador"], session.GetBox(0).Slots[0].Types.Select(t => t.Name));
+    }
+
+    [Fact]
     public void A_box_summary_lists_the_types_of_its_form_and_an_empty_slot_has_none()
     {
         var session = OpenUltraSun();
