@@ -1,5 +1,6 @@
 using PKHeX.Core;
 using PokeManager.Core.Battle;
+using PokeManager.Core.Descriptions;
 using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Saves;
@@ -41,7 +42,8 @@ public sealed partial class SaveSession
                     MoveType(m.Value), TypeName(MoveType(m.Value)),
                     m.Value == 0 ? 0 : MoveInfo.GetPP(context, (ushort)m.Value),
                     stats.Category, stats.Power, stats.Accuracy,
-                    m.Value == 0 ? null : DittobaseLinks.Move(version, (ushort)m.Value));
+                    m.Value == 0 ? null : DittobaseLinks.Move(version, (ushort)m.Value),
+                    DescriptionCatalog.Move(m.Value, Language));
             })
             .ToList();
 
@@ -49,7 +51,8 @@ public sealed partial class SaveSession
             .Select(i => new ItemOption(
                 i.Value, i.Value == 0 ? "—" : ItemName(i.Value),
                 SpriteSources.ItemKey(i.Value), 1,
-                i.Value == 0 ? null : DittobaseLinks.Item(version, i.Value)))
+                i.Value == 0 ? null : DittobaseLinks.Item(version, i.Value),
+                DescriptionCatalog.Item(i.Value, Language)))
             .ToList();
 
         var natures = _filtered.Natures
@@ -177,6 +180,8 @@ public sealed partial class SaveSession
             options.HelpUrl,
             pk.Ability > 0 ? DittobaseLinks.Ability(version, pk.Ability) : null,
             pk.HeldItem > 0 ? DittobaseLinks.Item(version, pk.HeldItem) : null,
+            DescriptionCatalog.Ability(pk.Ability, Language),
+            DescriptionCatalog.Item(pk.HeldItem, Language),
             DescribeLearnset(pk, (byte)options.Form),
             BuildFamily(pk.Species, (byte)options.Form));
     }
@@ -191,7 +196,8 @@ public sealed partial class SaveSession
             move, MoveName(move), type, TypeName(type),
             pp, ppUps, pk.GetMovePP(move, ppUps),
             stats.Category, stats.Power, stats.Accuracy,
-            DittobaseLinks.Move(_sav.Version, move));
+            DittobaseLinks.Move(_sav.Version, move),
+            DescriptionCatalog.Move(move, Language));
     }
 
     /// <summary>Category, power and accuracy of a move from moves.csv; the empty slot (id 0) and unknown ids are status moves without power or accuracy.</summary>
@@ -229,7 +235,7 @@ public sealed partial class SaveSession
         for (var i = 0; i < info.AbilityCount; i++)
         {
             var ability = info.GetAbilityAtIndex(i);
-            abilities.Add(new AbilityOption(i, ability, Name(_strings.abilitylist, ability), Hidden: i == 2));
+            abilities.Add(new AbilityOption(i, ability, Name(_strings.abilitylist, ability), Hidden: i == 2, DescriptionCatalog.Ability(ability, Language)));
         }
 
         int[] genders = info.Genderless ? [2] : info.OnlyFemale ? [1] : info.OnlyMale ? [0] : [0, 1];

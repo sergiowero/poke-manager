@@ -60,13 +60,13 @@ public sealed record PokemonSummary(
     bool Locked,
     IReadOnlyList<NamedOption> Types);
 
-public sealed record MoveSlot(int Move, string Name, int Type, string TypeName, int Pp, int PpUps, int MaxPp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl);
+public sealed record MoveSlot(int Move, string Name, int Type, string TypeName, int Pp, int PpUps, int MaxPp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl, string? Description = null);
 
 /// <summary>A move learned by leveling up. Level 1 is the starting moveset and level 0 is learned when evolving (Gen 7).</summary>
-public sealed record LevelUpMove(int Level, int Move, string Name, int Type, string TypeName, int Pp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl);
+public sealed record LevelUpMove(int Level, int Move, string Name, int Type, string TypeName, int Pp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl, string? Description = null);
 
 /// <summary>A TM or HM the Pokémon is compatible with. <see cref="Kind"/> is "TM" or "HM" and <see cref="Number"/> starts at 1 within its kind.</summary>
-public sealed record MachineMove(string Kind, int Number, int Move, string Name, int Type, string TypeName, int Pp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl);
+public sealed record MachineMove(string Kind, int Number, int Move, string Name, int Type, string TypeName, int Pp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl, string? Description = null);
 
 /// <summary>What a species/form can learn in the game of the open save: by level (ascending) and by TM/HM (TMs first, then HMs, by number).</summary>
 public sealed record LearnsetDto(IReadOnlyList<LevelUpMove> LevelUp, IReadOnlyList<MachineMove> Machines);
@@ -114,6 +114,8 @@ public sealed record PokemonDetail(
     string HelpUrl,
     string? AbilityHelpUrl,
     string? ItemHelpUrl,
+    string? AbilityDescription,
+    string? ItemDescription,
     LearnsetDto Learnset,
     IReadOnlyList<EvolutionStage> Family);
 
@@ -130,7 +132,7 @@ public sealed record SpeciesOptions(
 
 public sealed record FormOption(int Form, string Name, string SpriteKey);
 
-public sealed record AbilityOption(int Index, int Ability, string Name, bool Hidden);
+public sealed record AbilityOption(int Index, int Ability, string Name, bool Hidden, string? Description = null);
 
 /// <summary>Partial update of a Pokémon. Null properties are left untouched.</summary>
 public sealed record PokemonEdit
@@ -197,9 +199,9 @@ public sealed record TrainerEdit
     public int? PlayedSeconds { get; init; }
 }
 
-public sealed record ItemOption(int Id, string Name, string SpriteKey, int MaxCount, string? HelpUrl);
+public sealed record ItemOption(int Id, string Name, string SpriteKey, int MaxCount, string? HelpUrl, string? Description = null);
 
-public sealed record ItemSlot(int Item, string Name, string SpriteKey, int Count, int MaxCount, string? HelpUrl);
+public sealed record ItemSlot(int Item, string Name, string SpriteKey, int Count, int MaxCount, string? HelpUrl, string? Description = null);
 
 public sealed record PouchDto(
     string Type,
@@ -212,7 +214,7 @@ public sealed record ItemCount(int Item, int Count);
 
 public sealed record SpeciesOption(int Id, string Name, string SpriteKey, string HelpUrl, IReadOnlyList<NamedOption> Types);
 
-public sealed record MoveOption(int Id, string Name, int Type, string TypeName, int Pp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl);
+public sealed record MoveOption(int Id, string Name, int Type, string TypeName, int Pp, MoveCategory Category, int Power, int? Accuracy, string? HelpUrl, string? Description = null);
 
 public sealed record NatureOption(int Id, string Name, int Up, int Down);
 
@@ -265,7 +267,7 @@ public sealed record MatchupTarget(
     IReadOnlyList<EvolutionStage> Family,
     IReadOnlyList<TypeMultiplier> Defenses);
 
-public sealed record MatchupMove(int Move, string Name, int Type, string TypeName, MoveCategory Category, int Power, int? Accuracy, bool Stab, double Effectiveness, double Score);
+public sealed record MatchupMove(int Move, string Name, int Type, string TypeName, MoveCategory Category, int Power, int? Accuracy, bool Stab, double Effectiveness, double Score, string? Description = null);
 
 /// <summary>A party member in the ranking. <see cref="Tier"/> is "favorable", "neutral" or "unfavorable".</summary>
 public sealed record MatchupEntry(
