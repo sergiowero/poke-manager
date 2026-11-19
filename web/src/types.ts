@@ -76,6 +76,7 @@ export interface PokemonSummary {
   itemSpriteKey: string | null;
   legal: boolean;
   locked: boolean;
+  types: NamedOption[];
 }
 
 export interface BoxInfo {
@@ -239,6 +240,7 @@ export interface SpeciesOption {
   name: string;
   spriteKey: string;
   helpUrl: string;
+  types: NamedOption[];
 }
 
 export interface MoveOption extends MoveStats {
