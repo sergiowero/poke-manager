@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { itemSprite, pokemonSprite } from "../api";
 import { useI18n, useT } from "../I18nProvider";
 import { noticeText, type Notice } from "../message";
@@ -97,6 +97,7 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const current = useMemo(() => options.find((o) => o.id === value) ?? null, [options, value]);
 
   const matches = useMemo(
@@ -122,9 +123,24 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
     setQuery("");
   };
 
+  /**
+   * Keys of the whole popover, so they work from the search box and from the type filter alike: Escape closes it
+   * (focus back on the button), the arrows move through the list and Enter chooses from the search box. The type
+   * selector keeps its own arrows and Enter, and the filter's buttons keep Enter.
+   */
+  const onPopoverKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+    if (event.key === "Escape") { setOpen(false); toggle.current?.focus(); return; }
+    if (target.tagName === "SELECT") return;
+    if (event.key === "ArrowDown") { event.preventDefault(); setActive((a) => Math.min(a + 1, matches.length - 1)); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+    else if (event.key === "Enter" && target.tagName === "INPUT" && matches[active]) { event.preventDefault(); choose(matches[active]); }
+  };
+
   return (
     <div className={className ? `picker ${className}` : "picker"} ref={root}>
       <button
+        ref={toggle}
         type="button"
         className="picker-button"
         disabled={disabled}
@@ -146,19 +162,13 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
         <span className="picker-caret">▾</span>
       </button>
       {open && (
-        <div className="picker-popover">
+        <div className="picker-popover" onKeyDown={onPopoverKeyDown}>
           <input
             ref={input}
             className="picker-search"
             placeholder={t("picker.search")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowDown") { event.preventDefault(); setActive((a) => Math.min(a + 1, matches.length - 1)); }
-              else if (event.key === "ArrowUp") { event.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-              else if (event.key === "Enter" && matches[active]) { event.preventDefault(); choose(matches[active]); }
-              else if (event.key === "Escape") setOpen(false);
-            }}
           />
           {typeFilter && <TypeFilter className="picker-type-filter" types={typeFilter} selected={selectedTypes} onChange={setSelectedTypes} />}
           <ul className="picker-list" role="listbox">

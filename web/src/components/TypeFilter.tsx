@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useT } from "../I18nProvider";
 import type { NamedOption } from "../types";
 import { TypeBadge } from "./common";
@@ -13,12 +14,20 @@ export function TypeFilter({ types, selected, onChange, className }: {
   className?: string;
 }) {
   const t = useT();
+  const select = useRef<HTMLSelectElement>(null);
+  const refocus = useRef(false);
+  // A removed chip (or the clear button) leaves the page: keep the keyboard on the filter by moving focus to its selector.
+  useEffect(() => {
+    if (refocus.current) { refocus.current = false; select.current?.focus(); }
+  }, [selected]);
+  const remove = (next: number[]) => { refocus.current = true; onChange(next); };
   const offered = types.filter((type) => !selected.includes(type.id));
   const chosen = selected.map((id) => types.find((type) => type.id === id)).filter((type): type is NamedOption => !!type);
 
   return (
     <div className={className ? `type-filter ${className}` : "type-filter"}>
       <select
+        ref={select}
         className="type-filter-select"
         aria-label={t("typeFilter.add")}
         value=""
@@ -38,14 +47,14 @@ export function TypeFilter({ types, selected, onChange, className }: {
           className="type-chip"
           aria-label={t("typeFilter.remove", { name: type.name })}
           title={t("typeFilter.remove", { name: type.name })}
-          onClick={() => onChange(selected.filter((id) => id !== type.id))}
+          onClick={() => remove(selected.filter((id) => id !== type.id))}
         >
           <TypeBadge type={type.id} name={type.name} />
           <span aria-hidden="true">×</span>
         </button>
       ))}
       {chosen.length > 0 && (
-        <button type="button" className="type-filter-clear" onClick={() => onChange([])}>{t("typeFilter.clear")}</button>
+        <button type="button" className="type-filter-clear" onClick={() => remove([])}>{t("typeFilter.clear")}</button>
       )}
     </div>
   );

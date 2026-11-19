@@ -26,14 +26,14 @@ const meta = {
   ],
 } as unknown as Meta;
 
-const mount = () => {
+const mount = (current: Meta = meta) => {
   const container = fakeContainer();
   const root = createRoot(container as never);
   act(() => {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <I18nContext.Provider value={makeI18n("es", async () => {})}>
-          <BattleView saveId="s1" meta={meta} />
+          <BattleView saveId="s1" meta={current} />
         </I18nContext.Provider>
       </QueryClientProvider>,
     );
@@ -58,6 +58,19 @@ describe("pestaña Combate: buscador con filtro de tipos", () => {
     view.search("s");
     expect(view.results()).toHaveLength(1);
     expect(view.results()[0]).toContain("Squirtle");
+  });
+
+  test("si hay más resultados que el límite se avisa de que la lista está recortada; con justo el límite no", () => {
+    const many = Array.from({ length: 41 }, (_, i) => species(1000 + i, `Dragoncito ${i}`, DRAGON));
+    const view = mount({ ...meta, species: many } as unknown as Meta);
+    view.addType(DRAGON.id);
+    expect(view.results()).toHaveLength(40);
+    expect(view.panel()).toContain("primeros 40 resultados");
+
+    const exact = mount({ ...meta, species: many.slice(0, 40) } as unknown as Meta);
+    exact.addType(DRAGON.id);
+    expect(exact.results()).toHaveLength(40);
+    expect(exact.panel()).not.toContain("primeros 40 resultados");
   });
 
   test("con la consulta vacía y el filtro Dragón se listan las especies Dragón en lugar del texto de ayuda, hasta el límite", () => {

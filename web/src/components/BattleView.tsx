@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
 import type { Meta } from "../types";
-import { DEFAULT_LEVEL, searchSpecies } from "../matchup";
+import { DEFAULT_LEVEL, MAX_SEARCH_RESULTS, searchSpecies } from "../matchup";
 import { useT } from "../I18nProvider";
 import { BattleDetail } from "./BattleDetail";
 import { ErrorBanner, PokemonSprite } from "./common";
@@ -21,7 +21,10 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
   const [level, setLevel] = useState(DEFAULT_LEVEL);
   const [typeFilter, setTypeFilter] = useState<number[]>([]);
 
-  const results = useMemo(() => searchSpecies(meta.species, query, undefined, typeFilter), [meta.species, query, typeFilter]);
+  // One more than shown, to know whether the list was cut.
+  const found = useMemo(() => searchSpecies(meta.species, query, MAX_SEARCH_RESULTS + 1, typeFilter), [meta.species, query, typeFilter]);
+  const truncated = found.length > MAX_SEARCH_RESULTS;
+  const results = truncated ? found.slice(0, MAX_SEARCH_RESULTS) : found;
 
   const matchup = useQuery({
     queryKey: ["matchup", saveId, selection?.species, selection?.form, level],
@@ -49,6 +52,7 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
         ) : results.length === 0 ? (
           <p className="muted">{t("common.noResults")}</p>
         ) : (
+          <>
           <ul className="battle-results">
             {results.map((species) => (
               <li key={species.id}>
@@ -64,6 +68,8 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
               </li>
             ))}
           </ul>
+          {truncated && <p className="muted small" role="status">{t("battle.moreResults", { count: MAX_SEARCH_RESULTS })}</p>}
+          </>
         )}
       </section>
 

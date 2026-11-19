@@ -71,6 +71,23 @@ describe("TypeFilter", () => {
     expect(view.clear()).toBeNull();
   });
 
+  test("al quitar un chip o limpiar todo el foco pasa al selector en vez de perderse", () => {
+    const view = mount([9, 10]);
+    expect(view.select().focused).toBe(false);
+    view.press(view.chips()[0]);
+    expect(view.select().focused).toBe(true);
+
+    view.select().focused = false;
+    view.press(view.clear() as FakeNode);
+    expect(view.select().focused).toBe(true);
+  });
+
+  test("elegir un tipo no mueve el foco: sigue donde está", () => {
+    const view = mount([9]);
+    view.add(10);
+    expect(view.select().focused).toBe(false);
+  });
+
   test("los textos y los nombres de tipo salen en el idioma activo", () => {
     const es = mount([9], "es");
     expect(es.select().getAttribute("aria-label")).toBe("Añadir tipo");

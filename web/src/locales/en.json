@@ -160,6 +160,7 @@
   "battle.searchTitle": "Search Pokémon",
   "battle.placeholder": "Pokémon name…",
   "battle.searchLabel": "Search Pokémon by name",
+  "battle.moreResults": "Showing only the first {count} results. Type more of the name to narrow them down.",
   "battle.searchHelp": "Type a Pokémon's name to see its data and which of your party members fares best against it.",
   "battle.choose": "Pick a Pokémon in the search to start.",
   "battle.calculating": "Calculating…",

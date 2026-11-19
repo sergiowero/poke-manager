@@ -117,9 +117,11 @@ export function typeInto(input: FakeNode, value: string) {
   handlersOf(input).onChange?.({ target: input, currentTarget: input });
 }
 
-/** Presses a key with the focus on `target`: runs its onKeyDown. */
+/** Presses a key with the focus on `target`: runs its onKeyDown and those of its ancestors, as a browser bubbles it. */
 export function pressKey(target: FakeNode, key: string) {
-  handlersOf(target).onKeyDown?.({ key, target, currentTarget: target, preventDefault() {}, stopPropagation() {} });
+  for (let node: FakeNode | null = target; node; node = node.parentNode) {
+    handlersOf(node).onKeyDown?.({ key, target, currentTarget: node, preventDefault() {}, stopPropagation() {} });
+  }
 }
 
 /** Picks a file in a file input: runs its onChange with the files a browser would report. */

@@ -129,6 +129,28 @@ describe("Picker con filtro de tipos", () => {
     expect(view.optionsList().map((o) => o.text)).toEqual(["Bulbasaur"]);
   });
 
+  test("con el foco en el filtro de tipos, Escape cierra el desplegable y devuelve el foco al botón", () => {
+    const view = openWithFilter();
+    addType(view, GRASS.id);
+    const chip = view.container.querySelector("button.type-chip") as FakeNode;
+    act(() => pressKey(chip, "Escape"));
+    expect(view.optionsList()).toHaveLength(0);
+    expect(view.button().focused).toBe(true);
+  });
+
+  test("con el foco en el filtro de tipos, las flechas mueven la opción activa y Enter en el buscador la elige", () => {
+    const view = openWithFilter();
+    addType(view, GRASS.id);
+    const chip = view.container.querySelector("button.type-chip") as FakeNode;
+    act(() => pressKey(chip, "ArrowDown"));
+    expect(view.optionsList().map((o) => o.getAttribute("class")?.includes("active"))).toEqual([false, true]);
+    act(() => pressKey(chip, "ArrowUp"));
+    expect(view.optionsList().map((o) => o.getAttribute("class")?.includes("active"))).toEqual([true, false]);
+    // Enter on a chip activates the chip, not an option
+    act(() => pressKey(chip, "Enter"));
+    expect(view.picked).toEqual([]);
+  });
+
   test("sin tipos elegidos no se excluye nada y quitar el chip devuelve todas las especies", () => {
     const view = openWithFilter();
     addType(view, FIRE.id);
