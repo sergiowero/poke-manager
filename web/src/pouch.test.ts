@@ -14,6 +14,19 @@ describe("pending pouch edits when the language changes", () => {
     expect(result.map((r) => [r.item, r.name, r.count])).toEqual([[1, "Poción (Potion)", 7], [2, "Antídoto (Antidote)", 3]]);
   });
 
+  test("take the description of the new language too, and drop it when the new language has none", () => {
+    const pending = [
+      { ...slot(1, "Potion", 7), description: "Restores 20 HP." },
+      { ...slot(2, "Antidote", 3), description: "Cures poison." },
+    ];
+    const legal = [
+      { id: 1, name: "Poción", spriteKey: "k", description: "Restaura 20 PS." },
+      { id: 2, name: "Antídoto", spriteKey: "k", description: null },
+    ];
+    const result = relabelSlots(pending, legal);
+    expect(result.map((r) => r.description)).toEqual(["Restaura 20 PS.", null]);
+  });
+
   test("an item missing from the legal list keeps its name", () => {
     expect(relabelSlots([slot(9, "Mystery", 1)], [])[0].name).toBe("Mystery");
   });

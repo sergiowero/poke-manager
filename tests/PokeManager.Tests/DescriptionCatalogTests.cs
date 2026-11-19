@@ -5,7 +5,7 @@ namespace PokeManager.Tests;
 /// <summary>Flavor text of moves, abilities and items, embedded from PokeAPI in Spanish and English.</summary>
 public sealed class DescriptionCatalogTests
 {
-    private const int Tackle = 33, Overgrow = 65, Leftovers = 234;
+    private const int Tackle = 33, Overgrow = 65, Leftovers = 234, ItemOnlyInEnglish = 123;
 
     [Fact]
     public void La_descripcion_de_Placaje_en_espanol_no_esta_vacia_y_no_tiene_saltos_de_linea_ni_guiones_suaves()
@@ -77,6 +77,18 @@ public sealed class DescriptionCatalogTests
     {
         Assert.Equal(DescriptionCatalog.Move(Tackle, "es"), DescriptionCatalog.Move(Tackle, "fr"));
         Assert.Equal(DescriptionCatalog.Move(Tackle, "es"), DescriptionCatalog.Move(Tackle, null));
+    }
+
+    [Theory]
+    [InlineData("es")]
+    [InlineData("en")]
+    public void Sin_texto_en_el_idioma_pedido_se_usa_el_del_otro_idioma(string language)
+    {
+        // El objeto 123 solo tiene texto en inglés en el catálogo.
+        var english = DescriptionCatalog.Item(ItemOnlyInEnglish, "en");
+
+        Assert.False(string.IsNullOrWhiteSpace(english));
+        Assert.Equal(english, DescriptionCatalog.Item(ItemOnlyInEnglish, language));
     }
 
     private static void AssertClean(string text)
