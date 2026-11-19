@@ -128,7 +128,7 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, 
 
       <SectionBox label={t("battle.family")}>
         <h3>{t("battle.family")}</h3>
-        <EvolutionFamily family={target.family} current={target} label={t("battle.family")} onSelect={onSelect} />
+        <EvolutionFamily family={target.family} current={target} label={t("battle.family")} t={t} onSelect={onSelect} />
       </SectionBox>
 
       <SectionBox label={t("battle.best")} wide>

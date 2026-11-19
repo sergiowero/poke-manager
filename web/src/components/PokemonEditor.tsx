@@ -288,7 +288,7 @@ export function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy
 
       <SectionBox label={t("editor.family")}>
         <h3>{t("editor.family")}</h3>
-        <EvolutionFamily family={pk.family} current={summary} label={t("editor.family")} />
+        <EvolutionFamily family={pk.family} current={summary} label={t("editor.family")} t={t} />
       </SectionBox>
     </>
   );

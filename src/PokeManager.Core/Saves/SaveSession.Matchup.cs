@@ -73,6 +73,7 @@ public sealed partial class SaveSession
 
         var depths = new List<List<(ushort Species, byte Form)>>();
         var seen = new HashSet<(ushort, byte)> { (rootSpecies, rootForm) };
+        var levels = new Dictionary<(ushort, byte), int>();
         var current = new List<(ushort Species, byte Form)> { (rootSpecies, rootForm) };
         while (current.Count > 0)
         {
@@ -84,6 +85,8 @@ public sealed partial class SaveSession
                     var evolution = (method.Species, method.GetDestinationForm(fm));
                     if (seen.Add(evolution))
                         next.Add(evolution);
+                    if (method.Method.IsLevelUpRequired && method.Level > 0)
+                        levels.TryAdd(evolution, method.Level);
                 }
             current = next;
         }
@@ -98,7 +101,8 @@ public sealed partial class SaveSession
                     Name(_strings.specieslist, m.Species),
                     m.Form,
                     FormName(m.Species, m.Form),
-                    SpriteSources.PokemonKey(m.Species, m.Form, false, false, _sav.Context)))
+                    SpriteSources.PokemonKey(m.Species, m.Form, false, false, _sav.Context),
+                    levels.TryGetValue(m, out var level) ? level : null))
                 .ToList();
             if (members.Count > 0)
                 stages.Add(new EvolutionStage(stages.Count, members));

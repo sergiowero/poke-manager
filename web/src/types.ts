@@ -360,6 +360,8 @@ export interface EvolutionMember {
   form: number;
   formName: string;
   spriteKey: string;
+  /** Level at which its pre-evolution evolves into it by leveling up; null when it does not depend on a level or for the root. */
+  evolutionLevel: number | null;
 }
 
 export interface EvolutionStage {

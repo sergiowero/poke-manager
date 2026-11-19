@@ -241,7 +241,7 @@ public sealed record MetaDto(
 public sealed record StatRangeDto(int Min, int Max);
 
 /// <summary>A species/form of an evolution family.</summary>
-public sealed record EvolutionMember(int Species, string SpeciesName, int Form, string FormName, string SpriteKey);
+public sealed record EvolutionMember(int Species, string SpeciesName, int Form, string FormName, string SpriteKey, int? EvolutionLevel);
 
 /// <summary>One stage of an evolution family: 0 is the root, 1 its direct evolutions, and so on. Never empty.</summary>
 public sealed record EvolutionStage(int Stage, IReadOnlyList<EvolutionMember> Members);
