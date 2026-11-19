@@ -114,10 +114,21 @@ describe("TypeFilter", () => {
     expect(view.select().focused).toBe(true);
   });
 
-  test("elegir un tipo no mueve el foco: sigue donde está", () => {
+  test("tras añadir un tipo con el botón Añadir el foco pasa al selector y Enter sigue funcionando", () => {
     const view = mount([9]);
-    view.add(10);
-    expect(view.select().focused).toBe(false);
+    view.preview(10);
+    act(() => click(view.container, view.addButton()));
+    expect(view.select().focused).toBe(true);
+
+    view.preview(11);
+    act(() => pressKey(view.select(), "Enter"));
+    expect(view.history).toEqual([[9, 10], [9, 10, 11]]);
+  });
+
+  test("si al añadir no queda ningún tipo por ofrecer el foco pasa a un chip en vez de perderse", () => {
+    const view = mount([9, 10]);
+    view.add(11);
+    expect(view.chips().every((c) => !c.focused)).toBe(false);
   });
 
   test("los textos y los nombres de tipo salen en el idioma activo", () => {

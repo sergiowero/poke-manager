@@ -14,14 +14,19 @@ export function TypeFilter({ types, selected, onChange, className }: {
   className?: string;
 }) {
   const t = useT();
+  const root = useRef<HTMLDivElement>(null);
   const select = useRef<HTMLSelectElement>(null);
   const refocus = useRef(false);
-  // A removed chip (or the clear button) leaves the page: keep the keyboard on the filter by moving focus to its selector.
+  const offered = types.filter((type) => !selected.includes(type.id));
+  // The control that was pressed (a removed chip, the clear button, the Add button) leaves the page or gets disabled:
+  // keep the keyboard on the filter by moving focus to its selector, or to a chip when no type is left to offer.
   useEffect(() => {
-    if (refocus.current) { refocus.current = false; select.current?.focus(); }
+    if (!refocus.current) return;
+    refocus.current = false;
+    if (offered.length > 0) select.current?.focus();
+    else (root.current?.querySelector("button.type-chip") as HTMLElement | null)?.focus();
   }, [selected]);
   const remove = (next: number[]) => { refocus.current = true; onChange(next); };
-  const offered = types.filter((type) => !selected.includes(type.id));
   // Moving through the selector (arrow keys on a closed one change its value) only previews a type: it joins the
   // filter on an explicit action, Enter on the selector or the Add button.
   const [pending, setPending] = useState("");
@@ -29,12 +34,13 @@ export function TypeFilter({ types, selected, onChange, className }: {
   const add = () => {
     if (pendingId === null) return;
     setPending("");
+    refocus.current = true;
     onChange([...selected, pendingId]);
   };
   const chosen = selected.map((id) => types.find((type) => type.id === id)).filter((type): type is NamedOption => !!type);
 
   return (
-    <div className={className ? `type-filter ${className}` : "type-filter"}>
+    <div ref={root} className={className ? `type-filter ${className}` : "type-filter"}>
       <select
         ref={select}
         className="type-filter-select"
