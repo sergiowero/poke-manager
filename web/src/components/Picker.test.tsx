@@ -138,7 +138,7 @@ describe("Picker con filtro de tipos", () => {
     expect(view.button().focused).toBe(true);
   });
 
-  test("con el foco en el filtro de tipos, las flechas mueven la opción activa y Enter en el buscador la elige", () => {
+  test("con el foco en el filtro de tipos, las flechas mueven la opción activa y devuelven el foco al buscador, donde Enter la elige", () => {
     const view = openWithFilter();
     addType(view, GRASS.id);
     const chip = view.container.querySelector("button.type-chip") as FakeNode;
@@ -149,6 +149,12 @@ describe("Picker con filtro de tipos", () => {
     // Enter on a chip activates the chip, not an option
     act(() => pressKey(chip, "Enter"));
     expect(view.picked).toEqual([]);
+    // an arrow hands the focus to the search box, where Enter chooses the highlighted option
+    view.search().focused = false;
+    act(() => pressKey(chip, "ArrowDown"));
+    expect(view.search().focused).toBe(true);
+    act(() => pressKey(view.search(), "Enter"));
+    expect(view.picked).toEqual([114]);
   });
 
   test("sin tipos elegidos no se excluye nada y quitar el chip devuelve todas las especies", () => {

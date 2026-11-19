@@ -126,15 +126,18 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
   /**
    * Keys of the whole popover, so they work from the search box and from the type filter alike: Escape closes it
    * (focus back on the button), the arrows move through the list and Enter chooses from the search box. The type
-   * selector keeps its own arrows and Enter, and the filter's buttons keep Enter.
+   * selector keeps its own arrows and Enter, and the filter's buttons keep Enter (they remove a chip / clear); an
+   * arrow pressed on one of them moves the highlight and hands the focus back to the search box, so Enter then chooses.
    */
   const onPopoverKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement;
     if (event.key === "Escape") { setOpen(false); toggle.current?.focus(); return; }
     if (target.tagName === "SELECT") return;
-    if (event.key === "ArrowDown") { event.preventDefault(); setActive((a) => Math.min(a + 1, matches.length - 1)); }
-    else if (event.key === "ArrowUp") { event.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-    else if (event.key === "Enter" && target.tagName === "INPUT" && matches[active]) { event.preventDefault(); choose(matches[active]); }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((a) => event.key === "ArrowDown" ? Math.min(a + 1, matches.length - 1) : Math.max(a - 1, 0));
+      if (target.tagName !== "INPUT") input.current?.focus();
+    } else if (event.key === "Enter" && target.tagName === "INPUT" && matches[active]) { event.preventDefault(); choose(matches[active]); }
   };
 
   return (

@@ -87,7 +87,9 @@ describe("vista Cajas: filtro por tipos", () => {
     const cells = view.slots();
     const dimmedEmpty = cells[5];
     expect(dimmedEmpty.getAttribute("class")).toContain("type-dim");
-    act(() => dropOn(dimmedEmpty, { [DRAG_TYPE]: JSON.stringify(charmander.loc) }));
+    let accepted = false;
+    act(() => { accepted = dropOn(dimmedEmpty, { [DRAG_TYPE]: JSON.stringify(charmander.loc) }); });
+    expect(accepted).toBe(true); // the dimmed slot accepts the dragover, so the browser lets the drop happen
     expect(view.transfers).toEqual([{ from: charmander.loc, to: empty.loc, copy: false }]);
   });
 
