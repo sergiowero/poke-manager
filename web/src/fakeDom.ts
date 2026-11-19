@@ -124,6 +124,14 @@ export function pressKey(target: FakeNode, key: string) {
   }
 }
 
+/** Drops a dragged payload (mime type → data) on `target`: runs its onDragOver and then its onDrop, as a browser does. */
+export function dropOn(target: FakeNode, data: Record<string, string>, altKey = false) {
+  const dataTransfer = { types: Object.keys(data), getData: (type: string) => data[type] ?? "" };
+  const event = { target, currentTarget: target, dataTransfer, altKey, preventDefault() {}, stopPropagation() {} };
+  handlersOf(target).onDragOver?.(event);
+  handlersOf(target).onDrop?.(event);
+}
+
 /** Picks a file in a file input: runs its onChange with the files a browser would report. */
 export function chooseFile(input: FakeNode, file: File | null) {
   handlersOf(input).onChange?.({ target: { files: file ? [file] : [] }, currentTarget: input });
