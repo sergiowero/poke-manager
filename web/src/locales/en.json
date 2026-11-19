@@ -85,6 +85,7 @@
   "editor.tab.origin": "Origin",
   "editor.tab.legality": "Legality",
   "editor.form": "Form",
+  "family.evolutionLevel": "Lv. {level}",
   "editor.family": "Evolution family",
   "editor.nickname": "Nickname",
   "editor.level": "Level",
