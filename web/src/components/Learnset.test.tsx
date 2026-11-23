@@ -421,14 +421,14 @@ describe("los filtros montados de verdad", () => {
   beforeAll(() => { restore = installFakeDom(); });
   afterAll(() => restore());
 
-  const mount = () => {
+  const mount = (moves = [0, 0, 0, 0]) => {
     const equipped: { moves: number[]; ppUps: number[] }[] = [];
     const container = fakeContainer();
     const root = createRoot(container as never);
     act(() => {
       root.render(
         <I18nContext.Provider value={makeI18n("es", async () => {})}>
-          <Learnset learnset={mixed} level={20} moves={[0, 0, 0, 0]} ppUps={[0, 0, 0, 0]} moveName={(id) => `#${id}`} onEquip={(r) => equipped.push(r)} />
+          <Learnset learnset={mixed} level={20} moves={moves} ppUps={[0, 0, 0, 0]} moveName={(id) => `#${id}`} onEquip={(r) => equipped.push(r)} />
         </I18nContext.Provider>,
       );
     });
@@ -486,9 +486,22 @@ describe("los filtros montados de verdad", () => {
     expect(view.equipped).toEqual([{ moves: [2, 0, 0, 0], ppUps: [0, 0, 0, 0] }]);
   });
 
-  test("filtrar no cambia los movimientos equipados", () => {
-    const view = mount();
+  test("filtrar no cambia los movimientos equipados ni el borrador", () => {
+    const view = mount([1, 0, 0, 0]);
+    const equippedRow = () => view.container.querySelectorAll("li").find((li) => li.getAttribute("data-move") === "1")?.querySelector("button") as FakeNode;
+    expect(equippedRow().getAttribute("disabled")).not.toBeNull();
     view.press(view.chip("Estado"));
+    view.press(view.chip("Especial"));
+    expect(view.rows()).toEqual(["2", "3"]);
+    view.press(view.chip("Estado"));
+    view.press(view.chip("Especial"));
+    expect(view.rows()).toEqual(["1", "2", "3", "4", "5"]);
+    // The equipped move is still marked as equipped, and no filter change emitted a draft.
+    expect(equippedRow().getAttribute("disabled")).not.toBeNull();
     expect(view.equipped).toEqual([]);
+    // Equipping from a filtered list builds on the untouched draft.
+    view.press(view.chip("Especial"));
+    view.press(view.container.querySelector("li")?.querySelector("button") as FakeNode);
+    expect(view.equipped).toEqual([{ moves: [1, 2, 0, 0], ppUps: [0, 0, 0, 0] }]);
   });
 });
