@@ -20,6 +20,10 @@ export interface DamageInput {
   effectiveness?: number;
 }
 
+/** Defense and Sp. Def of the reference defender of the editor, and the one selected at the start. */
+export const REFERENCE_DEFENSES = [50, 100, 150, 200];
+export const DEFAULT_REFERENCE_DEFENSE = 100;
+
 const ATTACK = 1;
 const DEFENSE = 2;
 const SPECIAL_ATTACK = 3;

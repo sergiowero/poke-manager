@@ -21,7 +21,9 @@ const slot = (option: MoveOption, ppUps = 0): MoveSlot => ({
 
 const meta = { moves: [none, tackle, growl, swift] } as Meta;
 const pk = {
-  summary: { species: 25, level: 20 },
+  summary: { species: 25, level: 50 },
+  stats: [100, 100, 100, 100, 100, 100],
+  types: [{ id: 12, name: "Eléctrico" }],
   moves: [slot(tackle), slot(swift), slot(none), slot(none)],
   relearnMoves: [],
   learnset: { levelUp: [], machines: [] },
@@ -190,9 +192,103 @@ describe("pestaña Movimientos montada de verdad", () => {
   });
 
   test("sin especie o sin recordables la sección de recordables no se muestra", () => {
-    const noSpecies = { ...relearnPk, summary: { species: 0, level: 20 } } as unknown as PokemonDetail;
+    const noSpecies = { ...relearnPk, summary: { species: 0, level: 50 } } as unknown as PokemonDetail;
     expect(mount(noSpecies).selector("Movimiento recordable 1")).toBeUndefined();
     expect(mount(pk).selector("Movimiento recordable 1")).toBeUndefined();
     expect(mount(relearnPk).selector("Movimiento recordable 1")).toBeDefined();
+  });
+});
+
+describe("pestaña Movimientos: daño estimado", () => {
+  const drawWith = (language: Language, detail: PokemonDetail, draft: PokemonEdit = {}) =>
+    renderToStaticMarkup(
+      <I18nContext.Provider value={makeI18n(language, async () => {})}>
+        <MovesTab pk={detail} meta={meta} draft={draft} patch={() => {}} />
+      </I18nContext.Provider>,
+    );
+
+  test("muestra un selector del defensor de referencia con 100 por defecto y las opciones 50, 100, 150 y 200", () => {
+    const html = draw("es");
+    expect(html).toContain('aria-label="Defensa de referencia"');
+    expect(html).toContain('<option value="100" selected="">100</option>');
+    for (const value of [50, 150, 200]) expect(html).toContain(`<option value="${value}">${value}</option>`);
+  });
+
+  test("cada movimiento de daño muestra «mín–máx PS» con el nivel, las stats y los tipos del Pokémon", () => {
+    const [first, second] = rows(draw("es"));
+    // Placaje (físico, 40) y Rapidez (especial, 60) a nivel 50 con 100 de Ataque contra Defensa 100, sin STAB (el Pokémon es Eléctrico).
+    expect(first).toContain(">16–19 PS<");
+    expect(second).toContain(">23–28 PS<");
+  });
+
+  test("el STAB del movimiento con un tipo del Pokémon sube el daño", () => {
+    const normalType = { ...pk, types: [{ id: 0, name: "Normal" }] } as unknown as PokemonDetail;
+    expect(rows(drawWith("es", normalType))[0]).toContain(">24–28 PS<");
+  });
+
+  test("un movimiento especial usa el Ataque Esp. del Pokémon", () => {
+    const strongSpecial = { ...pk, stats: [100, 100, 100, 200, 100, 100] } as unknown as PokemonDetail;
+    const [first, second] = rows(drawWith("es", strongSpecial));
+    expect(first).toContain(">16–19 PS<");
+    expect(second).not.toContain(">23–28 PS<");
+  });
+
+  test("los huecos vacíos y los movimientos de estado muestran «—» sin unidad", () => {
+    const [, , empty] = rows(draw("es"));
+    expect(empty).toContain('class="move-damage"');
+    expect(empty).toMatch(/class="move-damage"[^>]*>—</);
+    const status = rows(drawWith("es", pk, { moves: [45, 0, 0, 0] }))[0];
+    expect(status).toMatch(/class="move-damage"[^>]*>—</);
+    expect(status).not.toContain("PS<");
+  });
+
+  test("el daño sigue al movimiento del borrador sin guardar", () => {
+    const [first] = rows(drawWith("es", pk, { moves: [129, 33, 0, 0] }));
+    expect(first).toContain(">23–28 PS<");
+  });
+
+  test("en inglés las etiquetas y la unidad salen traducidas", () => {
+    const html = draw("en");
+    expect(html).toContain('aria-label="Reference defense"');
+    expect(html).toContain(">16–19 HP<");
+    expect(html).not.toContain(">16–19 PS<");
+  });
+});
+
+describe("pestaña Movimientos: cambiar el defensor de referencia", () => {
+  let restore = () => {};
+  beforeAll(() => { restore = installFakeDom(); });
+  afterAll(() => restore());
+
+  const mount = (draft: PokemonEdit = {}) => {
+    const container = fakeContainer();
+    const root = createRoot(container as never);
+    const render = (current: PokemonEdit) => act(() => {
+      root.render(
+        <I18nContext.Provider value={makeI18n("es", async () => {})}>
+          <MovesTab pk={pk} meta={meta} draft={current} patch={() => {}} />
+        </I18nContext.Provider>,
+      );
+    });
+    render(draft);
+    const damages = () => container.querySelectorAll("span").filter((s) => s.getAttribute("class") === "move-damage").map((s) => s.text);
+    const reference = () => container.querySelectorAll("select").find((s) => s.getAttribute("aria-label") === "Defensa de referencia") as FakeNode;
+    return { damages, reference, render };
+  };
+
+  test("pasar el defensor de 100 a 200 recalcula todos los daños y los baja", () => {
+    const view = mount();
+    expect(view.damages()[0]).toBe("16–19 PS");
+    act(() => typeInto(view.reference(), "200"));
+    expect(view.damages()[0]).toBe("8–10 PS");
+    expect(view.damages()[1]).toBe("12–15 PS");
+    expect(view.damages()[2]).toBe("—");
+  });
+
+  test("cambiar un movimiento del borrador recalcula el daño de esa fila", () => {
+    const view = mount();
+    expect(view.damages()[0]).toBe("16–19 PS");
+    view.render({ moves: [129, 129, 0, 0] });
+    expect(view.damages()[0]).toBe("23–28 PS");
   });
 });
