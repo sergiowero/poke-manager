@@ -2,7 +2,11 @@ import { useEffect, useRef, useState, type Ref } from "react";
 import { equipMove, firstEmptySlot, isEquipped, levelMark, pendingMove, pressEquip, type EquippedMoves } from "../equip";
 import { useT } from "../I18nProvider";
 import type { Learnset as LearnsetData } from "../types";
+import { availableCategories, availableTypes, filterLearnset, NO_FILTER, type LearnsetFilter } from "../learnsetFilter";
+import { categoryKey } from "../moveStats";
+import type { MoveCategory } from "../types";
 import { MoveRow } from "./MoveRow";
+import { TypeFilter } from "./TypeFilter";
 
 interface Props {
   learnset: LearnsetData;
@@ -62,12 +66,67 @@ interface ViewProps extends Props {
   onReplace: (index: number) => void;
   onCancel: () => void;
   chooserRef?: Ref<HTMLDivElement>;
+  filter: LearnsetFilter;
+  onFilterChange: (filter: LearnsetFilter) => void;
+}
+
+interface FilterBarProps {
+  learnset: LearnsetData;
+  filter: LearnsetFilter;
+  t: ReturnType<typeof useT>;
+  onChange: (filter: LearnsetFilter) => void;
+}
+
+/** Filter by type (selector with chips) and by category (toggle chips), offering only what the learnset has. */
+export function LearnsetFilterBar({ learnset, filter, t, onChange }: FilterBarProps) {
+  const categories = availableCategories(learnset);
+  const selected = categories.filter((c) => filter.categories.includes(c));
+  const group = useRef<HTMLDivElement>(null);
+  // The clear button leaves the page once nothing is selected: keep the keyboard in the filter by moving focus to the first chip.
+  const clear = () => {
+    onChange({ ...filter, categories: [] });
+    (group.current?.querySelector("button.learn-category-chip") as HTMLElement | null)?.focus();
+  };
+  const toggle = (category: MoveCategory) =>
+    onChange({ ...filter, categories: filter.categories.includes(category) ? filter.categories.filter((c) => c !== category) : [...filter.categories, category] });
+
+  return (
+    <div className="learn-filters">
+      <TypeFilter
+        className="learn-type-filter"
+        types={availableTypes(learnset)}
+        selected={filter.types}
+        onChange={(types) => onChange({ ...filter, types })}
+      />
+      <div ref={group} className="learn-category-filter" role="group" aria-label={t("learnset.filterCategories")}>
+        {categories.map((category) => (
+          <button
+            key={category}
+            type="button"
+            className="learn-category-chip"
+            aria-pressed={selected.includes(category)}
+            onClick={() => toggle(category)}
+          >
+            {t(categoryKey(category))}
+          </button>
+        ))}
+        {selected.length > 0 && (
+          <button type="button" className="learn-category-clear" onClick={clear}>
+            {t("learnset.clearCategories")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** The boxes and the replace chooser, with no state of their own. */
-export function LearnsetView({ learnset, level, moves, moveName, t, choosing, onPress, onReplace, onCancel, chooserRef }: ViewProps) {
+export function LearnsetView({ learnset, level, moves, moveName, t, choosing, onPress, onReplace, onCancel, chooserRef, filter, onFilterChange }: ViewProps) {
   const machineLabel = (kind: string, number: number) =>
     t(kind === "HM" ? "learnset.hm" : "learnset.tm", { n: String(number).padStart(2, "0") });
+  const shown = filterLearnset(learnset, filter);
+  const hasMoves = learnset.levelUp.length + learnset.machines.length > 0;
+  const emptyText = (total: number) => t(total === 0 ? "learnset.empty" : "learnset.noMatch");
 
   return (
     <>
@@ -82,13 +141,15 @@ export function LearnsetView({ learnset, level, moves, moveName, t, choosing, on
         />
       )}
 
+      {hasMoves && <LearnsetFilterBar learnset={learnset} filter={filter} t={t} onChange={onFilterChange} />}
+
       <section className="learn-box">
         <h3>{t("learnset.levelTitle")}</h3>
-        {learnset.levelUp.length === 0 ? (
-          <p className="muted">{t("learnset.empty")}</p>
+        {shown.levelUp.length === 0 ? (
+          <p className="muted">{emptyText(learnset.levelUp.length)}</p>
         ) : (
           <ul className="learn-list">
-            {learnset.levelUp.map((m, i) => (
+            {shown.levelUp.map((m, i) => (
               <MoveRow
                 key={`${m.move}-${m.level}-${i}`}
                 {...m}
@@ -104,11 +165,11 @@ export function LearnsetView({ learnset, level, moves, moveName, t, choosing, on
 
       <section className="learn-box">
         <h3>{t("learnset.machinesTitle")}</h3>
-        {learnset.machines.length === 0 ? (
-          <p className="muted">{t("learnset.empty")}</p>
+        {shown.machines.length === 0 ? (
+          <p className="muted">{emptyText(learnset.machines.length)}</p>
         ) : (
           <ul className="learn-list">
-            {learnset.machines.map((m) => (
+            {shown.machines.map((m) => (
               <MoveRow
                 key={`${m.kind}-${m.number}`}
                 {...m}
@@ -129,6 +190,7 @@ export function Learnset(props: Props) {
   const t = useT();
   const { moves, ppUps, onEquip } = props;
   const [asked, setAsked] = useState<number | null>(null);
+  const [filter, setFilter] = useState<LearnsetFilter>(NO_FILTER);
   const chooser = useRef<HTMLDivElement>(null);
   // The draft can change while the chooser is open (a slot emptied, or the move equipped elsewhere): the question then no longer applies.
   const choosing = pendingMove(asked, moves);
@@ -153,6 +215,8 @@ export function Learnset(props: Props) {
       onReplace={replaceHandler(moves, ppUps, choosing, { onEquip, close: () => setAsked(null) })}
       onCancel={() => setAsked(null)}
       chooserRef={chooser}
+      filter={filter}
+      onFilterChange={setFilter}
     />
   );
 }
