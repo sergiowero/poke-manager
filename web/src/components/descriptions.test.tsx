@@ -223,7 +223,7 @@ describe("tooltip del objeto equipado y la habilidad en el editor", () => {
 describe("tooltip del mejor movimiento en Combate", () => {
   const t = (key: Parameters<typeof translate>[1], params?: Parameters<typeof translate>[2]) => translate("es", key, params);
   const entry = (description: string | null): MatchupEntry => ({
-    slot: 0, species: 25, speciesName: "Pikachu", form: 0, nickname: "", spriteKey: "unknown", level: 50, types: [],
+    slot: 0, species: 25, speciesName: "Pikachu", form: 0, nickname: "", spriteKey: "unknown", level: 50, stats: [100, 100, 100, 100, 100, 100], types: [],
     bestMove: { move: 33, name: "Placaje", type: 0, typeName: "Normal", category: 1, power: 40, accuracy: 100, stab: false, effectiveness: 1, score: 1, description },
     offenseScore: 1, defenseFactor: 1, score: 1, tier: "neutral",
   }) as MatchupEntry;

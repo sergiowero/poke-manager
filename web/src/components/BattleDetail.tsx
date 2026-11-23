@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import type { FormOption, Matchup, MatchupEntry, TypeMultiplier } from "../types";
+import type { FormOption, Matchup, MatchupEntry, MatchupTarget, TypeMultiplier } from "../types";
 import type { DefenseGroup } from "../matchup";
 import type { MessageKey, Params } from "../i18n";
+import { damageText, estimateDamage } from "../damage";
 import { MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefenses, rankTeam } from "../matchup";
 import { AdvantagePill } from "./AdvantagePill";
 import { DangerPill } from "./DangerPill";
@@ -137,7 +138,7 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, 
           <p className="muted">{t("battle.noParty")}</p>
         ) : (
           <ol className="battle-ranking">
-            {rankTeam(data.ranking).map((entry) => <RankingRow key={entry.slot} entry={entry} t={t} />)}
+            {rankTeam(data.ranking).map((entry) => <RankingRow key={entry.slot} entry={entry} target={target} t={t} />)}
           </ol>
         )}
       </SectionBox>
@@ -177,9 +178,15 @@ function DefenseSection({ title, groups, t }: { title: string; groups: DefenseGr
   );
 }
 
-function RankingRow({ entry, t }: { entry: MatchupEntry; t: T }) {
+function RankingRow({ entry, target, t }: { entry: MatchupEntry; target: MatchupTarget; t: T }) {
   const tier = TIERS[entry.tier];
   const tierLabel = t(tier.labelKey);
+  const damage = entry.bestMove
+    ? estimateDamage({
+      level: entry.level, stats: entry.stats, move: entry.bestMove, defense: target.statRanges,
+      stab: entry.bestMove.stab, effectiveness: entry.bestMove.effectiveness,
+    })
+    : null;
   const name = entry.nickname && entry.nickname !== entry.speciesName ? `${entry.nickname} (${entry.speciesName})` : entry.speciesName;
   return (
     <li className={`battle-row tier-${entry.tier}`}>
@@ -201,6 +208,9 @@ function RankingRow({ entry, t }: { entry: MatchupEntry; t: T }) {
             <MoveStatsCells category={entry.bestMove.category} power={entry.bestMove.power} accuracy={entry.bestMove.accuracy} t={t} />
             <span className="muted small">
               {formatEffectiveness(entry.bestMove.effectiveness)}{entry.bestMove.stab ? " · STAB" : ""}
+            </span>
+            <span className="move-damage" title={t("battle.damageHint", { species: target.speciesName, level: target.level })}>
+              {`${damageText(damage)} ${t("moves.damageUnit")}`}
             </span>
           </>
         ) : (

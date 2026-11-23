@@ -289,7 +289,10 @@ main { padding: 1rem; flex: 1; }
 .ev-total.over { color: var(--danger); font-weight: 700; }
 
 .move-list { display: grid; gap: .5rem; container-type: inline-size; }
-.move-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; align-items: center; }
+.move-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: .5rem; align-items: center; }
+.move-damage { font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 5.5rem; text-align: right; }
+.reference-defense { display: flex; gap: .4rem; align-items: center; font-size: .85rem; color: var(--muted); margin-bottom: .6rem; }
+.reference-defense select { width: 4.5rem; }
 .pp-ups { display: flex; gap: .3rem; align-items: center; font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .pp-ups select { width: 3.6rem; }
 /* Judged on the list, not the window: the editor column can be as narrow as 380px. Below ~40rem the picker would be squeezed, so the row wraps and the picker takes its own line. */

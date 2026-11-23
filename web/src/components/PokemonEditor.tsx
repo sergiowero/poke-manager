@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
-import type { Meta, PokemonDetail, PokemonEdit, SlotRef } from "../types";
+import type { Meta, MoveOption, PokemonDetail, PokemonEdit, SlotRef } from "../types";
 import { useT } from "../I18nProvider";
 import { errorNotice, type Notice } from "../message";
 import type { MessageKey, Params } from "../i18n";
+import { REFERENCE_DEFENSES, DEFAULT_REFERENCE_DEFENSE, damageText, estimateDamage } from "../damage";
 import { EvolutionFamily } from "./EvolutionFamily";
 import { Learnset } from "./Learnset";
 import { MoveSelector } from "./MoveSelector";
@@ -366,13 +367,24 @@ export function MovesTab({ pk, meta, draft, patch }: TabProps) {
   const ppUps = draft.ppUps ?? pk.moves.map((m) => m.ppUps);
   const relearn = draft.relearnMoves ?? pk.relearnMoves.map((m) => m.move);
   const replace = (values: number[], index: number, value: number) => values.map((v, i) => (i === index ? value : v));
+  const [reference, setReference] = useState(DEFAULT_REFERENCE_DEFENSE);
+  const typeIds = pk.types.map((type) => type.id);
+  const damageOf = (info: MoveOption | undefined) =>
+    info ? estimateDamage({ level: pk.summary.level, stats: pk.stats, move: info, defense: reference, stab: typeIds.includes(info.type) }) : null;
 
   return (
     <div>
       <h3>{t("moves.title")}</h3>
+      <label className="reference-defense">
+        {t("moves.reference")}
+        <select value={reference} aria-label={t("moves.reference")} title={t("moves.referenceHint")} onChange={(event) => setReference(Number(event.target.value))}>
+          {REFERENCE_DEFENSES.map((value) => <option key={value} value={value}>{value}</option>)}
+        </select>
+      </label>
       <div className="move-list">
         {moves.map((move, i) => {
           const info = byId.get(move);
+          const damage = damageOf(info);
           return (
             <div className="move-row" key={i}>
               <MoveSelector moves={meta.moves} value={move} ariaLabel={t("moves.move", { n: i + 1 })} onChange={(id) => patch({ moves: replace(moves, i, id) })} />
@@ -382,6 +394,9 @@ export function MovesTab({ pk, meta, draft, patch }: TabProps) {
                   {[0, 1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
+              <span className="move-damage" title={t("moves.damageHint", { defense: reference })}>
+                {damage ? `${damageText(damage)} ${t("moves.damageUnit")}` : damageText(null)}
+              </span>
               <HelpLink url={info?.helpUrl} label={t("common.help")} title={info ? t("common.dittobaseItem", { name: info.name }) : undefined} description={info?.description} />
             </div>
           );

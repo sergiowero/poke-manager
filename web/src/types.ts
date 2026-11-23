@@ -428,6 +428,8 @@ export interface MatchupEntry {
   nickname: string;
   spriteKey: string;
   level: number;
+  /** Real stats of the member: HP, Atk, Def, SpA, SpD, Spe. */
+  stats: number[];
   types: NamedOption[];
   bestMove: MatchupMove | null;
   offenseScore: number;
