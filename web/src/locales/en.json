@@ -180,6 +180,7 @@
   "battle.best": "Best option from your party",
   "battle.noParty": "You have no Pokémon in your party",
   "battle.noDamage": "No damaging moves",
+  "battle.damageHint": "Estimated damage in HP against level {level} {species}: minimum with its highest Defense, maximum with its lowest Defense",
   "tier.favorable": "Favorable",
   "tier.neutral": "Even",
   "tier.unfavorable": "Unfavorable",

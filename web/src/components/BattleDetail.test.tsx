@@ -148,6 +148,7 @@ const member = (slot: number, tier: MatchupEntry["tier"], score: number, defense
     nickname: "",
     spriteKey: "unknown",
     level: 50,
+    stats: [100, 100, 100, 100, 100, 100],
     types: [],
     bestMove: effectiveness === null ? null : { move: 1, name: "Move", type: 1, typeName: "Normal", category: 2, power: 50, accuracy: 90, stab: false, effectiveness, score: 1 },
     offenseScore: 1,
@@ -207,6 +208,68 @@ describe("battle detail ranking", () => {
     expect(html).toContain('class="advantage-pill"');
     expect(html).toContain(">Recibe ×2<");
     expect(html).toContain(">Pega ×4<");
+  });
+});
+
+const physicalMember = (stab: boolean, effectiveness: number, entryLevel = 50): MatchupEntry => {
+  const base = member(0, "favorable", 1, 1, effectiveness);
+  return { ...base, level: entryLevel, bestMove: { ...base.bestMove!, category: 1, power: 80, stab } } as MatchupEntry;
+};
+
+const renderAgainst = (ranking: MatchupEntry[], statRanges: { min: number; max: number }[], language: "es" | "en" = "es") =>
+  renderToStaticMarkup(
+    <BattleDetail data={{ target: { ...matchup.target, statRanges }, ranking } as Matchup} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={(key, params) => translate(language, key, params)} />,
+  );
+
+const rangesWith = (defense: { min: number; max: number }, others = { min: 1, max: 1 }) =>
+  Array.from({ length: 6 }, (_, i) => (i === 2 ? defense : others));
+
+describe("battle detail ranking: daño estimado", () => {
+  test("un mejor movimiento físico con STAB y ×2 muestra el rango con la Defensa máxima para el mínimo y la mínima para el máximo", () => {
+    const [row] = rows(renderAgainst([physicalMember(true, 2)], rangesWith({ min: 50, max: 200 })));
+    expect(row).toContain(">48–216 PS<");
+  });
+
+  test("sin STAB no se aplica la bonificación", () => {
+    const [row] = rows(renderAgainst([physicalMember(false, 2)], rangesWith({ min: 50, max: 200 })));
+    expect(row).toContain(">32–144 PS<");
+  });
+
+  test("con una Defensa de 100 en ambos extremos, STAB y ×2 dan 92–110", () => {
+    const [row] = rows(renderAgainst([physicalMember(true, 2)], rangesWith({ min: 100, max: 100 })));
+    expect(row).toContain(">92–110 PS<");
+  });
+
+  test("al cambiar los rangos de stats de la especie (otro nivel) el rango de daño se recalcula", () => {
+    const wide = rows(renderAgainst([physicalMember(true, 2)], rangesWith({ min: 50, max: 200 })))[0];
+    const narrow = rows(renderAgainst([physicalMember(true, 2)], rangesWith({ min: 100, max: 100 })))[0];
+    expect(wide).not.toEqual(narrow);
+  });
+
+  test("un mejor movimiento especial usa la Defensa Esp. de la especie", () => {
+    const special = member(0, "favorable", 1, 1, 1);
+    const ranges = Array.from({ length: 6 }, (_, i) => (i === 4 ? { min: 100, max: 100 } : { min: 1, max: 1 }));
+    const [row] = rows(renderAgainst([special], ranges));
+    expect(row).toContain(">20–24 PS<");
+  });
+
+  test("un miembro sin movimientos de daño sigue mostrando el aviso y no muestra rango", () => {
+    const [row] = rows(renderAgainst([member(0, "unfavorable", 1, 1, null)], rangesWith({ min: 100, max: 100 })));
+    expect(row).toContain("Sin movimientos de daño");
+    expect(row).not.toContain("move-damage");
+    expect(row).not.toContain(" PS<");
+  });
+
+  test("con efectividad ×0 el rango es 0–0", () => {
+    const [row] = rows(renderAgainst([physicalMember(false, 0)], rangesWith({ min: 100, max: 100 })));
+    expect(row).toContain(">0–0 PS<");
+  });
+
+  test("en inglés la unidad y el tooltip salen traducidos", () => {
+    const [row] = rows(renderAgainst([physicalMember(true, 2)], rangesWith({ min: 100, max: 100 }), "en"));
+    expect(row).toContain(">92–110 HP<");
+    expect(row).toContain("Estimated damage");
+    expect(row).not.toContain(">92–110 PS<");
   });
 });
 
