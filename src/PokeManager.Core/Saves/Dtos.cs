@@ -269,7 +269,7 @@ public sealed record MatchupTarget(
 
 public sealed record MatchupMove(int Move, string Name, int Type, string TypeName, MoveCategory Category, int Power, int? Accuracy, bool Stab, double Effectiveness, double Score, string? Description = null);
 
-/// <summary>A party member in the ranking. <see cref="Tier"/> is "favorable", "neutral" or "unfavorable".</summary>
+/// <summary>A party member in the ranking. <see cref="Stats"/> are its real stats (HP, Atk, Def, SpA, SpD, Spe); <see cref="Tier"/> is "favorable", "neutral" or "unfavorable".</summary>
 public sealed record MatchupEntry(
     int Slot,
     int Species,
@@ -278,6 +278,7 @@ public sealed record MatchupEntry(
     string Nickname,
     string SpriteKey,
     int Level,
+    IReadOnlyList<int> Stats,
     IReadOnlyList<NamedOption> Types,
     MatchupMove? BestMove,
     double OffenseScore,

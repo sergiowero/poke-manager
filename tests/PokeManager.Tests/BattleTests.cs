@@ -313,6 +313,20 @@ public sealed class BattleTests : IDisposable
     }
 
     [Fact]
+    public void Each_entry_carries_the_real_stats_of_the_member_in_the_order_of_its_sheet_without_marking_the_save_dirty()
+    {
+        var session = OpenUltraSun();
+        AddToParty(session, 0, Squirtle, [Surf, Growl, 0, 0]);
+        var dirtyBefore = session.Dirty;
+
+        var entry = Assert.Single(session.GetMatchup(Pikachu, 0, 50).Ranking);
+
+        Assert.Equal(6, entry.Stats.Count);
+        Assert.Equal(session.GetPokemon(SlotRef.InParty(0)).Stats, entry.Stats);
+        Assert.Equal(dirtyBefore, session.Dirty);
+    }
+
+    [Fact]
     public void A_member_with_only_status_moves_has_no_best_move_and_is_unfavorable()
     {
         var session = OpenUltraSun();
