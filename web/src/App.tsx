@@ -6,7 +6,7 @@ import { messagesReducer, noMessages, runSave } from "./flows";
 import type { SlotRef } from "./types";
 import { BoxView } from "./components/BoxView";
 import { BattleView } from "./components/BattleView";
-import { PokemonEditor } from "./components/PokemonEditor";
+import { PokemonEditor, type Tab } from "./components/PokemonEditor";
 import { editorKey, editorScopeReducer, initialEditorScope, transferInto } from "./editorKey";
 import { BackupsView, GameList, InventoryView, TrainerView } from "./components/OtherViews";
 import { ErrorBanner, NoticeBanner } from "./components/common";
@@ -39,6 +39,8 @@ export function App({ start = {} }: { start?: AppStart }) {
   const [box, setBox] = useState(0);
   const [scope, dispatchScope] = useReducer(editorScopeReducer, initialEditorScope);
   const selected = scope.selected;
+  /** Lives here, outside the editor's key, so it survives opening another Pokémon or a transfer. */
+  const [editorTab, setEditorTab] = useState<Tab>("main");
   const setSelected = useCallback((slot: SlotRef | null) => dispatchScope({ type: "select", slot }), []);
   const [{ error, notice, canForce }, messages] = useReducer(messagesReducer, {
     ...noMessages, error: start.error ?? null, notice: start.notice ?? null, canForce: start.canForce ?? false,
@@ -178,7 +180,7 @@ export function App({ start = {} }: { start?: AppStart }) {
           <div className="boxes-layout">
             <BoxView saveId={saveId} info={info.data} box={box} onBoxChange={setBox} selected={selected} onSelect={setSelected} onTransfer={(from, to, copy) => void transfer(from, to, copy)} types={meta.data?.types} />
             {selected && meta.data ? (
-              <PokemonEditor key={editorKey(scope) ?? undefined} saveId={saveId} meta={meta.data} loc={selected} onChanged={refresh} />
+              <PokemonEditor key={editorKey(scope) ?? undefined} saveId={saveId} meta={meta.data} loc={selected} tab={editorTab} onTabChange={setEditorTab} onChanged={refresh} />
             ) : (
               <section className="panel editor placeholder">
                 <p>{meta.isLoading ? t("app.loadingData") : t("app.selectPokemon")}</p>

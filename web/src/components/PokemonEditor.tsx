@@ -11,7 +11,7 @@ import { MoveSelector } from "./MoveSelector";
 import { SectionBox } from "./BattleDetail";
 import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, descriptionTitle, type PickerOption } from "./common";
 
-type Tab = "main" | "stats" | "moves" | "origin" | "legality";
+export type Tab = "main" | "stats" | "moves" | "origin" | "legality";
 
 const TABS: { id: Tab; label: MessageKey }[] = [
   { id: "main", label: "editor.tab.main" },
@@ -25,6 +25,9 @@ interface Props {
   saveId: string;
   meta: Meta;
   loc: SlotRef;
+  /** Active section. Owned by the parent so it outlives the editor's remount when another Pokémon is opened. */
+  tab: Tab;
+  onTabChange: (tab: Tab) => void;
   /** Called after anything in the save changed, so lists can refresh. */
   onChanged: () => void;
 }
@@ -32,13 +35,12 @@ interface Props {
 const slotLabel = (t: (key: MessageKey, params?: Params) => string, loc: SlotRef) =>
   loc.kind === "party" ? t("slot.party", { n: loc.slot + 1 }) : t("slot.box", { box: loc.box + 1, slot: loc.slot + 1 });
 
-export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
+export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged }: Props) {
   const t = useT();
   const key = ["pokemon", saveId, loc.kind, loc.box, loc.slot];
   const detail = useQuery({ queryKey: key, queryFn: () => api.pokemon(saveId, loc) });
 
   const [draft, setDraft] = useState<PokemonEdit>({});
-  const [tab, setTab] = useState<Tab>("main");
   const [error, setError] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -110,6 +112,8 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
   const dirty = Object.keys(draft).length > 0;
   const patch = (changes: PokemonEdit) => setDraft((d) => ({ ...d, ...changes }));
   /** Species and form change what the other fields can be, so they are applied right away with any pending edits. */
+  const applyDraft = () => void run(() => api.update(saveId, loc, draft));
+  const applyDisabled = !dirty || busy;
   const applyNow = (changes: PokemonEdit) => run(() => api.update(saveId, loc, { ...draft, ...changes }));
 
   return (
@@ -134,13 +138,16 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
 
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
 
-      <nav className="tabs" role="tablist">
-        {TABS.map((tabItem) => (
-          <button key={tabItem.id} type="button" role="tab" aria-selected={tab === tabItem.id} className={tab === tabItem.id ? "active" : ""} onClick={() => setTab(tabItem.id)}>
-            {t(tabItem.label)}
-          </button>
-        ))}
-      </nav>
+      <div className="editor-tabbar">
+        <nav className="tabs" role="tablist">
+          {TABS.map((tabItem) => (
+            <button key={tabItem.id} type="button" role="tab" aria-selected={tab === tabItem.id} className={tab === tabItem.id ? "active" : ""} onClick={() => onTabChange(tabItem.id)}>
+              {t(tabItem.label)}
+            </button>
+          ))}
+        </nav>
+        <button type="button" className="primary apply-top" disabled={applyDisabled} onClick={applyDraft}>{t("common.apply")}</button>
+      </div>
 
       <div className="editor-body">
         {tab === "main" && <MainTab pk={pk} meta={meta} draft={draft} patch={patch} applyNow={applyNow} speciesOptions={speciesOptions} busy={busy} />}
@@ -151,7 +158,7 @@ export function PokemonEditor({ saveId, meta, loc, onChanged }: Props) {
       </div>
 
       <footer className="editor-actions">
-        <button type="button" className="primary" disabled={!dirty || busy} onClick={() => void run(() => api.update(saveId, loc, draft))}>
+        <button type="button" className="primary" disabled={applyDisabled} onClick={applyDraft}>
           {t("common.apply")}
         </button>
         <button type="button" disabled={!dirty || busy} onClick={() => setDraft({})}>{t("common.undo")}</button>

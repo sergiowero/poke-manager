@@ -251,6 +251,9 @@ main { padding: 1rem; flex: 1; }
 }
 .help-link:hover { background: var(--accent-soft); }
 
+.editor-tabbar { display: flex; align-items: flex-end; gap: .5rem; border-bottom: 1px solid var(--border); margin-bottom: .2rem; }
+.editor-tabbar .tabs { flex: 1; border-bottom: none; margin-bottom: 0; }
+.editor-tabbar .apply-top { margin-bottom: .2rem; }
 .tabs { display: flex; gap: .2rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; margin-bottom: .2rem; }
 .tabs button { background: none; border: none; border-bottom: 3px solid transparent; border-radius: 0; padding: .45rem .7rem; }
 .tabs button.active { border-bottom-color: var(--accent); font-weight: 600; }
