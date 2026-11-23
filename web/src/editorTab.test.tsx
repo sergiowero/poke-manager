@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { PokemonEditor } from "./components/PokemonEditor";
 import { api } from "./api";
 import { click, dropOn, fakeContainer, installFakeDom, typeInto, type FakeNode } from "./fakeDom";
 import { I18nContext, makeI18n } from "./I18nProvider";
@@ -93,8 +94,34 @@ const editEv = (view: FakeNode) => act(() => typeInto(view.querySelector("input"
 describe("pestaña activa del editor al cambiar de Pokémon", () => {
   test("al abrir el primer Pokémon la pestaña activa es Principal", async () => {
     const view = await openApp();
+    expect(tabs(view)).toHaveLength(0);
+
     await selectSlot(view, 0);
-        expect(activeTab(view)).toEqual(["Principal"]);
+
+    expect(activeTab(view)).toEqual(["Principal"]);
+    expect(view.querySelector("div.move-list")).toBeNull();
+  });
+
+  test("el editor muestra la pestaña que recibe del App y avisa de los cambios de pestaña", async () => {
+    const changes: string[] = [];
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    const view = fakeContainer();
+    const root = createRoot(view as never);
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={client}>
+          <I18nContext.Provider value={makeI18n("es", async () => {})}>
+            <PokemonEditor saveId="s1" meta={meta} loc={slotRef(0)} tab="moves" onTabChange={(t) => changes.push(t)} onChanged={() => {}} />
+          </I18nContext.Provider>
+        </QueryClientProvider>,
+      );
+    });
+    await settle();
+
+    expect(activeTab(view)).toEqual(["Movimientos"]);
+    act(() => click(view, tabs(view).find((b) => b.text === "Origen") as FakeNode));
+    expect(changes).toEqual(["origin"]);
+    expect(activeTab(view)).toEqual(["Movimientos"]);
   });
 
   test("con Movimientos activa, seleccionar otro Pokémon muestra el nuevo con Movimientos activa y su contenido", async () => {
