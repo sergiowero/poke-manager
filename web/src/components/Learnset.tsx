@@ -81,6 +81,12 @@ interface FilterBarProps {
 export function LearnsetFilterBar({ learnset, filter, t, onChange }: FilterBarProps) {
   const categories = availableCategories(learnset);
   const selected = categories.filter((c) => filter.categories.includes(c));
+  const group = useRef<HTMLDivElement>(null);
+  // The clear button leaves the page once nothing is selected: keep the keyboard in the filter by moving focus to the first chip.
+  const clear = () => {
+    onChange({ ...filter, categories: [] });
+    (group.current?.querySelector("button.learn-category-chip") as HTMLElement | null)?.focus();
+  };
   const toggle = (category: MoveCategory) =>
     onChange({ ...filter, categories: filter.categories.includes(category) ? filter.categories.filter((c) => c !== category) : [...filter.categories, category] });
 
@@ -92,7 +98,7 @@ export function LearnsetFilterBar({ learnset, filter, t, onChange }: FilterBarPr
         selected={filter.types}
         onChange={(types) => onChange({ ...filter, types })}
       />
-      <div className="learn-category-filter" role="group" aria-label={t("learnset.filterCategories")}>
+      <div ref={group} className="learn-category-filter" role="group" aria-label={t("learnset.filterCategories")}>
         {categories.map((category) => (
           <button
             key={category}
@@ -105,7 +111,7 @@ export function LearnsetFilterBar({ learnset, filter, t, onChange }: FilterBarPr
           </button>
         ))}
         {selected.length > 0 && (
-          <button type="button" className="learn-category-clear" onClick={() => onChange({ ...filter, categories: [] })}>
+          <button type="button" className="learn-category-clear" onClick={clear}>
             {t("learnset.clearCategories")}
           </button>
         )}

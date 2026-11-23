@@ -460,6 +460,13 @@ describe("los filtros montados de verdad", () => {
     expect(view.container.querySelector("button.learn-category-clear")).toBeNull();
   });
 
+  test("al limpiar las categorías el foco pasa al primer chip en vez de perderse con el botón", () => {
+    const view = mount();
+    view.press(view.chip("Especial"));
+    view.press(view.container.querySelector("button.learn-category-clear") as FakeNode);
+    expect(view.chip("Estado").focused).toBe(true);
+  });
+
   test("añadir un tipo desde el selector filtra y se combina con la categoría (Y)", () => {
     const view = mount();
     const select = view.container.querySelector("select") as FakeNode;
