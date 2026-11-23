@@ -9,6 +9,7 @@ import type { ItemSlot, Matchup, MatchupEntry, Meta, MoveOption, PokemonDetail, 
 import { BattleDetail } from "./BattleDetail";
 import { HelpLink, Picker, type PickerOption } from "./common";
 import { LearnsetView } from "./Learnset";
+import { NO_FILTER } from "../learnsetFilter";
 import { MoveCard } from "./MoveCard";
 import { MoveRow } from "./MoveRow";
 import { MoveSelector } from "./MoveSelector";
@@ -77,7 +78,7 @@ describe("tooltip de los aprendibles del Learnset", () => {
       machines: [{ ...base, kind: "TM" as const, number: 1, move: 34, name: "Golpe", description: "Otro texto." }],
     };
     const html = renderToStaticMarkup(
-      inI18n("es", <LearnsetView learnset={learnset} level={5} moves={[0, 0, 0, 0]} ppUps={[0, 0, 0, 0]} moveName={() => ""} onEquip={() => {}} t={t} choosing={null} onPress={() => {}} onReplace={() => {}} onCancel={() => {}} />),
+      inI18n("es", <LearnsetView learnset={learnset} level={5} moves={[0, 0, 0, 0]} ppUps={[0, 0, 0, 0]} moveName={() => ""} onEquip={() => {}} t={t} choosing={null} onPress={() => {}} onReplace={() => {}} onCancel={() => {}} filter={NO_FILTER} onFilterChange={() => {}} />),
     );
     expect(html).toContain(`title="${DESC}"`);
     expect(html).toContain('title="Otro texto."');

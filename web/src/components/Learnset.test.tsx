@@ -2,13 +2,14 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { click, fakeContainer, installFakeDom, type FakeNode } from "../fakeDom";
+import { click, fakeContainer, installFakeDom, typeInto, type FakeNode } from "../fakeDom";
 import { I18nContext, makeI18n } from "../I18nProvider";
 import type { Language } from "../i18n";
 import type { Learnset as LearnsetData } from "../types";
 import type { ReactElement, ReactNode } from "react";
 import { Learnset, LearnsetView, ReplaceChooser, replaceHandler } from "./Learnset";
 import { pendingMove, pressEquip } from "../equip";
+import { NO_FILTER, type LearnsetFilter } from "../learnsetFilter";
 
 const move = (id: number, name: string) => ({
   move: id, name, type: 13, typeName: "Eléctrico", pp: 30, category: 2 as const, power: 40, accuracy: 100 as number | null, helpUrl: `https://help/${id}`,
@@ -228,7 +229,7 @@ describe("equipar con los cuatro huecos ocupados", () => {
   const ppUps = [3, 3, 3, 3];
   const t = makeI18n("es", async () => {}).t;
   const view = (moves: number[], choosing: number | null, onPress: (move: number) => void = () => {}) =>
-    LearnsetView({ learnset, level: 20, moves, ppUps, moveName: (id) => `#${id}`, onEquip: () => {}, t, choosing, onPress, onReplace: () => {}, onCancel: () => {} });
+    LearnsetView({ learnset, level: 20, moves, ppUps, moveName: (id) => `#${id}`, onEquip: () => {}, t, choosing, onPress, onReplace: () => {}, onCancel: () => {}, filter: NO_FILTER, onFilterChange: () => {} });
   const chooserOf = (tree: ReactElement) => elementsOf(tree).filter((e) => e.type === ReplaceChooser);
 
   test("pulsar Equipar en una fila con los cuatro ocupados pide el movimiento pendiente y no equipa todavía", () => {
@@ -337,6 +338,150 @@ describe("el Learnset con estado, montado de verdad", () => {
     expect(view.chooser()).toBeNull();
     view.show([33, 99, 98, 85]);
     expect(view.chooser()).toBeNull();
+    expect(view.equipped).toEqual([]);
+  });
+});
+
+const mv = (id: number, name: string, type: number, typeName: string, category: 0 | 1 | 2) => ({
+  move: id, name, type, typeName, pp: 20, category, power: category === 0 ? 0 : 40, accuracy: 100 as number | null, helpUrl: null,
+});
+
+/** Normal and Fuego moves (no Agua), physical, special and status in level-up; the TMs are all Normal and physical. */
+const mixed: LearnsetData = {
+  levelUp: [
+    { level: 1, ...mv(1, "Placaje", 0, "Normal", 1) },
+    { level: 5, ...mv(2, "Ascuas", 9, "Fuego", 2) },
+    { level: 9, ...mv(3, "Gruñido", 0, "Normal", 0) },
+  ],
+  machines: [
+    { kind: "TM", number: 1, ...mv(4, "Golpe Cuerpo", 0, "Normal", 1) },
+    { kind: "TM", number: 2, ...mv(5, "Fuerza", 0, "Normal", 1) },
+  ],
+};
+
+const drawView = (language: Language, data: LearnsetData, filter: LearnsetFilter) => {
+  const i18n = makeI18n(language, async () => {});
+  return renderToStaticMarkup(
+    <I18nContext.Provider value={i18n}>
+      {LearnsetView({ learnset: data, level: 20, moves: [0, 0, 0, 0], ppUps: [0, 0, 0, 0], moveName: (id) => `#${id}`, onEquip: () => {}, t: i18n.t, choosing: null, onPress: () => {}, onReplace: () => {}, onCancel: () => {}, filter, onFilterChange: () => {} })}
+    </I18nContext.Provider>,
+  );
+};
+
+const optionsOf = (html: string) => [...html.matchAll(/<option value="(\d+)">([^<]*)<\/option>/g)].map((m) => m[2]);
+const categoryChips = (html: string) => [...html.matchAll(/<button[^>]*class="learn-category-chip"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
+
+describe("filtros de tipo y categoría de la pestaña Movimientos", () => {
+  test("ofrece el selector de tipo solo con los tipos del learnset y los chips solo con sus categorías, en español", () => {
+    const html = draw("es", mixed, [0, 0, 0, 0]);
+    expect(optionsOf(html)).toEqual(["Normal", "Fuego"]);
+    expect(categoryChips(html)).toEqual(["Estado", "Físico", "Especial"]);
+    expect(html.indexOf("type-filter")).toBeLessThan(html.indexOf("Movimientos por nivel"));
+  });
+
+  test("no ofrece categorías ni tipos que no existen y traduce los chips al inglés", () => {
+    const noSpecial: LearnsetData = { levelUp: [{ level: 1, ...mv(1, "Placaje", 0, "Normal", 1) }], machines: [{ kind: "TM", number: 1, ...mv(3, "Gruñido", 0, "Normal", 0) }] };
+    const html = draw("en", noSpecial, [0, 0, 0, 0]);
+    expect(categoryChips(html)).toEqual(["Status", "Physical"]);
+    expect(optionsOf(html)).toEqual(["Normal"]);
+  });
+
+  test("sin movimientos no muestra los filtros y cada caja muestra el mensaje de lista vacía", () => {
+    const html = draw("es", { levelUp: [], machines: [] }, [0, 0, 0, 0]);
+    expect(html).not.toContain("type-filter");
+    expect(html).not.toContain("learn-category-chip");
+    expect(html.match(/No hay movimientos que mostrar/g)?.length).toBe(2);
+    expect(html).not.toContain("Ningún movimiento coincide");
+  });
+
+  test("la caja de MT sin coincidencias pero con movimientos muestra el mensaje de sin coincidencias y no el de lista vacía", () => {
+    const html = drawView("es", mixed, { types: [9], categories: [] });
+    const machines = html.slice(html.indexOf("MT y MO"));
+    expect(machines).toContain("Ningún movimiento coincide con los filtros");
+    expect(machines).not.toContain("No hay movimientos que mostrar");
+    expect(machines).not.toContain("<li");
+    const levels = html.slice(html.indexOf("Movimientos por nivel"), html.indexOf("MT y MO"));
+    expect(levels).toContain("Ascuas");
+    expect(levels).not.toContain("Placaje");
+  });
+
+  test("el mensaje de sin coincidencias existe en inglés", () => {
+    expect(drawView("en", mixed, { types: [9], categories: [] })).toContain("No move matches the filters");
+  });
+
+  test("con el filtro vacío ambas cajas muestran todos los movimientos", () => {
+    const html = drawView("es", mixed, NO_FILTER);
+    expect(html.match(/<li/g)?.length).toBe(5);
+    expect(html).not.toContain("Ningún movimiento coincide");
+  });
+});
+
+describe("los filtros montados de verdad", () => {
+  let restore = () => {};
+  beforeAll(() => { restore = installFakeDom(); });
+  afterAll(() => restore());
+
+  const mount = () => {
+    const equipped: { moves: number[]; ppUps: number[] }[] = [];
+    const container = fakeContainer();
+    const root = createRoot(container as never);
+    act(() => {
+      root.render(
+        <I18nContext.Provider value={makeI18n("es", async () => {})}>
+          <Learnset learnset={mixed} level={20} moves={[0, 0, 0, 0]} ppUps={[0, 0, 0, 0]} moveName={(id) => `#${id}`} onEquip={(r) => equipped.push(r)} />
+        </I18nContext.Provider>,
+      );
+    });
+    const rows = () => container.querySelectorAll("li").map((li) => li.getAttribute("data-move"));
+    const chip = (label: string) => container.querySelectorAll("button.learn-category-chip").find((b) => b.text === label) as FakeNode;
+    return { container, equipped, rows, chip, press: (b: FakeNode) => act(() => click(container, b)) };
+  };
+
+  test("pulsar un chip de categoría filtra ambas cajas, y pulsarlo otra vez las restaura", () => {
+    const view = mount();
+    expect(view.rows()).toEqual(["1", "2", "3", "4", "5"]);
+    view.press(view.chip("Físico"));
+    expect(view.chip("Físico").getAttribute("aria-pressed")).toBe("true");
+    expect(view.rows()).toEqual(["1", "4", "5"]);
+    view.press(view.chip("Estado"));
+    expect(view.rows()).toEqual(["1", "3", "4", "5"]);
+    view.press(view.chip("Físico"));
+    view.press(view.chip("Estado"));
+    expect(view.rows()).toEqual(["1", "2", "3", "4", "5"]);
+  });
+
+  test("el botón de limpiar categorías aparece solo con una selección y la quita", () => {
+    const view = mount();
+    expect(view.container.querySelector("button.learn-category-clear")).toBeNull();
+    view.press(view.chip("Especial"));
+    expect(view.rows()).toEqual(["2"]);
+    view.press(view.container.querySelector("button.learn-category-clear") as FakeNode);
+    expect(view.rows()).toEqual(["1", "2", "3", "4", "5"]);
+    expect(view.container.querySelector("button.learn-category-clear")).toBeNull();
+  });
+
+  test("añadir un tipo desde el selector filtra y se combina con la categoría (Y)", () => {
+    const view = mount();
+    const select = view.container.querySelector("select") as FakeNode;
+    act(() => typeInto(select, "0"));
+    view.press(view.container.querySelector("button.type-filter-add") as FakeNode);
+    expect(view.rows()).toEqual(["1", "3", "4", "5"]);
+    view.press(view.chip("Estado"));
+    expect(view.rows()).toEqual(["3"]);
+  });
+
+  test("Equipar sigue funcionando en una fila filtrada", () => {
+    const view = mount();
+    view.press(view.chip("Especial"));
+    expect(view.rows()).toEqual(["2"]);
+    const button = view.container.querySelector("li")?.querySelector("button") as FakeNode;
+    view.press(button);
+    expect(view.equipped).toEqual([{ moves: [2, 0, 0, 0], ppUps: [0, 0, 0, 0] }]);
+  });
+
+  test("filtrar no cambia los movimientos equipados", () => {
+    const view = mount();
+    view.press(view.chip("Estado"));
     expect(view.equipped).toEqual([]);
   });
 });
