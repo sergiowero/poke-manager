@@ -47,7 +47,7 @@ describe("selector de especie del editor: filtro por tipos", () => {
     const root = createRoot(view as never);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => {
-      root.render(wrap(<PokemonEditor saveId="s" meta={meta} loc={{ kind: "box", box: 0, slot: 0 }} onChanged={() => {}} />, client));
+      root.render(wrap(<PokemonEditor saveId="s" meta={meta} loc={{ kind: "box", box: 0, slot: 0 }} tab="main" onTabChange={() => {}} onChanged={() => {}} />, client));
     });
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
 
