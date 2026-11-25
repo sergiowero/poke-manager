@@ -39,7 +39,15 @@ function Method({ method }: { method: ObtainMethod }) {
 }
 
 /** The page of one species: data, base stats, how to get it and the suggested build. Read-only. */
-export function PokedexDetailPage({ detail, statNames, onBack }: { detail: Detail; statNames: string[]; onBack: () => void }) {
+export function PokedexDetailPage({ detail, statNames, onBack, onOpenSpecies, canOpen }: {
+  detail: Detail;
+  statNames: string[];
+  onBack: () => void;
+  /** Opens the page of another species of the evolution family. */
+  onOpenSpecies?: (species: number) => void;
+  /** Whether a species of the family can be opened (it is in the game's Pokédex); the others stay static. */
+  canOpen?: (species: number) => boolean;
+}) {
   const t = useT();
   const { recommendation } = detail;
   const stat = (index: number) => statNames[index] ?? String(index);
@@ -98,7 +106,8 @@ export function PokedexDetailPage({ detail, statNames, onBack }: { detail: Detai
 
       <section className="battle-box battle-box-wide dex-family" aria-label={t("pokedex.sectionEvolution")}>
         <h3>{t("pokedex.sectionEvolution")}</h3>
-        <EvolutionFamily family={detail.family} current={{ species: detail.species, form: 0 }} label={t("pokedex.sectionEvolution")} t={t} showConditions />
+        <EvolutionFamily family={detail.family} current={{ species: detail.species, form: 0 }} label={t("pokedex.sectionEvolution")} t={t} showConditions
+          onSelect={onOpenSpecies} canSelect={canOpen} />
       </section>
 
       <section className="battle-box battle-box-wide dex-obtain-section" aria-label={t("pokedex.sectionObtain")}>
