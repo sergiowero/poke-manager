@@ -1,6 +1,6 @@
 import type {
   BackupManifest, BoxDto, BoxInfo, GameDto, Legality, Matchup, Meta, PokemonDetail, PokemonEdit, PokemonSummary,
-  Pouch, SaveInfo, SlotRef, SpeciesOptions, Status, Trainer, TrainerEdit, WriteResponse,
+  Pokedex, PokedexDetail, Pouch, SaveInfo, SlotRef, SpeciesOptions, Status, Trainer, TrainerEdit, WriteResponse,
 } from "./types";
 import { tr, type Language, type MessageKey, type Params } from "./i18n";
 
@@ -76,6 +76,9 @@ export const api = {
 
   matchup: (id: string, species: number, form: number, level: number) =>
     request<Matchup>("GET", `/api/saves/${id}/matchup/${species}?form=${form}&level=${level}`),
+
+  pokedex: (id: string) => request<Pokedex>("GET", `/api/saves/${id}/pokedex`),
+  pokedexDetail: (id: string, species: number) => request<PokedexDetail>("GET", `/api/saves/${id}/pokedex/${species}`),
 
   trainer: (id: string) => request<Trainer>("GET", `/api/saves/${id}/trainer`),
   updateTrainer: (id: string, edit: TrainerEdit) => request<Trainer>("PUT", `/api/saves/${id}/trainer`, edit),

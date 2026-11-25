@@ -442,3 +442,91 @@ export interface Matchup {
   target: MatchupTarget;
   ranking: MatchupEntry[];
 }
+
+// ----- Pokédex (read-only) ---------------------------------------------------------------------
+
+/** A region of origin for the filter: kanto, johto, hoenn, sinnoh, unova, kalos or alola. */
+export interface RegionOption {
+  id: string;
+  name: string;
+}
+
+/** A Pokédex of the game: a regional one or "national". `main` marks the game's main regional dex. */
+export interface DexInfo {
+  id: string;
+  name: string;
+  main: boolean;
+  count: number;
+}
+
+/** How a species is obtained; `eventOnly` and `unavailable` are never mixed with another kind. */
+export type ObtainKind = "wild" | "gift" | "trade" | "breeding" | "evolution" | "versionTrade" | "eventOnly" | "unavailable";
+
+export interface PokedexEntry {
+  species: number;
+  /** Number in the main regional dex; null when that dex does not include the species. */
+  regionalNumber: number | null;
+  name: string;
+  spriteKey: string;
+  types: NamedOption[];
+  region: string;
+  regionName: string;
+  obtain: ObtainKind[];
+}
+
+export interface Pokedex {
+  mainDex: string;
+  dexes: DexInfo[];
+  regions: RegionOption[];
+  entries: PokedexEntry[];
+}
+
+export interface ObtainLocation {
+  id: number;
+  name: string;
+  minLevel: number | null;
+  maxLevel: number | null;
+}
+
+export interface ObtainMethod {
+  kind: ObtainKind;
+  locations: ObtainLocation[];
+  fromSpecies: number | null;
+  fromSpeciesName: string | null;
+  /** The counterpart game of a version trade, e.g. «Y». */
+  version: string | null;
+}
+
+export interface DexNumber {
+  dex: string;
+  name: string;
+  number: number;
+}
+
+export interface Recommendation {
+  role: "physical" | "special";
+  nature: number;
+  natureName: string;
+  /** Stat indexes in the order HP, Atk, Def, SpA, SpD, Spe. */
+  upStat: number;
+  downStat: number;
+  evs: number[];
+  moves: MoveOption[];
+}
+
+export interface PokedexDetail {
+  species: number;
+  name: string;
+  spriteKey: string;
+  types: NamedOption[];
+  description: string | null;
+  region: string;
+  regionName: string;
+  nationalNumber: number;
+  numbers: DexNumber[];
+  baseStats: number[];
+  forms: FormOption[];
+  obtain: ObtainMethod[];
+  recommendation: Recommendation;
+  helpUrl: string;
+}

@@ -1,0 +1,273 @@
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { api } from "../api";
+import { click, fakeContainer, installFakeDom, pressKey, typeInto, type FakeNode } from "../fakeDom";
+import { I18nContext, makeI18n } from "../I18nProvider";
+import type { Language } from "../i18n";
+import type { Meta, Pokedex, PokedexDetail, PokedexEntry } from "../types";
+import { PokedexView } from "./PokedexView";
+
+let restore = () => {};
+beforeAll(() => { restore = installFakeDom(); });
+afterAll(() => restore());
+
+const real = { pokedex: api.pokedex, pokedexDetail: api.pokedexDetail };
+afterEach(() => { api.pokedex = real.pokedex; api.pokedexDetail = real.pokedexDetail; });
+
+const WATER = { id: 10, name: "Agua" }, FLYING = { id: 2, name: "Volador" }, GRASS = { id: 11, name: "Planta" }, FAIRY = { id: 17, name: "Hada" };
+const entry = (species: number, name: string, regionalNumber: number | null, region: string, regionName: string, ...types: { id: number; name: string }[]): PokedexEntry =>
+  ({ species, name, regionalNumber, spriteKey: "unknown", types, region, regionName, obtain: ["wild"] });
+
+const dex: Pokedex = {
+  mainDex: "updated-alola",
+  dexes: [
+    { id: "updated-alola", name: "Alola", main: true, count: 4 },
+    { id: "national", name: "Pokédex Nacional", main: false, count: 5 },
+  ],
+  regions: [{ id: "kanto", name: "Kanto" }, { id: "hoenn", name: "Hoenn" }, { id: "kalos", name: "Kalos" }, { id: "alola", name: "Alola" }],
+  entries: [
+    entry(722, "Rowlet", 1, "alola", "Alola", GRASS, FLYING),
+    entry(279, "Pelipper", 40, "hoenn", "Hoenn", WATER, FLYING),
+    entry(669, "Flabébé", 90, "kalos", "Kalos", FAIRY),
+    entry(130, "Gyarados", 100, "kanto", "Kanto", WATER, FLYING),
+    entry(7, "Squirtle", null, "kanto", "Kanto", WATER),
+  ],
+};
+
+const detailOf = (language: Language): PokedexDetail => ({
+  species: 722,
+  name: "Rowlet",
+  spriteKey: "unknown",
+  types: [GRASS, FLYING],
+  description: language === "es" ? "Planea sin hacer ruido." : "It glides silently.",
+  region: "alola",
+  regionName: "Alola",
+  nationalNumber: 722,
+  numbers: [{ dex: "original-alola", name: "Alola", number: 1 }, { dex: "original-melemele", name: "Melemele", number: 1 }],
+  baseStats: [68, 55, 55, 50, 50, 42],
+  forms: [{ form: 0, name: "Normal", spriteKey: "unknown" }],
+  obtain: [
+    { kind: "gift", locations: [{ id: 6, name: "Ruta 1", minLevel: 5, maxLevel: 5 }], fromSpecies: null, fromSpeciesName: null, version: null },
+    { kind: "evolution", locations: [], fromSpecies: 25, fromSpeciesName: "Pikachu", version: null },
+  ],
+  recommendation: {
+    role: "physical", nature: 3, natureName: "Firme", upStat: 1, downStat: 3, evs: [0, 252, 0, 0, 0, 252],
+    moves: [{ id: 1, name: "Placaje", type: 0, typeName: "Normal", pp: 35, category: 1, power: 40, accuracy: 100, helpUrl: null }],
+  },
+  helpUrl: "",
+});
+
+const meta = {
+  types: [GRASS, WATER, FLYING, FAIRY],
+  statNames: ["PS", "Ataque", "Defensa", "At. Esp.", "Def. Esp.", "Velocidad"],
+} as unknown as Meta;
+
+interface Mounted {
+  container: FakeNode;
+  client: QueryClient;
+  root: Root;
+  render: (language: Language) => void;
+}
+
+function mount(language: Language = "es", data: Pokedex = dex): Mounted {
+  api.pokedex = (async () => data) as typeof api.pokedex;
+  api.pokedexDetail = (async (_id: string, species: number) => ({
+    ...detailOf(currentLanguage), species, name: dex.entries.find((e) => e.species === species)!.name,
+  })) as typeof api.pokedexDetail;
+  currentLanguage = language;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["pokedex", "s1"], data);
+  const container = fakeContainer();
+  const root = createRoot(container as never);
+  const render = (lang: Language) => act(() => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <I18nContext.Provider value={makeI18n(lang, async () => {})}>
+          <PokedexView saveId="s1" meta={meta} />
+        </I18nContext.Provider>
+      </QueryClientProvider>,
+    );
+  });
+  render(language);
+  return { container, client, root, render };
+}
+
+let currentLanguage: Language = "es";
+
+const names = (c: FakeNode) => [
+  ...c.querySelectorAll("div.dex-card"), ...c.querySelectorAll("tr.dex-row"),
+].map((node) => (node.querySelector("span.dex-name") ?? node.querySelector("td.dex-name"))!.text);
+const search = (c: FakeNode, text: string) => act(() => typeInto(c.querySelector("input.dex-query")!, text));
+const addType = (c: FakeNode, id: number) => {
+  act(() => typeInto(c.querySelector("select.type-filter-select")!, String(id)));
+  act(() => click(c, c.querySelector("button.type-filter-add")!));
+};
+const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+
+describe("filters of the Pokédex tab", () => {
+  test("AC-16: typing a name with other case or without accents keeps only the entries that match", () => {
+    const { container } = mount();
+    expect(names(container)).toHaveLength(5);
+    search(container, "FLABEBE");
+    expect(names(container)).toEqual(["Flabébé"]);
+  });
+
+  test("AC-17: selecting Water and Flying leaves the species with both, and removing the filter restores the list", () => {
+    const { container } = mount();
+    addType(container, WATER.id);
+    expect(names(container)).toEqual(["Pelipper", "Gyarados", "Squirtle"]);
+    addType(container, FLYING.id);
+    expect(names(container)).toEqual(["Pelipper", "Gyarados"]);
+    act(() => click(container, container.querySelector("button.type-filter-clear")!));
+    expect(names(container)).toHaveLength(5);
+  });
+
+  test("AC-18: the region filter keeps the species of that region and combines with the name and type filters", () => {
+    const { container } = mount();
+    act(() => typeInto(container.querySelector("select.dex-region-filter")!, "kanto"));
+    expect(names(container)).toEqual(["Gyarados", "Squirtle"]);
+    addType(container, FLYING.id);
+    expect(names(container)).toEqual(["Gyarados"]);
+    search(container, "pel");
+    expect(names(container)).toEqual([]);
+    act(() => typeInto(container.querySelector("select.dex-region-filter")!, "hoenn"));
+    expect(names(container)).toEqual(["Pelipper"]);
+  });
+
+  test("AC-19: filters that match nothing show the empty message instead of the list", () => {
+    const { container } = mount();
+    search(container, "zzz");
+    expect(names(container)).toEqual([]);
+    expect(container.querySelector("p.dex-empty")!.text).toContain("Ningún Pokémon coincide");
+    expect(container.querySelector("ul.dex-cards")).toBeNull();
+    expect(container.querySelector("table.dex-table")).toBeNull();
+  });
+
+  test("the selector changes the numbering: the game's regional dex (entries without a number show a dash) or the national one in species order", () => {
+    const { container } = mount();
+    const numbers = () => container.querySelectorAll("span.dex-number").map((n) => n.text);
+    expect(numbers()).toEqual(["#001", "#040", "#090", "#100", "—"]);
+    expect(container.querySelector("select.dex-mode")!.querySelectorAll("option").map((o) => o.text)).toEqual(["Alola", "Pokédex Nacional"]);
+    act(() => typeInto(container.querySelector("select.dex-mode")!, "national"));
+    expect(numbers()).toEqual(["#007", "#130", "#279", "#669", "#722"]);
+    expect(names(container)).toEqual(["Squirtle", "Gyarados", "Pelipper", "Flabébé", "Rowlet"]);
+  });
+});
+
+describe("a game whose main dex is the national one", () => {
+  const nationalOnly: Pokedex = {
+    mainDex: "national",
+    dexes: [{ id: "national", name: "Pokédex Nacional", main: true, count: 2 }],
+    regions: dex.regions,
+    entries: [entry(7, "Squirtle", null, "kanto", "Kanto", WATER), entry(1, "Bulbasaur", null, "kanto", "Kanto", GRASS)],
+  };
+
+  test("starts in the national numbering, with the only option selected, instead of showing dashes", () => {
+    const { container } = mount("es", nationalOnly);
+    expect(container.querySelector("select.dex-mode")!.querySelectorAll("option").map((o) => o.text)).toEqual(["Pokédex Nacional"]);
+    expect(container.querySelectorAll("span.dex-number").map((n) => n.text)).toEqual(["#001", "#007"]);
+    expect(names(container)).toEqual(["Bulbasaur", "Squirtle"]);
+  });
+});
+
+describe("view modes", () => {
+  test("AC-20: Cards and List both show number, sprite, name and the type badges with the type-N class of each type", () => {
+    const { container } = mount();
+    const check = (selector: string) => {
+      const first = container.querySelector(selector)!;
+      expect(first.querySelector(".dex-number")!.text).toBe("#001");
+      expect(first.querySelectorAll(".sprite").length).toBe(1);
+      expect(first.querySelector(".dex-name")!.text).toBe("Rowlet");
+      expect(first.querySelectorAll(".type-badge").map((b) => [b.attributes.class, b.text])).toEqual([
+        ["type-badge type-11", "Planta"], ["type-badge type-2", "Volador"],
+      ]);
+    };
+    check("div.dex-card");
+    act(() => click(container, container.querySelector("button.dex-view-list")!));
+    expect(container.querySelector("ul.dex-cards")).toBeNull();
+    check("tr.dex-row");
+    expect(container.querySelectorAll("tr.dex-row")).toHaveLength(5);
+    act(() => click(container, container.querySelector("button.dex-view-cards")!));
+    check("div.dex-card");
+  });
+
+  test("the obtain summary of each entry is drawn as chips", () => {
+    const { container } = mount();
+    expect(container.querySelector("div.dex-card")!.querySelector(".dex-obtain-chip")!.text).toBe("Salvaje");
+  });
+});
+
+describe("species detail", () => {
+  test("AC-21: opening an entry by click or by Enter shows its detail, and Back returns to the list with the same filters, search, numbering and view", async () => {
+    const { container } = mount();
+    search(container, "r");
+    addType(container, FLYING.id);
+    act(() => typeInto(container.querySelector("select.dex-mode")!, "national"));
+    act(() => click(container, container.querySelector("button.dex-view-list")!));
+    const before = names(container);
+    expect(before).toEqual(["Gyarados", "Pelipper", "Rowlet"]);
+
+    act(() => click(container, container.querySelector("tr.dex-row")!));
+    await flush();
+    expect(container.querySelector("div.dex-detail")).not.toBeNull();
+    expect(container.querySelector("div.dex-detail")!.querySelector("h2")!.text).toContain("Gyarados");
+    act(() => click(container, container.querySelector("button.dex-back")!));
+    expect(container.querySelector("div.dex-detail")).toBeNull();
+    expect(names(container)).toEqual(before);
+    expect((container.querySelector("input.dex-query") as FakeNode & { value: string }).value).toBe("r");
+    expect(container.querySelector("button.dex-view-list")!.attributes["aria-pressed"]).toBe("true");
+    expect(container.querySelector("button.type-chip")).not.toBeNull();
+
+    act(() => typeInto(container.querySelector("select.dex-mode")!, "regional"));
+    act(() => click(container, container.querySelector("button.dex-view-cards")!));
+    act(() => pressKey(container.querySelector("div.dex-card")!, "Enter"));
+    await flush();
+    expect(container.querySelector("div.dex-detail")!.querySelector("h2")!.text).toContain("Rowlet");
+  });
+
+  test("AC-22: the detail shows sprite, types, description, region, national and regional numbers, base stats, obtain methods and the labelled recommendation", async () => {
+    const { container } = mount();
+    act(() => click(container, container.querySelector("div.dex-card")!));
+    await flush();
+    const page = container.querySelector("div.dex-detail")!;
+    expect(page.querySelectorAll(".sprite").length).toBeGreaterThan(0);
+    expect(page.querySelectorAll(".type-badge").map((b) => b.text)).toContain("Planta");
+    expect(page.querySelector("p.dex-description")!.text).toBe("Planea sin hacer ruido.");
+    expect(page.querySelector("dd.dex-region")!.text).toBe("Alola");
+    expect(page.querySelector("dd.dex-national")!.text).toBe("#722");
+    expect(page.querySelector("ul.dex-numbers")!.text).toContain("Melemele #001");
+    expect(page.querySelector("section.dex-stats")!.text).toContain("Velocidad42");
+    const obtain = page.querySelector("ul.dex-methods")!.text;
+    expect(obtain).toContain("Regalo o encuentro estático");
+    expect(obtain).toContain("Ruta 1");
+    expect(obtain).toContain("Nv. 5");
+    expect(obtain).toContain("Evoluciona de Pikachu");
+    const recommendation = page.querySelector("section.dex-recommendation")!;
+    expect(recommendation.querySelector("p.dex-suggestion")!.text).toContain("Sugerencia automática");
+    expect(recommendation.querySelector("p.dex-role")!.text).toBe("Atacante físico");
+    expect(recommendation.querySelector("p.dex-nature")!.text).toContain("Firme: sube Ataque y baja At. Esp.");
+    expect(recommendation.querySelector("p.dex-evs")!.text).toContain("252 Ataque / 252 Velocidad");
+    expect(recommendation.querySelector("ul.dex-moves")!.text).toContain("Placaje");
+  });
+
+  test("AC-23: when the language changes the texts update and the same detail stays open", async () => {
+    const { container, client, render } = mount("es");
+    act(() => click(container, container.querySelector("div.dex-card")!));
+    await flush();
+    expect(container.querySelector("p.dex-description")!.text).toBe("Planea sin hacer ruido.");
+
+    currentLanguage = "en";
+    render("en");
+    await act(async () => { await client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "status" }); });
+    await flush();
+
+    const page = container.querySelector("div.dex-detail")!;
+    expect(page).not.toBeNull();
+    expect(page.querySelector("h2")!.text).toContain("Rowlet");
+    expect(page.querySelector("p.dex-description")!.text).toBe("It glides silently.");
+    expect(page.querySelector("button.dex-back")!.text).toBe("← Back to the Pokédex");
+    expect(page.querySelector("p.dex-suggestion")!.text).toContain("Automatic suggestion");
+  });
+});

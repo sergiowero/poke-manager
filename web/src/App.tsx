@@ -6,6 +6,7 @@ import { messagesReducer, noMessages, runSave } from "./flows";
 import type { SlotRef } from "./types";
 import { BoxView } from "./components/BoxView";
 import { BattleView } from "./components/BattleView";
+import { PokedexView } from "./components/PokedexView";
 import { PokemonEditor, type Tab } from "./components/PokemonEditor";
 import { editorKey, editorScopeReducer, initialEditorScope, transferInto } from "./editorKey";
 import { BackupsView, GameList, InventoryView, TrainerView } from "./components/OtherViews";
@@ -13,10 +14,11 @@ import { ErrorBanner, NoticeBanner } from "./components/common";
 import { LanguageSelect, useI18n } from "./I18nProvider";
 import type { MessageKey } from "./i18n";
 
-type View = "boxes" | "battle" | "trainer" | "inventory" | "backups";
+type View = "boxes" | "pokedex" | "battle" | "trainer" | "inventory" | "backups";
 
 const VIEWS: { id: View; label: MessageKey }[] = [
   { id: "boxes", label: "nav.boxes" },
+  { id: "pokedex", label: "nav.pokedex" },
   { id: "battle", label: "nav.battle" },
   { id: "trainer", label: "nav.trainer" },
   { id: "inventory", label: "nav.inventory" },
@@ -189,6 +191,9 @@ export function App({ start = {} }: { start?: AppStart }) {
             )}
           </div>
         )}
+        {view === "pokedex" && (meta.data
+          ? <PokedexView key={saveId} saveId={saveId} meta={meta.data} />
+          : <section className="panel placeholder"><p>{meta.isLoading ? t("app.loadingData") : t("app.dataFailed")}</p></section>)}
         {view === "battle" && (meta.data
           ? <BattleView saveId={saveId} meta={meta.data} />
           : <section className="panel placeholder"><p>{meta.isLoading ? t("app.loadingData") : t("app.dataFailed")}</p></section>)}

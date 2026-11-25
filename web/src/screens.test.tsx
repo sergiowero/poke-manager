@@ -39,6 +39,14 @@ function store() {
 }
 
 describe("the open game screen", () => {
+  test("the navigation has a Pokédex tab between Boxes and Battle in both languages", () => {
+    for (const language of ["es", "en"] as const) {
+      const nav = openGame({})(language).match(/<nav class="views">(.*?)<\/nav>/)![1];
+      const tabs = [...nav.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => m[1]);
+      expect(tabs.slice(0, 3)).toEqual([language === "es" ? "Cajas" : "Boxes", "Pokédex", language === "es" ? "Combate" : "Battle"]);
+    }
+  });
+
   test("the notice left by the Save handler is drawn in whichever language is active afterwards", async () => {
     const banners = store();
     await runSave(async () => ({ backup: { id: "b7" } }), banners.dispatch);
