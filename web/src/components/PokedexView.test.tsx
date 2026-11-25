@@ -60,6 +60,16 @@ const detailOf = (language: Language): PokedexDetail => ({
     moves: [{ id: 1, name: "Placaje", type: 0, typeName: "Normal", pp: 35, category: 1, power: 40, accuracy: 100, helpUrl: null }],
   },
   helpUrl: "",
+  family: [
+    { stage: 0, members: [{ species: 133, speciesName: "Eevee", form: 0, formName: "", spriteKey: "unknown", evolutionLevel: null, conditions: [] }] },
+    {
+      stage: 1,
+      members: [{
+        species: 134, speciesName: "Vaporeon", form: 0, formName: "", spriteKey: "unknown", evolutionLevel: null,
+        conditions: [{ kind: "useItem", level: null, detail: language === "es" ? "Piedra Agua" : "Water Stone" }],
+      }],
+    },
+  ],
 });
 
 const meta = {
@@ -254,6 +264,24 @@ describe("species detail", () => {
     expect(recommendation.querySelector("p.dex-nature")!.text).toContain("Firme: sube Ataque y baja At. Esp.");
     expect(recommendation.querySelector("p.dex-evs")!.text).toContain("252 Ataque / 252 Velocidad");
     expect(recommendation.querySelector("ul.dex-moves")!.text).toContain("Placaje");
+  });
+
+  test("AC-7: the detail has an «Evolution family» section with the sentence under each evolution, in the active language", async () => {
+    const { container, client, render } = mount("es");
+    act(() => click(container, container.querySelector("div.dex-card")!));
+    await flush();
+    const section = container.querySelector("div.dex-detail")!.querySelector("section.dex-family")!;
+    expect(section.querySelector("h3")!.text).toBe("Familia evolutiva");
+    expect(section.text).toContain("Eevee");
+    expect(section.querySelectorAll("li.evolution-condition").map((c) => c.text)).toEqual(["Usar Piedra Agua"]);
+
+    currentLanguage = "en";
+    render("en");
+    await act(async () => { await client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "status" }); });
+    await flush();
+    const english = container.querySelector("section.dex-family")!;
+    expect(english.querySelector("h3")!.text).toBe("Evolution family");
+    expect(english.querySelectorAll("li.evolution-condition").map((c) => c.text)).toEqual(["Use Water Stone"]);
   });
 
   test("AC-23: when the language changes the texts update and the same detail stays open", async () => {

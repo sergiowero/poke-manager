@@ -3,14 +3,15 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { translate } from "../i18n";
 import type { MessageKey, Params } from "../i18n";
-import type { EvolutionStage } from "../types";
+import type { EvolutionCondition, EvolutionMember, EvolutionStage } from "../types";
 import { EvolutionFamily } from "./EvolutionFamily";
 
 const tIn = (language: "es" | "en") => (key: MessageKey, params?: Params) => translate(language, key, params);
 const t = tIn("es");
 
-const member = (species: number, speciesName: string, form = 0, formName = "", evolutionLevel: number | null = null) =>
-  ({ species, speciesName, form, formName, spriteKey: "unknown", evolutionLevel });
+const member = (species: number, speciesName: string, form = 0, formName = "", evolutionLevel: number | null = null, conditions: EvolutionCondition[] = []): EvolutionMember =>
+  ({ species, speciesName, form, formName, spriteKey: "unknown", evolutionLevel, conditions });
+const level = (value: number): EvolutionCondition => ({ kind: "level", level: value, detail: null });
 
 const charmander: EvolutionStage[] = [
   { stage: 0, members: [member(4, "Charmander")] },
@@ -96,5 +97,67 @@ describe("evolution level label", () => {
     expect(html).not.toContain("evolution-level");
     expect(html).not.toMatch(/Nv\./);
     expect(html).not.toContain(">0<");
+  });
+});
+
+describe("evolution conditions (showConditions)", () => {
+  const conditionTexts = (html: string) => [...html.matchAll(/<li class="evolution-condition">([^<]*)<\/li>/g)].map((m) => m[1]);
+  const linear: EvolutionStage[] = [
+    { stage: 0, members: [member(4, "Charmander")] },
+    { stage: 1, members: [member(5, "Charmeleon", 0, "", 16, [level(16)])] },
+    { stage: 2, members: [member(6, "Charizard", 0, "", 36, [level(36)])] },
+  ];
+  const eevee: EvolutionStage[] = [
+    { stage: 0, members: [member(133, "Eevee")] },
+    {
+      stage: 1,
+      members: [
+        member(134, "Vaporeon", 0, "", null, [{ kind: "useItem", level: null, detail: "Water Stone" }]),
+        member(196, "Espeon", 0, "", null, [{ kind: "friendshipDay", level: null, detail: null }]),
+      ],
+    },
+  ];
+  const milotic: EvolutionStage[] = [
+    { stage: 0, members: [member(349, "Feebas")] },
+    { stage: 1, members: [member(350, "Milotic", 0, "", null, [{ kind: "beauty", level: null, detail: null }, { kind: "tradeHeldItem", level: null, detail: "Prism Scale" }])] },
+  ];
+  const render = (family: EvolutionStage[], language: "es" | "en", showConditions = true) =>
+    renderToStaticMarkup(<EvolutionFamily family={family} current={{ species: 5, form: 0 }} label="x" t={tIn(language)} showConditions={showConditions} />);
+
+  test("AC-8: Charmeleon shows «Nv. 16», Charizard «Nv. 36» and Charmander no condition", () => {
+    const html = render(linear, "es");
+    expect(conditionTexts(html)).toEqual(["Nv. 16", "Nv. 36"]);
+    expect(html.match(/evolution-conditions/g)).toHaveLength(2);
+  });
+
+  test("AC-7: each evolution of Eevee shows its sentence in the active language", () => {
+    expect(conditionTexts(render(eevee, "es"))).toEqual(["Usar Water Stone", "Amistad alta de día"]);
+    expect(conditionTexts(render(eevee, "en"))).toEqual(["Use Water Stone", "High friendship during the day"]);
+  });
+
+  test("AC-7: the member being looked at is highlighted", () => {
+    const html = render(linear, "es");
+    expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+  });
+
+  test("AC-6: a member reachable in more than one way lists every way", () => {
+    expect(conditionTexts(render(milotic, "en"))).toEqual(["High beauty", "Trade holding Prism Scale"]);
+  });
+
+  test("the level is shown once, as a condition, instead of the separate level label", () => {
+    expect(render(linear, "es")).not.toContain("evolution-level");
+  });
+
+  test("AC-9: a kind without a specific text shows the generic one", () => {
+    const family: EvolutionStage[] = [{ stage: 0, members: [member(1, "A")] }, { stage: 1, members: [member(2, "B", 0, "", null, [{ kind: "somethingNew", level: null, detail: null }])] }];
+    expect(conditionTexts(render(family, "es"))).toEqual(["Condición especial"]);
+    expect(conditionTexts(render(family, "en"))).toEqual(["Special condition"]);
+  });
+
+  test("AC-10: without showConditions (Combate and the editor) no conditions text is shown and the level label stays", () => {
+    const html = render(linear, "es", false);
+    expect(html).not.toContain("evolution-condition");
+    expect(html).toContain("evolution-level");
+    expect(html).toContain("Nv. 16");
   });
 });

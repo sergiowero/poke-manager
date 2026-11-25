@@ -369,6 +369,13 @@ export interface StatRange {
   max: number;
 }
 
+/** What its pre-evolution needs to evolve into a member; `kind` picks the text and `detail` is a game name (item, move, type, species, version) in the active language. */
+export interface EvolutionCondition {
+  kind: string;
+  level: number | null;
+  detail: string | null;
+}
+
 export interface EvolutionMember {
   species: number;
   speciesName: string;
@@ -377,6 +384,8 @@ export interface EvolutionMember {
   spriteKey: string;
   /** Level at which its pre-evolution evolves into it by leveling up; null when it does not depend on a level or for the root. */
   evolutionLevel: number | null;
+  /** Every way its pre-evolution evolves into it; empty for the root of the family. */
+  conditions: EvolutionCondition[];
 }
 
 export interface EvolutionStage {
@@ -533,4 +542,5 @@ export interface PokedexDetail {
   obtain: ObtainMethod[];
   recommendation: Recommendation;
   helpUrl: string;
+  family: EvolutionStage[];
 }
