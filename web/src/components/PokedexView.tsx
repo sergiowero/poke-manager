@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
 import { useT } from "../I18nProvider";
@@ -11,7 +11,8 @@ import { TypeFilter } from "./TypeFilter";
 
 /**
  * Pokédex tab: the species of the open game with filters and two ways to see them, and a page per species.
- * Everything the user chose (filters, numbering, view) lives here, so opening a species and coming back leaves the list as it was.
+ * Everything the user chose (filters, numbering, view) lives here, so opening a species and coming back leaves the list as it was;
+ * the page scroll too: it is remembered when a species is opened (the detail starts at the top) and restored on Back.
  */
 export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta, "types" | "statNames"> }) {
   const t = useT();
@@ -22,6 +23,20 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
   const [chosenMode, setMode] = useState<DexMode>("regional");
   const [view, setView] = useState<ViewMode>("cards");
   const [selected, setSelected] = useState<number | null>(null);
+  /** Where the page was scrolled when the last species was opened; null while no species is open. */
+  const savedScroll = useRef<number | null>(null);
+  const open = useCallback((species: number) => {
+    savedScroll.current = window.scrollY;
+    setSelected(species);
+  }, []);
+  useLayoutEffect(() => {
+    if (selected !== null) {
+      window.scrollTo(0, 0);
+    } else if (savedScroll.current !== null) {
+      window.scrollTo(0, savedScroll.current);
+      savedScroll.current = null;
+    }
+  }, [selected]);
 
   const dex = useQuery({ queryKey: ["pokedex", saveId], queryFn: () => api.pokedex(saveId) });
   const detail = useQuery({
@@ -115,7 +130,7 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
           {entries.length === 0 ? (
             <p className="muted dex-empty" role="status">{t("pokedex.empty")}</p>
           ) : (
-            <PokedexList entries={entries} mode={mode} view={view} onOpen={setSelected} />
+            <PokedexList entries={entries} mode={mode} view={view} onOpen={open} />
           )}
         </>
       )}

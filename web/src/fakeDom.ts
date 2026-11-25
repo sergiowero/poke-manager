@@ -80,7 +80,12 @@ fakeDocument.body = new FakeNode("body");
 export function installFakeDom() {
   const g = globalThis as Record<string, unknown>;
   const before = { window: g.window, document: g.document, act: g.IS_REACT_ACT_ENVIRONMENT };
-  g.window = { HTMLIFrameElement: class {}, document: fakeDocument, addEventListener() {}, removeEventListener() {} };
+  g.window = {
+    HTMLIFrameElement: class {}, document: fakeDocument, addEventListener() {}, removeEventListener() {},
+    /** The vertical offset of the page; `scrollTo` moves it. */
+    scrollY: 0,
+    scrollTo(this: { scrollY: number }, _x: number, y: number) { this.scrollY = y; },
+  };
   g.document = fakeDocument;
   g.IS_REACT_ACT_ENVIRONMENT = true;
   return () => {
