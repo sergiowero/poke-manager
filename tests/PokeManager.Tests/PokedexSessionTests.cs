@@ -105,6 +105,69 @@ public sealed class PokedexSessionTests : IDisposable
         Assert.Equal([ObtainKinds.EventOnly], lugia.Obtain);
     }
 
+    // ----- Caught -----------------------------------------------------------------------------
+
+    private static SAV7 SaveOf(GameVersion version)
+    {
+        Assert.True(SaveUtil.TryGetSaveFile(FakeAzahar.CreateSave(version), out var sav, "main"));
+        return (SAV7)sav!;
+    }
+
+    private SaveSession SessionOf(SAV7 sav) => SaveSession.FromSaveFile(sav, Path.Combine(_azahar.Root, "caught.sav"));
+
+    [Fact]
+    public void Pikachu_capturado_y_Raichu_solo_visto_salen_con_Caught_true_y_false_y_el_total_cuenta_las_capturadas_del_juego()
+    {
+        var sav = SaveOf(GameVersion.US);
+        sav.Zukan.SetCaught(Pikachu, true);
+        sav.Zukan.SetSeen(Raichu, true);
+        sav.Zukan.SetCaught(Rowlet, true);
+
+        var dex = SessionOf(sav).GetPokedex();
+
+        Assert.True(dex.Entries.Single(e => e.Species == Pikachu).Caught);
+        Assert.False(dex.Entries.Single(e => e.Species == Raichu).Caught);
+        Assert.Equal(2, dex.CaughtCount);
+        Assert.Equal(dex.CaughtCount, dex.Entries.Count(e => e.Caught));
+    }
+
+    [Fact]
+    public void Un_save_sin_capturas_no_tiene_ninguna_entrada_capturada()
+    {
+        var dex = UltraSun().GetPokedex();
+
+        Assert.Equal(0, dex.CaughtCount);
+        Assert.All(dex.Entries, e => Assert.False(e.Caught));
+    }
+
+    [Fact]
+    public void Marcar_una_especie_como_capturada_tras_pedir_la_lista_la_refleja_en_la_siguiente_consulta_sin_marcar_el_save_como_modificado()
+    {
+        var sav = SaveOf(GameVersion.US);
+        var session = SessionOf(sav);
+        var before = session.GetPokedex();
+        Assert.False(before.Entries.Single(e => e.Species == Pikachu).Caught);
+
+        sav.Zukan.SetCaught(Pikachu, true);
+        var after = session.GetPokedex();
+
+        Assert.True(after.Entries.Single(e => e.Species == Pikachu).Caught);
+        Assert.Equal(before.CaughtCount + 1, after.CaughtCount);
+        Assert.False(session.Dirty);
+        Assert.Equal(before.Entries.Select(e => e.Species), after.Entries.Select(e => e.Species));
+    }
+
+    [Fact]
+    public void Una_edicion_que_anade_un_Pokemon_al_save_lo_marca_capturado_en_la_siguiente_consulta()
+    {
+        var session = UltraSun();
+        Assert.False(session.GetPokedex().Entries.Single(e => e.Species == Pikachu).Caught);
+
+        session.Update(SlotRef.InBox(0, 5), new PokemonEdit { Species = Pikachu });
+
+        Assert.True(session.GetPokedex().Entries.Single(e => e.Species == Pikachu).Caught);
+    }
+
     // ----- Detail -----------------------------------------------------------------------------
 
     [Fact]
@@ -286,11 +349,11 @@ public sealed class PokedexSessionTests : IDisposable
     }
 
     [Fact]
-    public void Dos_peticiones_seguidas_dan_el_mismo_resultado_por_estar_en_cache()
+    public void Dos_peticiones_seguidas_dan_el_mismo_resultado_y_el_detalle_sale_de_la_cache()
     {
         var session = UltraSun();
 
-        Assert.Same(session.GetPokedex(), session.GetPokedex());
+        Assert.Equal(session.GetPokedex().Entries, session.GetPokedex().Entries);
         Assert.Same(session.GetPokedexDetail(Pikachu), session.GetPokedexDetail(Pikachu));
     }
 }

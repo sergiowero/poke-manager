@@ -46,14 +46,17 @@ public sealed partial class SaveSession
 
     /// <summary>
     /// Read-only catalogue of the species of the game of the open save, ordered by the game's main regional dex
-    /// (the species it does not include follow, by national number). Never marks the save as modified.
+    /// (the species it does not include follow, by national number). The catalogue is cached, but the caught flags are read
+    /// from the save on every call so they follow edits. Never marks the save as modified.
     /// </summary>
     public PokedexDto GetPokedex()
     {
         lock (_sync)
         {
             RequirePokedex();
-            return _pokedex ??= BuildPokedex();
+            var catalogue = _pokedex ??= BuildPokedex();
+            var entries = catalogue.Entries.Select(e => e with { Caught = _sav.GetCaught((ushort)e.Species) }).ToList();
+            return catalogue with { Entries = entries, CaughtCount = entries.Count(e => e.Caught) };
         }
     }
 
