@@ -7,6 +7,7 @@ import { click, fakeContainer, installFakeDom, pressKey, typeInto, type FakeNode
 import { I18nContext, makeI18n } from "../I18nProvider";
 import type { Language } from "../i18n";
 import type { EvolutionMember, EvolutionStage, Meta, Pokedex, PokedexDetail, PokedexEntry } from "../types";
+import { memoryRouter, RouterContext, type Router } from "../useRoute";
 import { PokedexView } from "./PokedexView";
 
 let restore = () => {};
@@ -92,13 +93,13 @@ let familyOverride: EvolutionStage[] | null = null;
 let held: { species: number; release: () => void } | null = null;
 afterEach(() => { requested = []; familyOverride = null; held = null; });
 
-function mount(language: Language = "es", data: Pokedex = dex): Mounted {
+function mount(language: Language = "es", data: Pokedex = dex, router: Router = memoryRouter("/pokedex")): Mounted {
   api.pokedex = (async () => data) as typeof api.pokedex;
   api.pokedexDetail = (async (_id: string, species: number) => {
     requested.push(species);
     if (held && held.species === species) await new Promise<void>((resolve) => { held!.release = resolve; });
     return {
-      ...detailOf(currentLanguage), species, name: data.entries.find((e) => e.species === species)!.name,
+      ...detailOf(currentLanguage), species, name: data.entries.find((e) => e.species === species)?.name ?? "Pikachu",
       ...(familyOverride ? { family: familyOverride } : {}),
     };
   }) as typeof api.pokedexDetail;
@@ -111,7 +112,9 @@ function mount(language: Language = "es", data: Pokedex = dex): Mounted {
     root.render(
       <QueryClientProvider client={client}>
         <I18nContext.Provider value={makeI18n(lang, async () => {})}>
-          <PokedexView saveId="s1" meta={meta} />
+          <RouterContext.Provider value={router}>
+            <PokedexView saveId="s1" meta={meta} />
+          </RouterContext.Provider>
         </I18nContext.Provider>
       </QueryClientProvider>,
     );
@@ -578,5 +581,51 @@ describe("navigating the evolution family", () => {
     await act(async () => { held!.release(); });
     await flush();
     expect(container.querySelector("div.dex-detail")!.querySelector("h2")!.text).toContain("Pelipper");
+  });
+});
+
+describe("rutas de la página de especie", () => {
+  test("AC-4: abrir una especie navega a /pokedex/{n} y el botón Atrás del navegador devuelve la lista con el mismo filtro y vista", async () => {
+    const router = memoryRouter("/pokedex");
+    const { container } = mount("es", dex, router);
+    act(() => click(container, container.querySelector("button.dex-view-list")!));
+    search(container, "flab");
+    act(() => click(container, container.querySelector("tr.dex-row")!));
+    await flush();
+    expect(router.path()).toBe("/pokedex/669");
+    expect(container.querySelector("div.dex-detail")).not.toBeNull();
+
+    act(() => router.back());
+    await flush();
+
+    expect(router.path()).toBe("/pokedex");
+    expect(names(container)).toEqual(["Flabébé"]);
+    expect(container.querySelector("tr.dex-row")).not.toBeNull();
+    expect(container.querySelector("div.dex-card")).toBeNull();
+    expect(router.entries).toEqual(["/pokedex", "/pokedex/669"]);
+  });
+
+  test("AC-4: el botón Volver de la página vuelve con el historial cuando la entrada anterior es la lista", async () => {
+    const router = memoryRouter("/pokedex");
+    const { container } = mount("es", dex, router);
+    act(() => click(container, container.querySelector("div.dex-card")!));
+    await flush();
+    act(() => click(container, container.querySelector("button.dex-back")!));
+    expect(router.path()).toBe("/pokedex");
+    expect(router.entries).toEqual(["/pokedex", "/pokedex/722"]);
+    expect(names(container)).toHaveLength(5);
+  });
+
+  test("AC-5: con la URL /pokedex/25 abierta directamente se muestra esa especie y su botón Volver navega a /pokedex", async () => {
+    const router = memoryRouter("/pokedex/25");
+    const { container } = mount("es", dex, router);
+    await flush();
+    expect(container.querySelector("div.dex-detail")).not.toBeNull();
+    expect(container.querySelector("h2.dex-title, .dex-detail h2")?.text ?? container.text).toContain("Pikachu");
+
+    act(() => click(container, container.querySelector("button.dex-back")!));
+    expect(router.path()).toBe("/pokedex");
+    expect(container.querySelector("div.dex-detail")).toBeNull();
+    expect(names(container)).toHaveLength(5);
   });
 });

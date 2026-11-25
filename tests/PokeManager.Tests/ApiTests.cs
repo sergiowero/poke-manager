@@ -377,6 +377,18 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_nested_web_route_returns_index_html_while_an_unknown_api_route_stays_a_404_json()
+    {
+        var page = await _http.GetAsync("/pokedex/25");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("poke-manager-ui", await page.Content.ReadAsStringAsync());
+
+        var api = await _http.GetAsync("/api/unknown");
+        Assert.Equal(HttpStatusCode.NotFound, api.StatusCode);
+        Assert.Equal("application/json", api.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
     public async Task Favicon_is_served_from_the_web_root_as_svg_and_not_as_the_index_fallback()
     {
         var response = await _http.GetAsync("/favicon.svg");

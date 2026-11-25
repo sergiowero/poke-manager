@@ -13,8 +13,8 @@ import { BackupsView, GameList, InventoryView, TrainerView } from "./components/
 import { ErrorBanner, NoticeBanner } from "./components/common";
 import { LanguageSelect, useI18n } from "./I18nProvider";
 import type { MessageKey } from "./i18n";
-
-type View = "boxes" | "pokedex" | "battle" | "trainer" | "inventory" | "backups";
+import type { View } from "./routes";
+import { RouterContext, useRoute, useRouter } from "./useRoute";
 
 const VIEWS: { id: View; label: MessageKey }[] = [
   { id: "boxes", label: "nav.boxes" },
@@ -34,10 +34,19 @@ export interface AppStart {
 }
 
 export function App({ start = {} }: { start?: AppStart }) {
+  const router = useRouter();
+  return (
+    <RouterContext.Provider value={router}>
+      <AppScreen start={start} />
+    </RouterContext.Provider>
+  );
+}
+
+function AppScreen({ start }: { start: AppStart }) {
+  const { route, navigate, correct } = useRoute();
   const { t, language } = useI18n();
   const client = useQueryClient();
   const [saveId, setSaveId] = useState<string | null>(start.saveId ?? null);
-  const [view, setView] = useState<View>("boxes");
   const [box, setBox] = useState(0);
   const [scope, dispatchScope] = useReducer(editorScopeReducer, initialEditorScope);
   const selected = scope.selected;
@@ -55,6 +64,15 @@ export function App({ start = {} }: { start?: AppStart }) {
   const meta = useQuery({ queryKey: ["meta", saveId], queryFn: () => api.meta(saveId!), enabled: !!saveId, staleTime: Infinity });
 
   const dirty = info.data?.dirty ?? false;
+
+  /** The URL names the view; an open game never stays on the game list, and a game without inventory has no such view. */
+  const gameOpen = !!saveId && !!info.data;
+  const requested = route.view ?? "boxes";
+  const view: View = requested === "inventory" && info.data && !info.data.hasInventory ? "boxes" : requested;
+  const species = view === "pokedex" ? route.species : null;
+  useEffect(() => {
+    if (gameOpen) correct({ view, species });
+  }, [gameOpen, view, species, correct]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -78,7 +96,6 @@ export function App({ start = {} }: { start?: AppStart }) {
       setSaveId(opened.id);
       setBox(opened.info.currentBox);
       setSelected(null);
-      setView("boxes");
     } catch (e) {
       messages({ type: "error", error: errorNotice(e) });
     }
@@ -88,6 +105,7 @@ export function App({ start = {} }: { start?: AppStart }) {
     clearMessages();
     setSaveId(null);
     setSelected(null);
+    navigate({ view: null, species: null });
     void games.refetch();
   };
 
@@ -148,7 +166,9 @@ export function App({ start = {} }: { start?: AppStart }) {
         </button>
         <nav className="views">
           {VIEWS.filter((v) => v.id !== "inventory" || info.data.hasInventory).map((v) => (
-            <button key={v.id} type="button" className={view === v.id ? "active" : ""} onClick={() => setView(v.id)}>
+            <button key={v.id} type="button" className={view === v.id ? "active" : ""} onClick={() => {
+              if (view !== v.id) navigate({ view: v.id, species: null });
+            }}>
               {t(v.label)}
             </button>
           ))}
