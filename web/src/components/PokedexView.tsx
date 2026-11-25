@@ -18,7 +18,7 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
   const [query, setQuery] = useState("");
   const [types, setTypes] = useState<number[]>([]);
   const [region, setRegion] = useState("");
-  const [mode, setMode] = useState<DexMode>("regional");
+  const [chosenMode, setMode] = useState<DexMode>("regional");
   const [view, setView] = useState<ViewMode>("cards");
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -29,6 +29,12 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
     enabled: selected !== null,
     placeholderData: keepPreviousData,
   });
+
+  // A game without a regional dex only has the national numbering, whatever was chosen before.
+  const main = dex.data?.dexes.find((entry) => entry.main) ?? dex.data?.dexes.find((entry) => entry.id !== "national");
+  const national = dex.data?.dexes.find((entry) => entry.id === "national");
+  const hasRegional = !!main && main.id !== "national";
+  const mode: DexMode = hasRegional ? chosenMode : "national";
 
   const entries = useMemo(
     () => (dex.data ? filterEntries(orderEntries(dex.data.entries, mode), { query, types, region }) : []),
@@ -51,8 +57,6 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
     );
   }
 
-  const main = dex.data?.dexes.find((entry) => entry.main) ?? dex.data?.dexes.find((entry) => entry.id !== "national");
-  const national = dex.data?.dexes.find((entry) => entry.id === "national");
   return (
     <section className="panel pokedex">
       <h2>{t("pokedex.title")}</h2>
@@ -72,7 +76,7 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
             <label>
               {t("pokedex.dexLabel")}
               <select className="dex-mode" value={mode} aria-label={t("pokedex.dexLabel")} onChange={(event) => setMode(event.target.value as DexMode)}>
-                {main && main.id !== "national" && <option value="regional">{main.name}</option>}
+                {hasRegional && <option value="regional">{main.name}</option>}
                 <option value="national">{national?.name ?? "National"}</option>
               </select>
             </label>

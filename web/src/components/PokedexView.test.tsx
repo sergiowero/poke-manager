@@ -71,14 +71,14 @@ interface Mounted {
   render: (language: Language) => void;
 }
 
-function mount(language: Language = "es"): Mounted {
-  api.pokedex = (async () => dex) as typeof api.pokedex;
+function mount(language: Language = "es", data: Pokedex = dex): Mounted {
+  api.pokedex = (async () => data) as typeof api.pokedex;
   api.pokedexDetail = (async (_id: string, species: number) => ({
     ...detailOf(currentLanguage), species, name: dex.entries.find((e) => e.species === species)!.name,
   })) as typeof api.pokedexDetail;
   currentLanguage = language;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(["pokedex", "s1"], dex);
+  client.setQueryData(["pokedex", "s1"], data);
   const container = fakeContainer();
   const root = createRoot(container as never);
   const render = (lang: Language) => act(() => {
@@ -153,6 +153,22 @@ describe("filters of the Pokédex tab", () => {
     act(() => typeInto(container.querySelector("select.dex-mode")!, "national"));
     expect(numbers()).toEqual(["#007", "#130", "#279", "#669", "#722"]);
     expect(names(container)).toEqual(["Squirtle", "Gyarados", "Pelipper", "Flabébé", "Rowlet"]);
+  });
+});
+
+describe("a game whose main dex is the national one", () => {
+  const nationalOnly: Pokedex = {
+    mainDex: "national",
+    dexes: [{ id: "national", name: "Pokédex Nacional", main: true, count: 2 }],
+    regions: dex.regions,
+    entries: [entry(7, "Squirtle", null, "kanto", "Kanto", WATER), entry(1, "Bulbasaur", null, "kanto", "Kanto", GRASS)],
+  };
+
+  test("starts in the national numbering, with the only option selected, instead of showing dashes", () => {
+    const { container } = mount("es", nationalOnly);
+    expect(container.querySelector("select.dex-mode")!.querySelectorAll("option").map((o) => o.text)).toEqual(["Pokédex Nacional"]);
+    expect(container.querySelectorAll("span.dex-number").map((n) => n.text)).toEqual(["#001", "#007"]);
+    expect(names(container)).toEqual(["Bulbasaur", "Squirtle"]);
   });
 });
 
