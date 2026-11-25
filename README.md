@@ -18,6 +18,7 @@ Funciona en Windows, macOS y Linux.
 - [Inicio rápido](#inicio-rápido)
 - [Editor web](#editor-web)
 - [Idioma](#idioma)
+- [Pokédex nacional y regional](#pokédex-nacional-y-regional)
 - [Línea de comandos](#línea-de-comandos)
 - [Intercambios contigo mismo](#intercambios-contigo-mismo)
 - [Seguridad de tus partidas](#seguridad-de-tus-partidas)
@@ -38,6 +39,7 @@ Funciona en Windows, macOS y Linux.
 | **Legalidad** | Informe de PKHeX por Pokémon, en el idioma activo. |
 | **Importar y exportar** | Archivos `.pk*`, con conversión entre generaciones cuando PKHeX la permite. |
 | **Combate** | Pestaña de solo lectura: busca una especie por nombre (sin distinguir mayúsculas ni acentos), mira su sprite, tipos y estadísticas base, elige el nivel (1-100) para ver el rango mínimo-máximo de cada estadística y, si tiene varias formas, cambia de forma (el selector queda justo debajo del de nivel). Cada sección se muestra en su propia caja, de dos en dos: datos del Pokémon junto a debilidades y fortalezas, estadísticas junto a la familia evolutiva y, al final y a todo el ancho, el ranking de tu equipo (en pantallas estrechas las cajas se apilan en una columna). Muestra su familia evolutiva completa (pre-evoluciones y todas las ramas, como las de Eevee) agrupada por etapas, con la especie actual resaltada y el nivel al que evoluciona cada miembro cuando depende de un nivel; pulsa un miembro para consultarlo conservando el nivel. Ordena tu equipo de mejor a peor contra ella (primero los favorables, luego los igualados y al final los desfavorables, y dentro de cada grupo por puntuación) con flechas de color (▲ verde favorable, ► amarilla igualado, ▼ roja desfavorable) según los tipos y los movimientos de daño de cada Pokémon (potencia × STAB × efectividad). Un pill rojo «Recibe ×N» avisa de que los tipos de la especie le hacen ×2 o ×4 de daño, y un pill verde «Pega ×N» de que su mejor movimiento le pega ×2 o ×4 a la especie. Junto al mejor movimiento de cada Pokémon se muestran su tipo, categoría, potencia y precisión y su daño estimado «mín–máx PS» contra la especie buscada a su nivel (con el nivel y las estadísticas reales del Pokémon, STAB y efectividad ×2, ×4, ×0,5…; el mínimo usa la Defensa máxima de la especie y el máximo la mínima). Nunca modifica la partida. |
+| **Pokédex** | Pestaña de solo lectura con las especies del juego de la partida abierta. Se ordena por el Pokédex regional principal del juego (Kalos Central en X/Y, Hoenn en Rubí Omega/Zafiro Alfa, Alola en Sol/Luna y Ultrasol/Ultraluna) o por el nacional con un selector (ver [Pokédex nacional y regional](#pokédex-nacional-y-regional)). Cada entrada muestra su número, sprite, nombre, iconos de tipo y un resumen de cómo conseguirla (salvaje, regalo, intercambio, cría, evolución, exclusivo de versión, solo evento o no disponible). Filtros por nombre (sin distinguir mayúsculas ni acentos), por tipo (la especie debe tener todos los tipos elegidos) y por región de origen, que se combinan entre sí; hay dos vistas, **Tarjetas** y **Lista**. Al pulsar una entrada (o Enter) se abre su ficha, con **Volver** que conserva filtros, búsqueda, numeración y vista: sprite, tipos, descripción del juego, región de origen, número nacional y el número en cada Pokédex regional del juego que la incluye, estadísticas base, formas y **cómo conseguirla en esa versión**: lugares y niveles de los encuentros salvajes, regalos o encuentros estáticos e intercambios dentro del juego, cría, evolución (de qué especie), «Intercambio desde Pokémon Y» cuando solo está en la otra versión, «Solo por evento» o «No se puede conseguir». También una **recomendación** (rol, naturaleza, reparto de EVs y hasta cuatro movimientos que aprende en ese juego), siempre indicada como sugerencia automática. Nunca modifica la partida. |
 | **Entrenador** | Nombre, género, ID e ID secreto, dinero y tiempo jugado. |
 | **Mochila** | Edición por bolsillos con icono y nombre de cada objeto, con filtro por nombre (sin distinguir mayúsculas ni acentos); solo admite los objetos válidos de cada bolsillo y respeta las cantidades máximas. |
 | **Ayuda contextual** | Cada Pokémon, movimiento, objeto y habilidad enlaza a su ficha de [Dittobase](https://www.dittobase.com) para el juego de la partida abierta. Además, al pasar el ratón por el nombre de un movimiento, objeto o habilidad aparece su descripción del juego (en el idioma activo) como tooltip; el enlace de Dittobase conserva su URL y su tooltip empieza por esa descripción. |
@@ -113,6 +115,31 @@ partida: los cambios sin guardar se conservan.
 - La API lo expone en `GET /api/status` (campo `language`) y lo cambia con `PUT /api/language`
   (`{"language": "en"}`); un idioma que no sea `es` o `en` devuelve `400`.
 - Los enlaces a Dittobase y los sprites no dependen del idioma.
+
+## Pokédex nacional y regional
+
+- **Pokédex nacional.** Es la numeración común a todos los juegos: el número de una especie es el mismo en
+  cualquier título (1 Bulbasaur … 809 Melmetal) y ordena todas las especies, sea cual sea el juego. Con el
+  modo nacional se listan todas las especies que existen en el juego de la partida abierta, por ese número.
+- **Pokédex regional.** Cada juego tiene además su propia numeración de un subconjunto de especies:
+  Kalos Central, Costera y Montañosa en X/Y, Hoenn en Rubí Omega/Zafiro Alfa, y Alola y las de sus cuatro
+  islas (Melemele, Akala, Ula-Ula y Poni) en Sol/Luna y Ultrasol/Ultraluna. La ficha de una especie muestra
+  su número en cada una de las que la incluyen. El modo regional ordena por el principal de cada juego; las
+  especies del juego que ese Pokédex no incluye van al final, por número nacional y con «—» como número.
+- **Región de origen.** Es la región donde debutó la especie, calculada solo con su número nacional
+  (1-151 Kanto, 152-251 Johto, 252-386 Hoenn, 387-493 Sinnoh, 494-649 Teselia, 650-721 Kalos, 722-809 Alola).
+- **De dónde sale cada dato.** Los encuentros (salvajes, regalos o estáticos, intercambios dentro del juego,
+  huevos y regalos misteriosos) salen de la base de datos de encuentros de PKHeX para la versión exacta de
+  la partida; los nombres de los lugares, de PKHeX, en el idioma activo. Una especie con algún encuentro en
+  esa versión nunca se marca como intercambio desde la otra versión; «Solo evento» es solo para las que
+  únicamente tienen regalos misteriosos, y «No disponible» para las que no se pueden conseguir de ninguna
+  forma en el juego (por ejemplo, las que solo llegarían con una transferencia). Las descripciones y los
+  números de los Pokédex regionales no están en PKHeX.Core: salen de otra tabla embebida (`species.tsv`,
+  textos del juego en español e inglés de PokeAPI, CC0, generada con `tools/generate_species.py`; si falta
+  el texto en un idioma se usa el del otro). La recomendación es una heurística sencilla, no un análisis
+  competitivo: favorece el mayor entre Ataque y Ataque Especial (naturaleza Firme o Modesta), reparte 252 EVs
+  en esa estadística y 252 en Velocidad (o en PS si es lenta), y propone los movimientos de daño más fuertes
+  de esa categoría que aprende en el juego, con los de su mismo tipo (STAB) primero.
 
 ## Línea de comandos
 
@@ -246,8 +273,8 @@ Los datos de la aplicación se guardan en:
   Sin conexión se muestra un marcador con el nombre.
 - **macOS y Linux.** El código compila para ambas plataformas, pero el lanzamiento de Azahar solo se
   ha probado en Windows.
-- **Alcance.** Pokédex, regalos misteriosos, eventos y editores específicos de cada juego no están
-  incluidos todavía.
+- **Alcance.** Los regalos misteriosos, los eventos y los editores específicos de cada juego no están
+  incluidos todavía. El Pokédex solo consulta: no marca especies como vistas o capturadas.
 
 ## Arquitectura
 
@@ -269,6 +296,7 @@ con la API, de modo que toda la lógica de las partidas vive en `PokeManager.Cor
 
 ```bash
 dotnet test                                                      # Tests de Core y de la API
+(cd web && bun test)                                             # Tests de la interfaz
 dotnet run --project src/PokeManager.Cli -- serve --dev          # API + interfaz con recarga en caliente
 ```
 
