@@ -434,6 +434,9 @@ describe("scroll position of the Pokédex tab", () => {
 
     expect(names(container)).toEqual(before);
     expect((container.querySelector("input.dex-query") as FakeNode & { value: string }).value).toBe("r");
+    const chips = container.querySelectorAll("button.type-chip");
+    expect(chips.length).toBe(1);
+    expect(chips[0]!.text).toContain(FLYING.name);
     expect(container.querySelector("tr.dex-row")!.text).toContain("279");
     expect(container.querySelector("p.dex-count")!.text).toBe("1 de 5 Pokémon · 2 capturados");
     expect(container.querySelector("button.dex-view-list")!.attributes["aria-pressed"]).toBe("true");
