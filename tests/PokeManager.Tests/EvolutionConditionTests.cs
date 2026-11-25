@@ -10,6 +10,7 @@ public sealed class EvolutionConditionTests : IDisposable
     private const int Charmander = 4, Charmeleon = 5, Charizard = 6, Haunter = 93, Gengar = 94, Tauros = 128, Eevee = 133;
     private const int Vaporeon = 134, Jolteon = 135, Flareon = 136, Espeon = 196, Umbreon = 197, Leafeon = 470, Glaceon = 471, Sylveon = 700;
     private const int Feebas = 349, Milotic = 350, Crabrawler = 739, Crabominable = 740, Inkay = 686, Malamar = 687;
+    private const int Pancham = 674, Pangoro = 675, Shelmet = 616, Accelgor = 617, Karrablast = 588, Escavalier = 589;
     private const int Rockruff = 744, Lycanroc = 745, Cosmoem = 790, Solgaleo = 791;
 
     private readonly FakeAzahar _azahar = new();
@@ -134,6 +135,42 @@ public sealed class EvolutionConditionTests : IDisposable
             Assert.Empty(d.Family[0].Members.SelectMany(m => m.Conditions));
             Assert.All(d.Family.Skip(1).SelectMany(s => s.Members), m => Assert.NotEmpty(m.Conditions));
         });
+    }
+
+    [Fact]
+    public void Pancham_evoluciona_a_Pangoro_sin_perder_el_nivel_ni_inventar_un_tipo()
+    {
+        var detail = UltraSun("es").GetPokedexDetail(Pancham)!;
+
+        var condition = Single(detail, Pangoro);
+
+        Assert.Equal(32, condition.Level);
+        Assert.Equal("special", condition.Kind);
+        Assert.Null(condition.Detail);
+    }
+
+    [Fact]
+    public void Shelmet_y_Karrablast_se_intercambian_entre_si_y_nunca_con_un_nombre_vacio()
+    {
+        var session = UltraSun("es");
+
+        var accelgor = Single(session.GetPokedexDetail(Shelmet)!, Accelgor);
+        var escavalier = Single(session.GetPokedexDetail(Karrablast)!, Escavalier);
+
+        Assert.Equal(new EvolutionCondition("tradeSpecies", null, "Karrablast"), accelgor);
+        Assert.Equal(new EvolutionCondition("tradeSpecies", null, "Shelmet"), escavalier);
+    }
+
+    [Fact]
+    public void Ninguna_condicion_con_detalle_trae_un_nombre_vacio_o_de_relleno()
+    {
+        var session = UltraSun("es");
+        var conditions = Enumerable.Range(1, 807).Select(s => session.GetPokedexDetail(s)).OfType<PokedexDetail>()
+            .SelectMany(d => d.Family).SelectMany(s => s.Members).SelectMany(m => m.Conditions)
+            .Where(c => c.Detail is not null).ToList();
+
+        Assert.All(conditions, c => Assert.DoesNotContain("---", c.Detail));
+        Assert.All(conditions, c => Assert.False(string.IsNullOrWhiteSpace(c.Detail)));
     }
 
     [Fact]

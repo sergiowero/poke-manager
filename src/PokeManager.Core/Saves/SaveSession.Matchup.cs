@@ -89,7 +89,7 @@ public sealed partial class SaveSession
                         next.Add(evolution);
                     if (method.Method.IsLevelUpRequired && method.Level > 0)
                         levels.TryAdd(evolution, method.Level);
-                    var condition = ConditionOf(method);
+                    var condition = ConditionOf(sp, method);
                     if (!conditions.TryGetValue(evolution, out var list))
                         conditions[evolution] = list = [];
                     if (!list.Contains(condition))
@@ -120,7 +120,7 @@ public sealed partial class SaveSession
     }
 
     /// <summary>How an evolution method is described: a stable kind plus its level and the game element it names, in the active language.</summary>
-    private EvolutionCondition ConditionOf(EvolutionMethod method)
+    private EvolutionCondition ConditionOf(ushort source, EvolutionMethod method)
     {
         var level = method.Level > 0 ? (int?)method.Level : null;
         var argument = method.Argument;
@@ -140,7 +140,9 @@ public sealed partial class SaveSession
             EvolutionType.LevelUpBeauty => new("beauty", null, null),
             EvolutionType.Trade => new("trade", null, null),
             EvolutionType.TradeHeldItem => new("tradeHeldItem", null, Item()),
-            EvolutionType.TradeShelmetKarrablast => new("tradeSpecies", null, Species()),
+            EvolutionType.TradeShelmetKarrablast => ShelmetKarrablastPartner(source) is { } partner
+                ? new("tradeSpecies", null, Name(_strings.specieslist, partner))
+                : new("special", level, null),
             EvolutionType.UseItem => new("useItem", null, Item()),
             EvolutionType.UseItemMale => new("useItemMale", null, Item()),
             EvolutionType.UseItemFemale => new("useItemFemale", null, Item()),
@@ -159,7 +161,8 @@ public sealed partial class SaveSession
             EvolutionType.LevelUpSummit => new("mountLanakila", null, null),
             EvolutionType.LevelUpInverted => new("inverted", level, null),
             EvolutionType.LevelUpAffection50MoveType => new("affectionMoveType", null, Type()),
-            EvolutionType.LevelUpMoveType => new("moveType", null, Type()),
+            // The data carries the level but no argument (Pancham needs a Dark-type party member), so it reads as a generic condition with its level.
+            EvolutionType.LevelUpMoveType => new("special", level, null),
             EvolutionType.LevelUpMorning => new("levelDay", level, null),
             EvolutionType.LevelUpNight => new("levelNight", level, null),
             EvolutionType.LevelUpDusk => new("levelDusk", level, null),
@@ -169,6 +172,14 @@ public sealed partial class SaveSession
             _ => new("special", level, null),
         };
     }
+
+    /// <summary>Shelmet and Karrablast evolve by trading with each other; the method itself does not name the partner.</summary>
+    private static int? ShelmetKarrablastPartner(ushort source) => source switch
+    {
+        (ushort)Species.Shelmet => (int)Species.Karrablast,
+        (ushort)Species.Karrablast => (int)Species.Shelmet,
+        _ => null,
+    };
 
     private (MatchupEntry, double) BuildEntry(MatchupCalculator calculator, List<int> targetTypes, PKM pk, int slot)
     {
