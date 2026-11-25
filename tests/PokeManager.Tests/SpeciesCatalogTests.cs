@@ -19,6 +19,25 @@ public sealed class SpeciesCatalogTests
         Assert.DoesNotContain('­', text);
     }
 
+    [Theory]
+    [InlineData("es", "texto", "", "texto")]
+    [InlineData("es", "", "text", "text")]
+    [InlineData("en", "texto", "", "texto")]
+    [InlineData("en", "", "text", "text")]
+    [InlineData("es", "texto", "text", "texto")]
+    [InlineData("en", "texto", "text", "text")]
+    public void Una_descripcion_que_falta_en_un_idioma_cae_al_otro(string language, string es, string en, string expected)
+    {
+        Assert.Equal(expected, SpeciesCatalog.Pick(es, en, language));
+    }
+
+    [Fact]
+    public void Sin_descripcion_en_ningun_idioma_no_hay_texto()
+    {
+        Assert.Null(SpeciesCatalog.Pick("", "", "es"));
+        Assert.Null(SpeciesCatalog.Pick("", "", "en"));
+    }
+
     [Fact]
     public void La_descripcion_en_espanol_y_en_ingles_de_Pikachu_son_distintas()
     {

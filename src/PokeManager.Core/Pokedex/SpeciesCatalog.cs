@@ -18,7 +18,13 @@ public static class SpeciesCatalog
     {
         if (!Data.Value.Descriptions.TryGetValue(species, out var text))
             return null;
-        var (preferred, other) = Texts.Normalize(language) == "en" ? (text.En, text.Es) : (text.Es, text.En);
+        return Pick(text.Es, text.En, language);
+    }
+
+    /// <summary>The text in the active language, or in the other one when it is missing; null when neither exists.</summary>
+    internal static string? Pick(string es, string en, string? language)
+    {
+        var (preferred, other) = Texts.Normalize(language) == "en" ? (en, es) : (es, en);
         return preferred.Length > 0 ? preferred : other.Length > 0 ? other : null;
     }
 
