@@ -6,7 +6,7 @@ import { api } from "../api";
 import { click, fakeContainer, installFakeDom, pressKey, typeInto, type FakeNode } from "../fakeDom";
 import { I18nContext, makeI18n } from "../I18nProvider";
 import type { Language } from "../i18n";
-import type { Meta, Pokedex, PokedexDetail, PokedexEntry } from "../types";
+import type { EvolutionMember, EvolutionStage, Meta, Pokedex, PokedexDetail, PokedexEntry } from "../types";
 import { PokedexView } from "./PokedexView";
 
 let restore = () => {};
@@ -84,11 +84,24 @@ interface Mounted {
   render: (language: Language) => void;
 }
 
+/** Species requested through api.pokedexDetail, in order. */
+let requested: number[] = [];
+/** When set, replaces the family of every detail the fake API returns. */
+let familyOverride: EvolutionStage[] | null = null;
+/** When set, the detail of this species only resolves when the test calls the returned function. */
+let held: { species: number; release: () => void } | null = null;
+afterEach(() => { requested = []; familyOverride = null; held = null; });
+
 function mount(language: Language = "es", data: Pokedex = dex): Mounted {
   api.pokedex = (async () => data) as typeof api.pokedex;
-  api.pokedexDetail = (async (_id: string, species: number) => ({
-    ...detailOf(currentLanguage), species, name: dex.entries.find((e) => e.species === species)!.name,
-  })) as typeof api.pokedexDetail;
+  api.pokedexDetail = (async (_id: string, species: number) => {
+    requested.push(species);
+    if (held && held.species === species) await new Promise<void>((resolve) => { held!.release = resolve; });
+    return {
+      ...detailOf(currentLanguage), species, name: data.entries.find((e) => e.species === species)!.name,
+      ...(familyOverride ? { family: familyOverride } : {}),
+    };
+  }) as typeof api.pokedexDetail;
   currentLanguage = language;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["pokedex", "s1"], data);
@@ -457,5 +470,113 @@ describe("scroll position of the Pokédex tab", () => {
     expect(page().scrollY).toBe(0);
     act(() => click(container, container.querySelector("button.dex-back")!));
     expect(page().scrollY).toBe(300);
+  });
+});
+
+describe("navigating the evolution family", () => {
+  const member = (species: number, speciesName: string, form = 0, formName = ""): EvolutionMember =>
+    ({ species, speciesName, form, formName, spriteKey: "unknown", evolutionLevel: null, conditions: [] });
+  /** Rowlet, Gyarados (with a form) and Pelipper are in the dex; species 999 is not. */
+  const family: EvolutionStage[] = [
+    { stage: 0, members: [member(722, "Rowlet")] },
+    { stage: 1, members: [member(130, "Gyarados", 1, "Mega"), member(999, "Missingno")] },
+    { stage: 2, members: [member(279, "Pelipper")] },
+  ];
+  const familyNode = (c: FakeNode) => c.querySelector("section.dex-family")!;
+  const memberButtons = (c: FakeNode) => familyNode(c).querySelectorAll("button.battle-family-member");
+  const member_ = (c: FakeNode, title: string) => memberButtons(c).find((b) => b.attributes.title === title)!;
+
+  async function openRowlet() {
+    familyOverride = family;
+    const mounted = mount();
+    act(() => click(mounted.container, mounted.container.querySelector("div.dex-card")!));
+    await flush();
+    return mounted;
+  }
+
+  test("AC-2: every member in the Pokédex is a button titled with its name, only the current one is aria-pressed", async () => {
+    const { container } = await openRowlet();
+    expect(memberButtons(container).map((b) => [b.attributes.title, b.attributes["aria-pressed"]])).toEqual([
+      ["Rowlet", "true"], ["Gyarados · Mega", "false"], ["Pelipper", "false"],
+    ]);
+  });
+
+  test("AC-1: clicking a member requests its species and shows its page with it highlighted", async () => {
+    const { container } = await openRowlet();
+    expect(requested).toEqual([722]);
+    act(() => click(container, member_(container, "Pelipper")));
+    await flush();
+    expect(requested).toEqual([722, 279]);
+    expect(container.querySelector("div.dex-detail")!.querySelector("h2")!.text).toContain("Pelipper");
+    expect(member_(container, "Pelipper").attributes["aria-pressed"]).toBe("true");
+    expect(member_(container, "Rowlet").attributes["aria-pressed"]).toBe("false");
+  });
+
+  test("AC-1: the member of the opened species is the current one", async () => {
+    familyOverride = [{ stage: 0, members: [member(279, "Pelipper"), member(722, "Rowlet")] }];
+    const { container } = mount();
+    act(() => click(container, container.querySelectorAll("div.dex-card")[1]!));
+    await flush();
+    expect(memberButtons(container).map((b) => [b.attributes.title, b.attributes["aria-pressed"]])).toEqual([
+      ["Pelipper", "true"], ["Rowlet", "false"],
+    ]);
+  });
+
+  test("AC-4: a member with a form opens the page of its species", async () => {
+    const { container } = await openRowlet();
+    act(() => click(container, member_(container, "Gyarados · Mega")));
+    await flush();
+    expect(requested).toEqual([722, 130]);
+    expect(container.querySelector("div.dex-detail")!.querySelector("h2")!.text).toContain("Gyarados");
+  });
+
+  test("AC-3: a member outside the game's Pokédex is not a button and clicking it requests nothing", async () => {
+    const { container } = await openRowlet();
+    const missing = familyNode(container).querySelectorAll("div.battle-family-member").find((d) => d.text.includes("Missingno"))!;
+    expect(missing).toBeDefined();
+    expect(familyNode(container).querySelectorAll("button").some((b) => b.text.includes("Missingno"))).toBe(false);
+    act(() => click(container, missing));
+    await flush();
+    expect(requested).toEqual([722]);
+    expect(container.querySelector("div.dex-detail")!.querySelector("h2")!.text).toContain("Rowlet");
+  });
+
+  test("AC-5: after navigating through the family, Back returns to the list with search, type filter, numbering and view", async () => {
+    familyOverride = family;
+    const { container } = mount();
+    search(container, "r");
+    addType(container, FLYING.id);
+    act(() => typeInto(container.querySelector("select.dex-mode")!, "national"));
+    act(() => click(container, container.querySelector("button.dex-view-list")!));
+    const before = names(container);
+    expect(before).toEqual(["Gyarados", "Pelipper", "Rowlet"]);
+
+    act(() => click(container, container.querySelector("tr.dex-row")!));
+    await flush();
+    act(() => click(container, member_(container, "Pelipper")));
+    await flush();
+    expect(container.querySelector("div.dex-detail")!.querySelector("h2")!.text).toContain("Pelipper");
+    act(() => click(container, container.querySelector("button.dex-back")!));
+
+    expect(container.querySelector("div.dex-detail")).toBeNull();
+    expect(names(container)).toEqual(before);
+    expect((container.querySelector("input.dex-query") as FakeNode & { value: string }).value).toBe("r");
+    expect(container.querySelector("button.dex-view-list")!.attributes["aria-pressed"]).toBe("true");
+    expect(container.querySelectorAll("td.dex-number").map((n) => n.text)).toEqual(["#130", "#279", "#722"]);
+    expect(container.querySelector("button.type-chip")).not.toBeNull();
+  });
+
+  test("AC-6: while the clicked member's detail loads, the loading text and Back replace the previous page", async () => {
+    const { container } = await openRowlet();
+    held = { species: 279, release: () => {} };
+    act(() => click(container, member_(container, "Pelipper")));
+    await flush();
+    expect(container.querySelector("div.dex-detail")).toBeNull();
+    expect(container.querySelector("p.muted")!.text).toBe("Cargando el Pokédex…");
+    expect(container.querySelector("button.dex-back")).not.toBeNull();
+
+    await act(async () => { held!.release(); });
+    await flush();
+    expect(container.querySelector("div.dex-detail")!.querySelector("h2")!.text).toContain("Pelipper");
   });
 });

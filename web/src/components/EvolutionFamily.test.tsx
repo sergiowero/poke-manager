@@ -79,6 +79,40 @@ describe("evolution family with onSelect", () => {
   });
 });
 
+describe("evolution family with onSelect and canSelect", () => {
+  const html = renderToStaticMarkup(
+    <EvolutionFamily family={charmander} current={{ species: 5, form: 0 }} label="x" t={t} onSelect={() => {}} canSelect={(species) => species !== 6} />,
+  );
+
+  test("AC-2: selectable members are buttons titled with their name, the current one aria-pressed=true and the others false", () => {
+    expect(html.match(/<button/g)).toHaveLength(2);
+    expect(html).toContain('title="Charmander"');
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+    expect(html.match(/aria-pressed="false"/g)).toHaveLength(1);
+  });
+
+  test("AC-3: a member canSelect rejects stays a static div without a button, even with onSelect", () => {
+    expect(html).toContain('<div class="battle-family-member" title="Charizard">');
+    expect(html.slice(html.indexOf("Charizard"))).not.toContain("<button");
+  });
+
+  test("AC-3: only the selectable members call onSelect", () => {
+    const selected: [number, number][] = [];
+    const tree = EvolutionFamily({ family: charmander, current: { species: 5, form: 0 }, label: "x", t, onSelect: (s, f) => selected.push([s, f]), canSelect: (s) => s !== 6 });
+    const members = findElements(tree, (e) => typeof e.type === "function" && "member" in (e.props as object));
+    const handlers = members.map((el) => (el.props as { onSelect?: () => void }).onSelect);
+    expect(handlers.map((h) => h !== undefined)).toEqual([true, true, false]);
+    handlers.forEach((h) => h?.());
+    expect(selected).toEqual([[4, 0], [5, 0]]);
+  });
+
+  test("AC-7: without onSelect, canSelect is ignored and every member stays static", () => {
+    const plain = renderToStaticMarkup(<EvolutionFamily family={charmander} current={{ species: 5, form: 0 }} label="x" t={t} canSelect={() => true} />);
+    expect(plain).not.toContain("<button");
+    expect(plain.match(/aria-current="true"/g)).toHaveLength(1);
+  });
+});
+
 describe("evolution level label", () => {
   const levelSpans = (html: string) => [...html.matchAll(/<span class="muted small evolution-level">([^<]*)<\/span>/g)].map((m) => m[1]);
 

@@ -12,12 +12,14 @@ interface EvolutionFamilyProps {
   t: (key: MessageKey, params?: Params) => string;
   /** When given, every member is a button that calls it; without it the members are static. */
   onSelect?: (species: number, form: number) => void;
+  /** With `onSelect`, members for which this returns false stay static (e.g. species the Pokédex does not have). */
+  canSelect?: (species: number, form: number) => boolean;
   /** When true, each member shows how its pre-evolution evolves into it (the Pokédex page); otherwise only its level. */
   showConditions?: boolean;
 }
 
 /** The evolution family by stages: clickable in Combate (with `onSelect`), display-only in the Pokémon editor. */
-export function EvolutionFamily({ family, current, label, t, onSelect, showConditions }: EvolutionFamilyProps) {
+export function EvolutionFamily({ family, current, label, t, onSelect, canSelect, showConditions }: EvolutionFamilyProps) {
   return (
     <ol className="battle-family" aria-label={label}>
       {family.map((stage) => (
@@ -30,7 +32,7 @@ export function EvolutionFamily({ family, current, label, t, onSelect, showCondi
                 t={t}
                 showConditions={showConditions}
                 current={isSameMember(member, current)}
-                onSelect={onSelect && (() => onSelect(member.species, member.form))}
+                onSelect={onSelect && (!canSelect || canSelect(member.species, member.form)) ? () => onSelect(member.species, member.form) : undefined}
               />
             ))}
           </ul>

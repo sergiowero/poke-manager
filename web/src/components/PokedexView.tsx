@@ -57,12 +57,15 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
     [dex.data, mode, query, types, region, capture],
   );
 
+  const dexSpecies = useMemo(() => new Set(dex.data?.entries.map((entry) => entry.species)), [dex.data]);
+
   if (selected !== null) {
     return (
       <section className="panel pokedex">
         <ErrorBanner message={detail.error ? errorMessage(detail.error) : null} />
         {detail.data && detail.data.species === selected ? (
-          <PokedexDetailPage detail={detail.data} statNames={meta.statNames} onBack={() => setSelected(null)} />
+          <PokedexDetailPage detail={detail.data} statNames={meta.statNames} onBack={() => setSelected(null)}
+            onOpenSpecies={setSelected} canOpen={(species) => dexSpecies.has(species)} />
         ) : (
           <>
             <button type="button" className="dex-back" onClick={() => setSelected(null)}>{t("pokedex.back")}</button>
