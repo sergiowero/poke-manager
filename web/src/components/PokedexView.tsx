@@ -4,6 +4,7 @@ import { api, errorMessage } from "../api";
 import { useT } from "../I18nProvider";
 import { filterEntries, orderEntries, type CaptureFilter, type DexMode } from "../pokedex";
 import type { Meta } from "../types";
+import { useRoute } from "../useRoute";
 import { ErrorBanner } from "./common";
 import { PokedexDetailPage } from "./PokedexDetail";
 import { PokedexList, type ViewMode } from "./PokedexList";
@@ -22,13 +23,18 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
   const [capture, setCapture] = useState<CaptureFilter>("all");
   const [chosenMode, setMode] = useState<DexMode>("regional");
   const [view, setView] = useState<ViewMode>("cards");
-  const [selected, setSelected] = useState<number | null>(null);
+  const { route, navigate, goBackTo } = useRoute();
+  /** The species page is part of the URL (/pokedex/{n}), so the browser's Back button closes it. */
+  const selected = route.species;
   /** Where the page was scrolled when the last species was opened; null while no species is open. */
   const savedScroll = useRef<number | null>(null);
-  const open = useCallback((species: number) => {
-    savedScroll.current = window.scrollY;
-    setSelected(species);
-  }, []);
+  const setSelected = useCallback((species: number | null) => {
+    if (species === null) goBackTo({ view: "pokedex", species: null });
+    else {
+      if (selected === null) savedScroll.current = window.scrollY;
+      navigate({ view: "pokedex", species });
+    }
+  }, [navigate, goBackTo, selected]);
   useLayoutEffect(() => {
     if (selected !== null) {
       window.scrollTo(0, 0);
@@ -133,7 +139,7 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
           {entries.length === 0 ? (
             <p className="muted dex-empty" role="status">{t("pokedex.empty")}</p>
           ) : (
-            <PokedexList entries={entries} mode={mode} view={view} onOpen={open} />
+            <PokedexList entries={entries} mode={mode} view={view} onOpen={setSelected} />
           )}
         </>
       )}

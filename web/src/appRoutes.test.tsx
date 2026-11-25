@@ -1,0 +1,144 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import { api } from "./api";
+import { click, fakeContainer, installFakeDom, type FakeNode } from "./fakeDom";
+import { I18nContext, makeI18n } from "./I18nProvider";
+import type { Meta, Pokedex, SaveInfo } from "./types";
+import { memoryRouter, RouterContext } from "./useRoute";
+
+let restore = () => {};
+beforeAll(() => { restore = installFakeDom(); });
+afterAll(() => restore());
+
+const meta = {
+  species: [], types: [], heldItems: [], natures: [], statNames: [], moves: [], balls: [], locations: [], eggLocations: [],
+  versions: [], languages: [], maxIv: 31, maxEv: 252, maxEvTotal: 510, maxNicknameLength: 12, maxTrainerNameLength: 12,
+} as unknown as Meta;
+
+let hasInventory = false;
+const info = () => ({
+  version: "X", gameName: "Game", generation: 7, trainerName: "Ash", playTime: "1:00", boxCount: 1, boxSlotCount: 30,
+  partyCount: 0, currentBox: 0, hasInventory, checksumsValid: true, dirty: false, language: "es", dittobaseGame: null,
+}) as unknown as SaveInfo;
+
+const dex: Pokedex = {
+  mainDex: "national",
+  dexes: [{ id: "national", name: "Nacional", main: true, count: 2 }],
+  regions: [],
+  entries: [
+    { species: 4, regionalNumber: 4, name: "Charmander", spriteKey: "unknown", types: [], region: "kanto", regionName: "Kanto", obtain: [], caught: false },
+    { species: 25, regionalNumber: 25, name: "Pikachu", spriteKey: "unknown", types: [], region: "kanto", regionName: "Kanto", obtain: [], caught: false },
+  ],
+  caughtCount: 0,
+};
+
+const real = { ...api };
+beforeEach(() => {
+  hasInventory = false;
+  Object.assign(api, {
+    status: async () => ({ azaharRunning: false, azaharFound: true, language: "es" }),
+    games: async () => [{ game: { id: "g1", gameName: "Game", trainerName: "Ash", playTime: "1:00", generation: 7, valid: true, savePath: "/x", lastModified: "2020-01-01" }, open: false, dirty: false, backups: 0 }],
+    open: async () => ({ id: "s1", info: info() }),
+    info: async () => info(),
+    meta: async () => meta,
+    boxes: async () => [{ index: 0, name: "Caja 1", count: 0 }],
+    box: async () => ({ index: 0, name: "Caja 1", slots: [] }),
+    party: async () => [],
+    pokedex: async () => dex,
+    pokedexDetail: async () => new Promise(() => {}),
+    matchup: async () => null,
+  });
+});
+afterEach(() => Object.assign(api, real));
+
+const settle = async () => {
+  for (let round = 0; round < 3; round++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+};
+
+async function mountApp(path: string, saveId: string | null) {
+  const router = memoryRouter(path);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  const view = fakeContainer();
+  const root = createRoot(view as never);
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <I18nContext.Provider value={makeI18n("es", async () => {})}>
+          <RouterContext.Provider value={router}>
+            <App start={{ saveId }} />
+          </RouterContext.Provider>
+        </I18nContext.Provider>
+      </QueryClientProvider>,
+    );
+  });
+  await settle();
+  return { view, router };
+}
+
+const button = (view: FakeNode, label: string) => view.querySelectorAll("button").find((b) => b.text === label) as FakeNode;
+const press = async (view: FakeNode, label: string) => { act(() => click(view, button(view, label))); await settle(); };
+const shows = (view: FakeNode, selector: string) => view.querySelector(selector) !== null;
+const goBack = async (router: ReturnType<typeof memoryRouter>) => { act(() => router.back()); await settle(); };
+
+describe("rutas de las vistas de la app", () => {
+  test("AC-3: la pestaña Pokédex navega a /pokedex y el botón Atrás del navegador devuelve a /boxes mostrando las cajas", async () => {
+    const { view, router } = await mountApp("/boxes", "s1");
+    expect(shows(view, "div.boxes-layout")).toBe(true);
+
+    await press(view, "Pokédex");
+    expect(router.path()).toBe("/pokedex");
+    expect(shows(view, "section.pokedex")).toBe(true);
+    expect(shows(view, "div.boxes-layout")).toBe(false);
+
+    await goBack(router);
+    expect(router.path()).toBe("/boxes");
+    expect(shows(view, "div.boxes-layout")).toBe(true);
+  });
+
+  test("AC-10: pulsar la pestaña ya activa no añade entradas al historial", async () => {
+    const { view, router } = await mountApp("/boxes", "s1");
+    await press(view, "Pokédex");
+    await press(view, "Pokédex");
+    expect(router.entries).toEqual(["/boxes", "/pokedex"]);
+  });
+
+  test("AC-6: sin partida abierta en /battle, abrir una partida muestra el combate y la URL sigue siendo /battle", async () => {
+    const { view, router } = await mountApp("/battle", null);
+    expect(shows(view, "div.game-list") || view.text.includes("Abrir")).toBe(true);
+    await press(view, "Abrir");
+    expect(shows(view, "div.battle-layout")).toBe(true);
+    expect(router.path()).toBe("/battle");
+    expect(router.entries).toEqual(["/battle"]);
+  });
+
+  test("AC-7: sin partida abierta en /, abrir una partida lleva a /boxes y muestra las cajas", async () => {
+    const { view, router } = await mountApp("/", null);
+    await press(view, "Abrir");
+    expect(router.path()).toBe("/boxes");
+    expect(shows(view, "div.boxes-layout")).toBe(true);
+    expect(router.entries).toEqual(["/boxes"]);
+  });
+
+  test("AC-8: cerrar la partida con la ficha del juego lleva a / y muestra la lista de partidas", async () => {
+    const { view, router } = await mountApp("/pokedex", "s1");
+    await press(view, "Game · Ash ▾");
+    expect(router.path()).toBe("/");
+    expect(view.text).toContain("Abrir");
+    expect(shows(view, "nav.views")).toBe(false);
+  });
+
+  test("AC-9: /inventory en una partida sin mochila muestra las cajas y sustituye la URL por /boxes sin entrada nueva", async () => {
+    const { view, router } = await mountApp("/inventory", "s1");
+    expect(shows(view, "div.boxes-layout")).toBe(true);
+    expect(router.path()).toBe("/boxes");
+    expect(router.entries).toEqual(["/boxes"]);
+  });
+
+  test("una ruta desconocida con partida abierta se sustituye por /boxes sin añadir entrada", async () => {
+    const { router } = await mountApp("/pokedex/abc", "s1");
+    expect(router.entries).toEqual(["/boxes"]);
+  });
+});

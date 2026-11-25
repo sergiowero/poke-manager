@@ -99,6 +99,10 @@ interfaz web para que quede incluida junto al ejecutable.
 
 Los cambios viven en memoria hasta el paso 4. **Descartar** recarga la partida desde el disco.
 
+Cada vista tiene su propia dirección (`/boxes`, `/pokedex`, `/battle`, `/trainer`, `/inventory`, `/backups`) y
+cada especie de la Pokédex la suya (`/pokedex/25`), así que el botón **Atrás** del navegador vuelve a la vista o
+a la lista anteriores, y recargar la página o abrir un enlace directo mantiene la vista.
+
 ## Idioma
 
 El selector **Español / English** de la cabecera cambia el idioma de la interfaz, de los nombres del
