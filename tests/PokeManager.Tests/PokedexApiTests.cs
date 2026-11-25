@@ -93,6 +93,19 @@ public sealed class PokedexApiTests : IAsyncLifetime
         Assert.Contains(detail.Numbers, n => n.Dex == "updated-alola" && n.Number == 32);
     }
 
+    [Fact]
+    public async Task El_detalle_de_Eevee_trae_la_familia_con_etapas_miembros_y_condiciones_sin_modificar_la_partida()
+    {
+        await OpenSave();
+
+        var detail = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/133");
+
+        Assert.Equal([0, 1], detail.Family.Select(s => s.Stage));
+        Assert.Equal(8, detail.Family[1].Members.Count);
+        Assert.Contains(detail.Family[1].Members, m => m.Species == 134 && m.Conditions.Single() == new EvolutionCondition("useItem", null, "Piedra Agua"));
+        Assert.False((await Get<SaveInfo>($"/api/saves/{_game}")).Dirty);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

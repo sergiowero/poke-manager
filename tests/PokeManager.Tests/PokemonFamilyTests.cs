@@ -22,6 +22,10 @@ public sealed class PokemonFamilyTests : IDisposable
     private static List<(int Stage, EvolutionMember Member)> Flatten(IEnumerable<EvolutionStage> family) =>
         [.. family.SelectMany(stage => stage.Members.Select(m => (stage.Stage, m)))];
 
+    /// <summary>Members compare by value, conditions included (the records hold lists, which compare by reference).</summary>
+    private static List<(int Stage, int Species, int Form, int? Level, string Conditions)> Shape(IEnumerable<EvolutionStage> family) =>
+        [.. Flatten(family).Select(x => (x.Stage, x.Member.Species, x.Member.Form, x.Member.EvolutionLevel, string.Join("|", x.Member.Conditions)))];
+
     [Fact]
     public void The_detail_of_an_Eevee_has_the_same_family_as_the_combat_view()
     {
@@ -31,7 +35,7 @@ public sealed class PokemonFamilyTests : IDisposable
 
         var combat = session.GetMatchup(Eevee, 0, 50).Target.Family;
         Assert.Equal([0, 1], detail.Family.Select(s => s.Stage));
-        Assert.Equal(Flatten(combat), Flatten(detail.Family));
+        Assert.Equal(Shape(combat), Shape(detail.Family));
         Assert.Equal(Eevee, Assert.Single(detail.Family[0].Members).Species);
         Assert.Equal(8, detail.Family[1].Members.Count);
     }
@@ -90,7 +94,7 @@ public sealed class PokemonFamilyTests : IDisposable
         var combat = session.GetMatchup(Charmander, 0, 50).Target.Family;
 
         Assert.Equal([null, 16, 36], Flatten(combat).Select(x => x.Member.EvolutionLevel));
-        Assert.Equal(Flatten(detail.Family), Flatten(combat));
+        Assert.Equal(Shape(detail.Family), Shape(combat));
     }
 
     [Fact]
