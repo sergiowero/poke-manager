@@ -1,0 +1,111 @@
+import { useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { api, errorMessage } from "../api";
+import { useT } from "../I18nProvider";
+import { filterEntries, orderEntries, type DexMode } from "../pokedex";
+import type { Meta } from "../types";
+import { ErrorBanner } from "./common";
+import { PokedexDetailPage } from "./PokedexDetail";
+import { PokedexList, type ViewMode } from "./PokedexList";
+import { TypeFilter } from "./TypeFilter";
+
+/**
+ * Pokédex tab: the species of the open game with filters and two ways to see them, and a page per species.
+ * Everything the user chose (filters, numbering, view) lives here, so opening a species and coming back leaves the list as it was.
+ */
+export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta, "types" | "statNames"> }) {
+  const t = useT();
+  const [query, setQuery] = useState("");
+  const [types, setTypes] = useState<number[]>([]);
+  const [region, setRegion] = useState("");
+  const [mode, setMode] = useState<DexMode>("regional");
+  const [view, setView] = useState<ViewMode>("cards");
+  const [selected, setSelected] = useState<number | null>(null);
+
+  const dex = useQuery({ queryKey: ["pokedex", saveId], queryFn: () => api.pokedex(saveId) });
+  const detail = useQuery({
+    queryKey: ["pokedexDetail", saveId, selected],
+    queryFn: () => api.pokedexDetail(saveId, selected!),
+    enabled: selected !== null,
+    placeholderData: keepPreviousData,
+  });
+
+  const entries = useMemo(
+    () => (dex.data ? filterEntries(orderEntries(dex.data.entries, mode), { query, types, region }) : []),
+    [dex.data, mode, query, types, region],
+  );
+
+  if (selected !== null) {
+    return (
+      <section className="panel pokedex">
+        <ErrorBanner message={detail.error ? errorMessage(detail.error) : null} />
+        {detail.data && detail.data.species === selected ? (
+          <PokedexDetailPage detail={detail.data} statNames={meta.statNames} onBack={() => setSelected(null)} />
+        ) : (
+          <>
+            <button type="button" className="dex-back" onClick={() => setSelected(null)}>{t("pokedex.back")}</button>
+            {!detail.error && <p className="muted">{t("pokedex.loading")}</p>}
+          </>
+        )}
+      </section>
+    );
+  }
+
+  const main = dex.data?.dexes.find((entry) => entry.main) ?? dex.data?.dexes.find((entry) => entry.id !== "national");
+  const national = dex.data?.dexes.find((entry) => entry.id === "national");
+  return (
+    <section className="panel pokedex">
+      <h2>{t("pokedex.title")}</h2>
+      <ErrorBanner message={dex.error ? errorMessage(dex.error) : null} />
+      {dex.isLoading && <p className="muted">{t("pokedex.loading")}</p>}
+      {dex.data && (
+        <>
+          <div className="dex-controls">
+            <input
+              type="search"
+              className="dex-query"
+              placeholder={t("pokedex.searchPlaceholder")}
+              aria-label={t("pokedex.searchLabel")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <label>
+              {t("pokedex.dexLabel")}
+              <select className="dex-mode" value={mode} aria-label={t("pokedex.dexLabel")} onChange={(event) => setMode(event.target.value as DexMode)}>
+                {main && main.id !== "national" && <option value="regional">{main.name}</option>}
+                <option value="national">{national?.name ?? "National"}</option>
+              </select>
+            </label>
+            <label>
+              {t("pokedex.regionLabel")}
+              <select className="dex-region-filter" value={region} aria-label={t("pokedex.regionLabel")} onChange={(event) => setRegion(event.target.value)}>
+                <option value="">{t("pokedex.allRegions")}</option>
+                {dex.data.regions.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+              </select>
+            </label>
+            <div className="dex-view-switch" role="group" aria-label={t("pokedex.viewLabel")}>
+              {(["cards", "list"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={`dex-view-${option}${view === option ? " active" : ""}`}
+                  aria-pressed={view === option}
+                  onClick={() => setView(option)}
+                >
+                  {t(option === "cards" ? "pokedex.viewCards" : "pokedex.viewList")}
+                </button>
+              ))}
+            </div>
+          </div>
+          <TypeFilter className="dex-type-filter" types={meta.types} selected={types} onChange={setTypes} />
+          <p className="muted small dex-count">{t("pokedex.count", { shown: entries.length, total: dex.data.entries.length })}</p>
+          {entries.length === 0 ? (
+            <p className="muted dex-empty" role="status">{t("pokedex.empty")}</p>
+          ) : (
+            <PokedexList entries={entries} mode={mode} view={view} onOpen={setSelected} />
+          )}
+        </>
+      )}
+    </section>
+  );
+}

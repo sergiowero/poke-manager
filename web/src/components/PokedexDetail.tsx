@@ -1,0 +1,128 @@
+import type { MessageKey, Params } from "../i18n";
+import { useT } from "../I18nProvider";
+import { formatNumber, levelRange } from "../pokedex";
+import type { ObtainMethod, PokedexDetail as Detail } from "../types";
+import { MoveCard } from "./MoveCard";
+import { PokemonSprite, TypeBadge } from "./common";
+
+type T = (key: MessageKey, params?: Params) => string;
+
+/** The text of one way to get a species; the places of a wild, gift or trade encounter are listed by the caller. */
+export function methodText(method: ObtainMethod, t: T): string {
+  return t(`pokedex.method.${method.kind}` as MessageKey, {
+    species: method.fromSpeciesName ?? "",
+    version: method.version ?? "",
+  });
+}
+
+function Method({ method }: { method: ObtainMethod }) {
+  const t = useT();
+  return (
+    <li className={`dex-method dex-method-${method.kind}`}>
+      <strong>{methodText(method, t)}</strong>
+      {method.locations.length > 0 && (
+        <ul className="dex-locations">
+          {method.locations.map((location) => {
+            const levels = levelRange(location);
+            return (
+              <li key={location.id}>
+                {location.name}
+                {levels && <span className="muted small"> · {t("pokedex.level", { level: levels })}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+/** The page of one species: data, base stats, how to get it and the suggested build. Read-only. */
+export function PokedexDetailPage({ detail, statNames, onBack }: { detail: Detail; statNames: string[]; onBack: () => void }) {
+  const t = useT();
+  const { recommendation } = detail;
+  const stat = (index: number) => statNames[index] ?? String(index);
+  return (
+    <div className="dex-detail">
+      <button type="button" className="dex-back" onClick={onBack}>{t("pokedex.back")}</button>
+
+      <section className="battle-box dex-data" aria-label={t("pokedex.sectionData")}>
+        <div className="dex-heading">
+          <PokemonSprite spriteKey={detail.spriteKey} label={detail.name} size={112} />
+          <div>
+            <h2>{detail.name} <span className="muted">{formatNumber(detail.nationalNumber)}</span></h2>
+            <div className="dex-types">{detail.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}</div>
+          </div>
+        </div>
+        <h3>{t("pokedex.description")}</h3>
+        <p className="dex-description">{detail.description ?? t("pokedex.noDescription")}</p>
+        <dl className="dex-facts">
+          <dt>{t("pokedex.region")}</dt>
+          <dd className="dex-region">{detail.regionName}</dd>
+          <dt>{t("pokedex.national")}</dt>
+          <dd className="dex-national">{formatNumber(detail.nationalNumber)}</dd>
+        </dl>
+        <h3>{t("pokedex.numbers")}</h3>
+        {detail.numbers.length === 0 ? (
+          <p className="muted small">{t("pokedex.noRegionalNumbers")}</p>
+        ) : (
+          <ul className="dex-numbers">
+            {detail.numbers.map((entry) => (
+              <li key={entry.dex}><span>{entry.name}</span> <strong>{formatNumber(entry.number)}</strong></li>
+            ))}
+          </ul>
+        )}
+        {detail.forms.length > 1 && (
+          <>
+            <h3>{t("pokedex.forms")}</h3>
+            <ul className="dex-forms">
+              {detail.forms.map((form) => (
+                <li key={form.form}><PokemonSprite spriteKey={form.spriteKey} label={form.name} size={40} /><span>{form.name}</span></li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="battle-box dex-stats" aria-label={t("pokedex.stats")}>
+        <h3>{t("pokedex.stats")}</h3>
+        <table className="battle-stats">
+          <tbody>
+            {detail.baseStats.map((value, index) => (
+              <tr key={index}><th scope="row">{stat(index)}</th><td>{value}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="battle-box battle-box-wide dex-obtain-section" aria-label={t("pokedex.sectionObtain")}>
+        <h3>{t("pokedex.sectionObtain")}</h3>
+        <ul className="dex-methods">
+          {detail.obtain.map((method, index) => <Method key={`${method.kind}-${index}`} method={method} />)}
+        </ul>
+      </section>
+
+      <section className="battle-box battle-box-wide dex-recommendation" aria-label={t("pokedex.sectionRecommendation")}>
+        <h3>{t("pokedex.sectionRecommendation")}</h3>
+        <p className="muted small dex-suggestion">{t("pokedex.suggestion")}</p>
+        <p className="dex-role"><strong>{t(`pokedex.role.${recommendation.role}` as MessageKey)}</strong></p>
+        <p className="dex-nature">
+          {t("pokedex.nature")}: {t("pokedex.natureEffect", {
+            name: recommendation.natureName, up: stat(recommendation.upStat), down: stat(recommendation.downStat),
+          })}
+        </p>
+        <p className="dex-evs">
+          {t("pokedex.evs")}: {recommendation.evs.map((ev, index) => (ev > 0 ? `${ev} ${stat(index)}` : null)).filter(Boolean).join(" / ")}
+        </p>
+        <h4>{t("pokedex.moves")}</h4>
+        {recommendation.moves.length === 0 ? (
+          <p className="muted small">{t("pokedex.noMoves")}</p>
+        ) : (
+          <ul className="dex-moves">
+            {recommendation.moves.map((move) => <li key={move.id}><MoveCard move={move} /></li>)}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

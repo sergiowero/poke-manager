@@ -464,3 +464,44 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .learn-category-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
 .learn-category-clear { font-size: .8rem; padding: .15rem .5rem; }
 .box-type-filter { margin-bottom: .6rem; }
+
+/* ----- Pokédex ----- */
+.pokedex h2 { margin-top: 0; }
+.dex-controls { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin-bottom: .6rem; }
+.dex-controls label { display: flex; gap: .4rem; align-items: center; }
+.dex-query { min-width: 14rem; flex: 1 1 14rem; max-width: 24rem; }
+.dex-view-switch { display: inline-flex; gap: .2rem; }
+.dex-view-switch button.active { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+.dex-count { margin: .5rem 0; }
+.dex-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+.dex-card { display: flex; flex-direction: column; align-items: center; gap: .25rem; height: 100%; box-sizing: border-box; padding: .6rem .5rem; text-align: center; cursor: pointer; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.dex-card:hover, .dex-row:hover { border-color: var(--accent); background: var(--accent-soft); }
+.dex-card:focus-visible, .dex-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dex-number { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.dex-name { font-weight: 600; }
+.dex-types, .dex-obtain { display: flex; flex-wrap: wrap; gap: .25rem; justify-content: center; }
+.dex-obtain-chip { border: 1px solid var(--border); border-radius: 999px; padding: 0 .5rem; font-size: .7rem; color: var(--muted); background: var(--panel); }
+.dex-obtain-versionTrade, .dex-obtain-eventOnly, .dex-obtain-unavailable { color: var(--warn-text); background: var(--warn-bg); border-color: var(--warn-text); }
+.dex-table-scroll { overflow-x: auto; }
+.dex-table { border-collapse: collapse; width: 100%; }
+.dex-table th { text-align: left; padding: .3rem .5rem; border-bottom: 2px solid var(--border); }
+.dex-table td { padding: .2rem .5rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.dex-row { cursor: pointer; }
+.dex-table .dex-types, .dex-table .dex-obtain { justify-content: flex-start; }
+.dex-back { margin-bottom: .8rem; }
+.dex-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.dex-detail > .dex-back { grid-column: 1 / -1; justify-self: start; margin-bottom: 0; }
+.dex-heading { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.dex-heading h2 { margin: 0 0 .3rem; }
+.dex-facts { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: .5rem 0; }
+.dex-facts dt { color: var(--muted); }
+.dex-facts dd { margin: 0; font-weight: 600; }
+.dex-numbers, .dex-forms, .dex-methods, .dex-locations, .dex-moves { list-style: none; margin: 0; padding: 0; }
+.dex-numbers { display: flex; flex-wrap: wrap; gap: .3rem .8rem; }
+.dex-forms { display: flex; flex-wrap: wrap; gap: .5rem; }
+.dex-forms li { display: flex; align-items: center; gap: .3rem; }
+.dex-methods { display: flex; flex-direction: column; gap: .5rem; }
+.dex-method { padding: .4rem .6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+.dex-locations { margin-top: .2rem; columns: 2 14rem; }
+.dex-moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; }
+@media (max-width: 800px) { .dex-detail { grid-template-columns: 1fr; } }
