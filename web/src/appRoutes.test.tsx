@@ -101,9 +101,21 @@ describe("rutas de las vistas de la app", () => {
   test("AC-10: pulsar la pestaña ya activa no añade entradas al historial", async () => {
     const { view, router } = await mountApp("/pokedex/25", "s1");
     expect(router.path()).toBe("/pokedex/25");
+    expect(shows(view, "section.pokedex")).toBe(true);
+    expect(shows(view, "div.boxes-layout")).toBe(false);
     await press(view, "Pokédex");
     expect(router.path()).toBe("/pokedex/25");
     expect(router.entries).toEqual(["/pokedex/25"]);
+    expect(shows(view, "section.pokedex")).toBe(true);
+  });
+
+  test("AC-10: pulsar la pestaña Pokédex estando en /pokedex deja la vista Pokédex y no añade entradas", async () => {
+    const { view, router } = await mountApp("/pokedex", "s1");
+    expect(shows(view, "section.pokedex")).toBe(true);
+    await press(view, "Pokédex");
+    expect(router.entries).toEqual(["/pokedex"]);
+    expect(shows(view, "section.pokedex")).toBe(true);
+    expect(shows(view, "div.boxes-layout")).toBe(false);
   });
 
   test("AC-6: sin partida abierta en /battle, abrir una partida muestra el combate y la URL sigue siendo /battle", async () => {
