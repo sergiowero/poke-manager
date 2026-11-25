@@ -287,3 +287,58 @@ public sealed record MatchupEntry(
     string Tier);
 
 public sealed record MatchupDto(MatchupTarget Target, IReadOnlyList<MatchupEntry> Ranking);
+
+// ----- Pokédex (read-only) --------------------------------------------------------------------
+
+/// <summary>A region of origin for the filter: <see cref="Id"/> is "kanto", "johto", "hoenn", "sinnoh", "unova", "kalos" or "alola".</summary>
+public sealed record RegionOption(string Id, string Name);
+
+/// <summary>A Pokédex of the game: a regional one or the national one ("national"). <see cref="Main"/> marks the game's main regional dex.</summary>
+public sealed record DexInfo(string Id, string Name, bool Main, int Count);
+
+/// <summary>One species of the game in the list. <see cref="RegionalNumber"/> is its number in the main regional dex, null when that dex does not include it.</summary>
+public sealed record PokedexEntry(
+    int Species,
+    int? RegionalNumber,
+    string Name,
+    string SpriteKey,
+    IReadOnlyList<NamedOption> Types,
+    string Region,
+    string RegionName,
+    IReadOnlyList<string> Obtain);
+
+/// <summary>The Pokédex of the open save: entries ordered by the main regional dex (those it does not include after, by national number).</summary>
+public sealed record PokedexDto(
+    string MainDex,
+    IReadOnlyList<DexInfo> Dexes,
+    IReadOnlyList<RegionOption> Regions,
+    IReadOnlyList<PokedexEntry> Entries);
+
+/// <summary>The number of a species in a regional dex of the game.</summary>
+public sealed record DexNumber(string Dex, string Name, int Number);
+
+/// <summary>The suggestion for a species: stat indexes are HP, Atk, Def, SpA, SpD, Spe; <see cref="Role"/> is "physical" or "special".</summary>
+public sealed record RecommendationDto(
+    string Role,
+    int Nature,
+    string NatureName,
+    int UpStat,
+    int DownStat,
+    IReadOnlyList<int> Evs,
+    IReadOnlyList<MoveOption> Moves);
+
+public sealed record PokedexDetail(
+    int Species,
+    string Name,
+    string SpriteKey,
+    IReadOnlyList<NamedOption> Types,
+    string? Description,
+    string Region,
+    string RegionName,
+    int NationalNumber,
+    IReadOnlyList<DexNumber> Numbers,
+    IReadOnlyList<int> BaseStats,
+    IReadOnlyList<FormOption> Forms,
+    IReadOnlyList<Pokedex.ObtainMethod> Obtain,
+    RecommendationDto Recommendation,
+    string HelpUrl);

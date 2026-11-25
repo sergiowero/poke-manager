@@ -68,6 +68,7 @@ public sealed partial class SaveSession
             Language = normalized;
             (_strings, _secondary, _source, _filtered) = LoadStrings(_sav, Language);
             _meta = null;
+            ResetPokedex();
             GameInfo.Strings = _strings;
         }
     }
