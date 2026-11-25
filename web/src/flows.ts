@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import type { MessageKey } from "./i18n";
 import { errorNotice, keyNotice, savedNotice, type Notice } from "./message";
 
@@ -94,4 +95,14 @@ export async function runBackup(action: () => Promise<unknown>, done: MessageKey
   const outcome = await backupFlow(action, done);
   dispatch({ type: "backedUp", outcome });
   return outcome;
+}
+
+/** The queries derived from the open save: every edit of the save invalidates them so the views show its new state. */
+export const SAVE_QUERY_KEYS = ["info", "boxes", "box", "party", "matchup", "pokemon", "legality", "trainer", "inventory", "pokedex"] as const;
+
+/** Refreshes everything derived from the open save after an edit. */
+export function refreshSave(client: Pick<QueryClient, "invalidateQueries">, saveId: string | null | undefined): void {
+  for (const key of SAVE_QUERY_KEYS)
+    void client.invalidateQueries({ queryKey: [key, saveId] });
+  void client.invalidateQueries({ queryKey: ["games"] });
 }

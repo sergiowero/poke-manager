@@ -296,7 +296,10 @@ public sealed record RegionOption(string Id, string Name);
 /// <summary>A Pokédex of the game: a regional one or the national one ("national"). <see cref="Main"/> marks the game's main regional dex.</summary>
 public sealed record DexInfo(string Id, string Name, bool Main, int Count);
 
-/// <summary>One species of the game in the list. <see cref="RegionalNumber"/> is its number in the main regional dex, null when that dex does not include it.</summary>
+/// <summary>
+/// One species of the game in the list. <see cref="RegionalNumber"/> is its number in the main regional dex, null when that dex does not include it.
+/// <see cref="Caught"/> is the caught flag of the save's Pokédex for the species (it stays set after the Pokémon is released).
+/// </summary>
 public sealed record PokedexEntry(
     int Species,
     int? RegionalNumber,
@@ -305,14 +308,16 @@ public sealed record PokedexEntry(
     IReadOnlyList<NamedOption> Types,
     string Region,
     string RegionName,
-    IReadOnlyList<string> Obtain);
+    IReadOnlyList<string> Obtain,
+    bool Caught = false);
 
-/// <summary>The Pokédex of the open save: entries ordered by the main regional dex (those it does not include after, by national number).</summary>
+/// <summary>The Pokédex of the open save: entries ordered by the main regional dex (those it does not include after, by national number). <see cref="CaughtCount"/> is how many entries are caught.</summary>
 public sealed record PokedexDto(
     string MainDex,
     IReadOnlyList<DexInfo> Dexes,
     IReadOnlyList<RegionOption> Regions,
-    IReadOnlyList<PokedexEntry> Entries);
+    IReadOnlyList<PokedexEntry> Entries,
+    int CaughtCount = 0);
 
 /// <summary>The number of a species in a regional dex of the game.</summary>
 public sealed record DexNumber(string Dex, string Name, int Number);

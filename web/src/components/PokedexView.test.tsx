@@ -17,8 +17,10 @@ const real = { pokedex: api.pokedex, pokedexDetail: api.pokedexDetail };
 afterEach(() => { api.pokedex = real.pokedex; api.pokedexDetail = real.pokedexDetail; });
 
 const WATER = { id: 10, name: "Agua" }, FLYING = { id: 2, name: "Volador" }, GRASS = { id: 11, name: "Planta" }, FAIRY = { id: 17, name: "Hada" };
+/** Rowlet and Pelipper are caught in the save; the rest are not. */
+const CAUGHT = [722, 279];
 const entry = (species: number, name: string, regionalNumber: number | null, region: string, regionName: string, ...types: { id: number; name: string }[]): PokedexEntry =>
-  ({ species, name, regionalNumber, spriteKey: "unknown", types, region, regionName, obtain: ["wild"] });
+  ({ species, name, regionalNumber, spriteKey: "unknown", types, region, regionName, obtain: ["wild"], caught: CAUGHT.includes(species) });
 
 const dex: Pokedex = {
   mainDex: "updated-alola",
@@ -34,6 +36,7 @@ const dex: Pokedex = {
     entry(130, "Gyarados", 100, "kanto", "Kanto", WATER, FLYING),
     entry(7, "Squirtle", null, "kanto", "Kanto", WATER),
   ],
+  caughtCount: 2,
 };
 
 const detailOf = (language: Language): PokedexDetail => ({
@@ -162,6 +165,7 @@ describe("a game whose main dex is the national one", () => {
     dexes: [{ id: "national", name: "Pokédex Nacional", main: true, count: 2 }],
     regions: dex.regions,
     entries: [entry(7, "Squirtle", null, "kanto", "Kanto", WATER), entry(1, "Bulbasaur", null, "kanto", "Kanto", GRASS)],
+    caughtCount: 0,
   };
 
   test("starts in the national numbering, with the only option selected, instead of showing dashes", () => {
@@ -269,5 +273,79 @@ describe("species detail", () => {
     expect(page.querySelector("p.dex-description")!.text).toBe("It glides silently.");
     expect(page.querySelector("button.dex-back")!.text).toBe("← Back to the Pokédex");
     expect(page.querySelector("p.dex-suggestion")!.text).toContain("Automatic suggestion");
+  });
+});
+
+const pickCapture = (c: FakeNode, value: string) => act(() => typeInto(c.querySelector("select.dex-capture-filter")!, value));
+
+describe("capture state of the Pokédex tab", () => {
+  test("AC-6: cards and rows mark the caught species with accessible text and leave the others unmarked", () => {
+    const { container } = mount();
+    const cards = container.querySelectorAll("div.dex-card");
+    const rowlet = cards.find((card) => card.querySelector("span.dex-name")!.text === "Rowlet")!;
+    const flabebe = cards.find((card) => card.querySelector("span.dex-name")!.text === "Flabébé")!;
+    expect(rowlet.querySelector("span.dex-caught")!.text).toContain("Capturado");
+    expect(rowlet.attributes["aria-label"]).toBe("Ver los detalles de Rowlet (capturado)");
+    expect(flabebe.querySelector("span.dex-caught")).toBeNull();
+    expect(flabebe.attributes["aria-label"]).toBe("Ver los detalles de Flabébé");
+    expect(flabebe.attributes.class).toContain("dex-missing");
+
+    act(() => click(container, container.querySelector("button.dex-view-list")!));
+    const rows = container.querySelectorAll("tr.dex-row");
+    expect(rows.find((row) => row.querySelector("td.dex-name")!.text === "Pelipper")!.querySelector("span.dex-caught")!.text).toContain("Capturado");
+    expect(rows.find((row) => row.querySelector("td.dex-name")!.text === "Gyarados")!.querySelector("span.dex-caught")).toBeNull();
+    expect(container.querySelectorAll("span.dex-caught")).toHaveLength(2);
+  });
+
+  test("AC-4/AC-5: the selector defaults to All, shows only caught or only not caught species and combines with the other filters", () => {
+    const { container } = mount();
+    expect(container.querySelector("select.dex-capture-filter")!.querySelectorAll("option").map((o) => o.text)).toEqual(["Todos", "Capturados", "No capturados"]);
+    expect(names(container)).toHaveLength(5);
+    pickCapture(container, "caught");
+    expect(names(container)).toEqual(["Rowlet", "Pelipper"]);
+    search(container, "pel");
+    expect(names(container)).toEqual(["Pelipper"]);
+    search(container, "");
+    pickCapture(container, "missing");
+    expect(names(container)).toEqual(["Flabébé", "Gyarados", "Squirtle"]);
+    addType(container, WATER.id);
+    expect(names(container)).toEqual(["Gyarados", "Squirtle"]);
+    pickCapture(container, "all");
+    expect(names(container)).toEqual(["Pelipper", "Gyarados", "Squirtle"]);
+  });
+
+  test("AC-7: the capture filter survives opening a species and coming back, and the counter shows shown, total and caught", async () => {
+    const { container } = mount();
+    pickCapture(container, "missing");
+    expect(container.querySelector("p.dex-count")!.text).toBe("3 de 5 Pokémon · 2 capturados");
+
+    act(() => click(container, container.querySelector("div.dex-card")!));
+    await flush();
+    expect(container.querySelector("div.dex-detail")).not.toBeNull();
+    act(() => click(container, container.querySelector("button.dex-back")!));
+
+    expect(names(container)).toEqual(["Flabébé", "Gyarados", "Squirtle"]);
+    expect(container.querySelector("p.dex-count")!.text).toBe("3 de 5 Pokémon · 2 capturados");
+  });
+
+  test("AC-8: when nothing is caught and the filter is Caught the existing empty message shows", () => {
+    const { container } = mount("es", { ...dex, caughtCount: 0, entries: dex.entries.map((e) => ({ ...e, caught: false })) });
+    pickCapture(container, "caught");
+    expect(names(container)).toEqual([]);
+    expect(container.querySelector("p.dex-empty")!.text).toContain("Ningún Pokémon coincide");
+    expect(container.querySelector("ul.dex-cards")).toBeNull();
+  });
+
+  test("AC-2: when the query is invalidated after an edit the new caught flags are shown", async () => {
+    const { container, client } = mount();
+    expect(container.querySelectorAll("span.dex-caught")).toHaveLength(2);
+    const updated: Pokedex = { ...dex, caughtCount: 3, entries: dex.entries.map((e) => (e.species === 130 ? { ...e, caught: true } : e)) };
+    api.pokedex = (async () => updated) as typeof api.pokedex;
+
+    await act(async () => { await client.invalidateQueries({ queryKey: ["pokedex", "s1"] }); });
+    await flush();
+
+    expect(container.querySelectorAll("span.dex-caught")).toHaveLength(3);
+    expect(container.querySelector("p.dex-count")!.text).toBe("5 de 5 Pokémon · 3 capturados");
   });
 });

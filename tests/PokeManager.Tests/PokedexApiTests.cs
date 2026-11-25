@@ -60,6 +60,26 @@ public sealed class PokedexApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_pokedex_responde_con_caught_en_cada_entrada_y_caughtCount_en_el_objeto()
+    {
+        Assert.True(SaveUtil.TryGetSaveFile(FakeAzahar.CreateSave(GameVersion.US), out var any, "main"));
+        var sav = (SAV7)any!;
+        sav.Zukan.SetCaught(25, true);
+        sav.Zukan.SetSeen(26, true);
+        var game = _azahar.AddGame(sav.Write(BinaryExportSetting.None).ToArray(), FakeAzahar.UltraSunTitle, "captured").Id;
+        (await _http.PostAsJsonAsync("/api/saves/open", new OpenRequest(game))).EnsureSuccessStatusCode();
+
+        var json = await _http.GetStringAsync($"/api/saves/{game}/pokedex");
+        using var doc = JsonDocument.Parse(json);
+
+        Assert.Equal(1, doc.RootElement.GetProperty("caughtCount").GetInt32());
+        var entries = doc.RootElement.GetProperty("entries").EnumerateArray().ToList();
+        Assert.All(entries, e => Assert.True(e.TryGetProperty("caught", out _)));
+        Assert.True(entries.Single(e => e.GetProperty("species").GetInt32() == 25).GetProperty("caught").GetBoolean());
+        Assert.False(entries.Single(e => e.GetProperty("species").GetInt32() == 26).GetProperty("caught").GetBoolean());
+    }
+
+    [Fact]
     public async Task El_detalle_de_una_especie_responde_con_su_descripcion_y_sus_metodos_de_obtencion()
     {
         await OpenSave();

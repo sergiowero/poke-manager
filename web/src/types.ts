@@ -472,6 +472,8 @@ export interface PokedexEntry {
   region: string;
   regionName: string;
   obtain: ObtainKind[];
+  /** The save's Pokédex has the species as caught (even if the Pokémon was released). */
+  caught: boolean;
 }
 
 export interface Pokedex {
@@ -479,6 +481,8 @@ export interface Pokedex {
   dexes: DexInfo[];
   regions: RegionOption[];
   entries: PokedexEntry[];
+  /** How many of the entries are caught. */
+  caughtCount: number;
 }
 
 export interface ObtainLocation {
