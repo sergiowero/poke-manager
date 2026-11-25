@@ -2,6 +2,7 @@ import type { MessageKey, Params } from "../i18n";
 import { useT } from "../I18nProvider";
 import { formatNumber, levelRange } from "../pokedex";
 import type { ObtainMethod, PokedexDetail as Detail } from "../types";
+import { EvolutionFamily } from "./EvolutionFamily";
 import { MoveCard } from "./MoveCard";
 import { PokemonSprite, TypeBadge } from "./common";
 
@@ -93,6 +94,11 @@ export function PokedexDetailPage({ detail, statNames, onBack }: { detail: Detai
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section className="battle-box battle-box-wide dex-family" aria-label={t("pokedex.sectionEvolution")}>
+        <h3>{t("pokedex.sectionEvolution")}</h3>
+        <EvolutionFamily family={detail.family} current={{ species: detail.species, form: 0 }} label={t("pokedex.sectionEvolution")} t={t} showConditions />
       </section>
 
       <section className="battle-box battle-box-wide dex-obtain-section" aria-label={t("pokedex.sectionObtain")}>

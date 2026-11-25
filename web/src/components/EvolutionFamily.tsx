@@ -1,5 +1,6 @@
 import type { MessageKey, Params } from "../i18n";
 import type { EvolutionMember, EvolutionStage } from "../types";
+import { conditionText } from "../evolutionConditions";
 import { isSameMember } from "../matchup";
 import { PokemonSprite } from "./common";
 
@@ -11,10 +12,12 @@ interface EvolutionFamilyProps {
   t: (key: MessageKey, params?: Params) => string;
   /** When given, every member is a button that calls it; without it the members are static. */
   onSelect?: (species: number, form: number) => void;
+  /** When true, each member shows how its pre-evolution evolves into it (the Pokédex page); otherwise only its level. */
+  showConditions?: boolean;
 }
 
 /** The evolution family by stages: clickable in Combate (with `onSelect`), display-only in the Pokémon editor. */
-export function EvolutionFamily({ family, current, label, t, onSelect }: EvolutionFamilyProps) {
+export function EvolutionFamily({ family, current, label, t, onSelect, showConditions }: EvolutionFamilyProps) {
   return (
     <ol className="battle-family" aria-label={label}>
       {family.map((stage) => (
@@ -25,6 +28,7 @@ export function EvolutionFamily({ family, current, label, t, onSelect }: Evoluti
                 key={`${member.species}-${member.form}`}
                 member={member}
                 t={t}
+                showConditions={showConditions}
                 current={isSameMember(member, current)}
                 onSelect={onSelect && (() => onSelect(member.species, member.form))}
               />
@@ -36,14 +40,22 @@ export function EvolutionFamily({ family, current, label, t, onSelect }: Evoluti
   );
 }
 
-function FamilyMember({ member, current, t, onSelect }: { member: EvolutionMember; current: boolean; t: EvolutionFamilyProps["t"]; onSelect?: () => void }) {
+function FamilyMember({ member, current, t, onSelect, showConditions }: { member: EvolutionMember; current: boolean; t: EvolutionFamilyProps["t"]; onSelect?: () => void; showConditions?: boolean }) {
   const label = member.formName ? `${member.speciesName} · ${member.formName}` : member.speciesName;
   const content = (
     <>
       <PokemonSprite spriteKey={member.spriteKey} label={member.speciesName} size={48} />
       <span className="small">{member.speciesName}</span>
       {member.formName && <span className="muted small">{member.formName}</span>}
-      {member.evolutionLevel != null && <span className="muted small evolution-level">{t("family.evolutionLevel", { level: member.evolutionLevel })}</span>}
+      {showConditions ? (
+        member.conditions.length > 0 && (
+          <ul className="evolution-conditions">
+            {member.conditions.map((condition, index) => (
+              <li key={index} className="evolution-condition">{conditionText(condition, t)}</li>
+            ))}
+          </ul>
+        )
+      ) : member.evolutionLevel != null && <span className="muted small evolution-level">{t("family.evolutionLevel", { level: member.evolutionLevel })}</span>}
     </>
   );
   return (

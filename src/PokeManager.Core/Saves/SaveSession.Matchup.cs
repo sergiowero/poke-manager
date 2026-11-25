@@ -75,6 +75,7 @@ public sealed partial class SaveSession
         var depths = new List<List<(ushort Species, byte Form)>>();
         var seen = new HashSet<(ushort, byte)> { (rootSpecies, rootForm) };
         var levels = new Dictionary<(ushort, byte), int>();
+        var conditions = new Dictionary<(ushort, byte), List<EvolutionCondition>>();
         var current = new List<(ushort Species, byte Form)> { (rootSpecies, rootForm) };
         while (current.Count > 0)
         {
@@ -88,6 +89,11 @@ public sealed partial class SaveSession
                         next.Add(evolution);
                     if (method.Method.IsLevelUpRequired && method.Level > 0)
                         levels.TryAdd(evolution, method.Level);
+                    var condition = ConditionOf(sp, method);
+                    if (!conditions.TryGetValue(evolution, out var list))
+                        conditions[evolution] = list = [];
+                    if (!list.Contains(condition))
+                        list.Add(condition);
                 }
             current = next;
         }
@@ -103,7 +109,8 @@ public sealed partial class SaveSession
                     m.Form,
                     FormName(m.Species, m.Form),
                     SpriteSources.PokemonKey(m.Species, m.Form, false, false, _sav.Context),
-                    levels.TryGetValue(m, out var level) ? level : null))
+                    levels.TryGetValue(m, out var level) ? level : null,
+                    conditions.TryGetValue(m, out var how) ? how : []))
                 .ToList();
             if (members.Count > 0)
                 stages.Add(new EvolutionStage(stages.Count, members));
@@ -111,6 +118,68 @@ public sealed partial class SaveSession
 
         return stages;
     }
+
+    /// <summary>How an evolution method is described: a stable kind plus its level and the game element it names, in the active language.</summary>
+    private EvolutionCondition ConditionOf(ushort source, EvolutionMethod method)
+    {
+        var level = method.Level > 0 ? (int?)method.Level : null;
+        var argument = method.Argument;
+        string? Item() => Name(_strings.itemlist, argument);
+        string? Move() => Name(_strings.movelist, argument);
+        string? Type() => TypeName(argument);
+        string? Species() => Name(_strings.specieslist, argument);
+        string? Version() => Name(_strings.gamelist, argument);
+        return method.Method switch
+        {
+            EvolutionType.LevelUp => level is null ? new("levelUp", null, null) : new("level", level, null),
+            EvolutionType.LevelUpECl5 or EvolutionType.LevelUpECgeq5 or EvolutionType.LevelUpNinjask => new("level", level, null),
+            EvolutionType.LevelUpShedinja => new("shedinja", level, null),
+            EvolutionType.LevelUpFriendship => new("friendship", null, null),
+            EvolutionType.LevelUpFriendshipMorning => new("friendshipDay", null, null),
+            EvolutionType.LevelUpFriendshipNight => new("friendshipNight", null, null),
+            EvolutionType.LevelUpBeauty => new("beauty", null, null),
+            EvolutionType.Trade => new("trade", null, null),
+            EvolutionType.TradeHeldItem => new("tradeHeldItem", null, Item()),
+            EvolutionType.TradeShelmetKarrablast => ShelmetKarrablastPartner(source) is { } partner
+                ? new("tradeSpecies", null, Name(_strings.specieslist, partner))
+                : new("special", level, null),
+            EvolutionType.UseItem => new("useItem", null, Item()),
+            EvolutionType.UseItemMale => new("useItemMale", null, Item()),
+            EvolutionType.UseItemFemale => new("useItemFemale", null, Item()),
+            EvolutionType.LevelUpATK => new("attackHigher", level, null),
+            EvolutionType.LevelUpDEF => new("defenseHigher", level, null),
+            EvolutionType.LevelUpAeqD => new("attackEqualsDefense", level, null),
+            EvolutionType.LevelUpHeldItemDay => new("heldItemDay", null, Item()),
+            EvolutionType.LevelUpHeldItemNight => new("heldItemNight", null, Item()),
+            EvolutionType.LevelUpKnowMove => new("knowMove", null, Move()),
+            EvolutionType.LevelUpWithTeammate => new("teammate", null, Species()),
+            EvolutionType.LevelUpMale => new("levelMale", level, null),
+            EvolutionType.LevelUpFemale => new("levelFemale", level, null),
+            EvolutionType.LevelUpElectric => new("magneticField", null, null),
+            EvolutionType.LevelUpForest => new("mossRock", null, null),
+            EvolutionType.LevelUpCold => new("iceRock", null, null),
+            EvolutionType.LevelUpSummit => new("mountLanakila", null, null),
+            EvolutionType.LevelUpInverted => new("inverted", level, null),
+            EvolutionType.LevelUpAffection50MoveType => new("affectionMoveType", null, Type()),
+            // The data carries the level but no argument (Pancham needs a Dark-type party member), so it reads as a generic condition with its level.
+            EvolutionType.LevelUpMoveType => new("special", level, null),
+            EvolutionType.LevelUpMorning => new("levelDay", level, null),
+            EvolutionType.LevelUpNight => new("levelNight", level, null),
+            EvolutionType.LevelUpDusk => new("levelDusk", level, null),
+            EvolutionType.LevelUpVersion => new("version", level, Version()),
+            EvolutionType.LevelUpVersionDay => new("versionDay", level, Version()),
+            EvolutionType.LevelUpVersionNight => new("versionNight", level, Version()),
+            _ => new("special", level, null),
+        };
+    }
+
+    /// <summary>Shelmet and Karrablast evolve by trading with each other; the method itself does not name the partner.</summary>
+    private static int? ShelmetKarrablastPartner(ushort source) => source switch
+    {
+        (ushort)Species.Shelmet => (int)Species.Karrablast,
+        (ushort)Species.Karrablast => (int)Species.Shelmet,
+        _ => null,
+    };
 
     private (MatchupEntry, double) BuildEntry(MatchupCalculator calculator, List<int> targetTypes, PKM pk, int slot)
     {

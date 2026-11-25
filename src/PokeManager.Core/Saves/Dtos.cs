@@ -243,8 +243,14 @@ public sealed record MetaDto(
 
 public sealed record StatRangeDto(int Min, int Max);
 
-/// <summary>A species/form of an evolution family.</summary>
-public sealed record EvolutionMember(int Species, string SpeciesName, int Form, string FormName, string SpriteKey, int? EvolutionLevel);
+/// <summary>
+/// What its pre-evolution needs to evolve into a member: a <see cref="Kind"/> (the web picks the text), the level when it
+/// has one and, when the kind names a game element (item, move, type, species, version), that name in the active language.
+/// </summary>
+public sealed record EvolutionCondition(string Kind, int? Level, string? Detail);
+
+/// <summary>A species/form of an evolution family. <c>Conditions</c> lists every way its pre-evolution evolves into it; empty for the root.</summary>
+public sealed record EvolutionMember(int Species, string SpeciesName, int Form, string FormName, string SpriteKey, int? EvolutionLevel, IReadOnlyList<EvolutionCondition> Conditions);
 
 /// <summary>One stage of an evolution family: 0 is the root, 1 its direct evolutions, and so on. Never empty.</summary>
 public sealed record EvolutionStage(int Stage, IReadOnlyList<EvolutionMember> Members);
@@ -346,4 +352,5 @@ public sealed record PokedexDetail(
     IReadOnlyList<FormOption> Forms,
     IReadOnlyList<Pokedex.ObtainMethod> Obtain,
     RecommendationDto Recommendation,
-    string HelpUrl);
+    string HelpUrl,
+    IReadOnlyList<EvolutionStage> Family);

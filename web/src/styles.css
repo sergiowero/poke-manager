@@ -428,6 +428,8 @@ main { padding: 1rem; flex: 1; }
 .battle-family-members { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
 .battle-family-member { display: flex; flex-direction: column; align-items: center; gap: .1rem; min-width: 5rem; padding: .3rem .5rem; }
 div.battle-family-member { border: 1px solid var(--border); border-radius: var(--radius); }
+.evolution-conditions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: .1rem; max-width: 9rem; }
+.evolution-condition { font-size: .8rem; color: var(--muted); text-align: center; }
 .battle-family-member.active { background: var(--accent-soft); border-color: var(--accent); }
 .battle-stats { border-collapse: collapse; width: 100%; max-width: 480px; }
 .battle-stats-scroll { overflow-x: auto; }

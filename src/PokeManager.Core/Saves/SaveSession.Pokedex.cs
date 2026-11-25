@@ -130,7 +130,8 @@ public sealed partial class SaveSession
             options.Forms,
             Finder.Methods(species),
             Recommend(species, options),
-            options.HelpUrl);
+            options.HelpUrl,
+            BuildFamily((ushort)species, 0));
     }
 
     private RecommendationDto Recommend(int species, SpeciesOptions options)
