@@ -111,6 +111,10 @@ public static class Api
         save.MapGet("/matchup/{species:int}", (string id, int species, int? form, int? level, SessionStore s) =>
             Session(s, id).GetMatchup(species, form ?? 0, level ?? DefaultMatchupLevel));
 
+        save.MapGet("/pokedex", (string id, SessionStore s) => Session(s, id).GetPokedex());
+        save.MapGet("/pokedex/{species:int}", (string id, int species, SessionStore s) =>
+            Session(s, id).GetPokedexDetail(species) ?? throw new NotFoundException("species.missing"));
+
         const string slot = "/slots/{kind}/{box:int}/{slot:int}";
         save.MapGet(slot, (string id, string kind, int box, int slot, SessionStore s) =>
             Session(s, id).GetPokemon(new SlotRef(kind, box, slot)));
