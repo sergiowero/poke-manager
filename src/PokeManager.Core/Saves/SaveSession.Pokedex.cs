@@ -34,6 +34,13 @@ public sealed partial class SaveSession
 
     private ObtainFinder Finder => _obtainFinder ??= new ObtainFinder(_sav, _strings, Language);
 
+    /// <summary>The Pokédex covers the 3DS games (generations 6 and 7), the only ones whose encounters and dexes it knows.</summary>
+    private void RequirePokedex()
+    {
+        if (_sav.Generation is not (6 or 7))
+            throw new SaveSessionException("pokedex.unsupported", Language, []);
+    }
+
     private bool InGame(int species) =>
         species > 0 && species <= _sav.MaxSpeciesID && RegionOfOrigin.Of(species) is not null && _sav.Personal.IsPresentInGame((ushort)species, 0);
 
@@ -44,7 +51,10 @@ public sealed partial class SaveSession
     public PokedexDto GetPokedex()
     {
         lock (_sync)
+        {
+            RequirePokedex();
             return _pokedex ??= BuildPokedex();
+        }
     }
 
     private PokedexDto BuildPokedex()
@@ -85,6 +95,7 @@ public sealed partial class SaveSession
     {
         lock (_sync)
         {
+            RequirePokedex();
             if (!InGame(species))
                 return null;
             if (!_pokedexDetails.TryGetValue(species, out var detail))

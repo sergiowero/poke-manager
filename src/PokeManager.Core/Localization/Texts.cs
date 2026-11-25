@@ -136,6 +136,7 @@ public static class Texts
         ["region.unova"] = ("Teselia", "Unova"),
         ["region.kalos"] = ("Kalos", "Kalos"),
         ["region.alola"] = ("Alola", "Alola"),
+        ["pokedex.unsupported"] = ("La Pokédex solo está disponible para los juegos de 3DS (generaciones 6 y 7).", "The Pokédex is only available for 3DS games (generations 6 and 7)."),
         ["pokedex.national"] = ("Pokédex Nacional", "National Pokédex"),
         ["pokedex.kalos-central"] = ("Kalos Central", "Central Kalos"),
         ["pokedex.kalos-coastal"] = ("Kalos Costera", "Coastal Kalos"),

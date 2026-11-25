@@ -189,12 +189,28 @@ public sealed class PokedexSessionTests : IDisposable
     }
 
     [Fact]
-    public void Una_descripcion_que_falta_en_un_idioma_cae_al_otro()
+    public void El_detalle_nunca_trae_la_descripcion_vacia()
     {
-        // Every species has both texts, so the fallback is covered by SpeciesCatalog; the detail never has an empty description.
         var session = UltraSun("en");
 
         Assert.All(new[] { 1, 25, 150, 722, 807 }, s => Assert.False(string.IsNullOrWhiteSpace(session.GetPokedexDetail(s)!.Description)));
+    }
+
+    [Theory]
+    [InlineData(GameVersion.RD)]
+    [InlineData(GameVersion.D)]
+    [InlineData(GameVersion.B2)]
+    public void Una_partida_de_otra_generacion_no_tiene_pokedex_y_lo_dice_en_el_idioma_activo(GameVersion version)
+    {
+        var sav = BlankSaveFile.Get(version, "Tester", LanguageID.English);
+        var session = SaveSession.FromSaveFile(sav, Path.Combine(_azahar.Root, "old.sav"));
+
+        var list = Assert.Throws<SaveSessionException>(() => session.GetPokedex());
+        var detail = Assert.Throws<SaveSessionException>(() => session.GetPokedexDetail(25));
+        Assert.Equal("pokedex.unsupported", list.Key);
+        Assert.Equal("pokedex.unsupported", detail.Key);
+        Assert.Contains("Pokédex", list.Localize("es"));
+        Assert.NotEqual(list.Localize("es"), list.Localize("en"));
     }
 
     [Fact]
