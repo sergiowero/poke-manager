@@ -117,6 +117,9 @@ const addType = (c: FakeNode, id: number) => {
   act(() => typeInto(c.querySelector("select.type-filter-select")!, String(id)));
   act(() => click(c, c.querySelector("button.type-filter-add")!));
 };
+const page = () => (globalThis as unknown as { window: { scrollY: number } }).window;
+/** The user scrolls the list down to `offset` px. */
+const scrollTo = (offset: number) => { page().scrollY = offset; };
 const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 
 describe("filters of the Pokédex tab", () => {
@@ -375,5 +378,84 @@ describe("capture state of the Pokédex tab", () => {
 
     expect(container.querySelectorAll("span.dex-caught")).toHaveLength(3);
     expect(container.querySelector("p.dex-count")!.text).toBe("5 de 5 Pokémon · 3 capturados");
+  });
+});
+
+describe("scroll position of the Pokédex tab", () => {
+  test("AC-1: opening a species from a list scrolled to 1200 px scrolls the page to the top and shows the detail", async () => {
+    const { container } = mount();
+    scrollTo(1200);
+    act(() => click(container, container.querySelector("div.dex-card")!));
+    await flush();
+    expect(page().scrollY).toBe(0);
+    expect(container.querySelector("div.dex-detail")).not.toBeNull();
+  });
+
+  test("AC-2: Back from the detail shows the list scrolled to 1200 px again", async () => {
+    const { container } = mount();
+    scrollTo(1200);
+    act(() => click(container, container.querySelector("div.dex-card")!));
+    await flush();
+    expect(page().scrollY).toBe(0);
+    act(() => click(container, container.querySelector("button.dex-back")!));
+    expect(container.querySelector("div.dex-detail")).toBeNull();
+    expect(page().scrollY).toBe(1200);
+  });
+
+  test("AC-3: Back from the loading state also restores 1200 px", async () => {
+    const { container } = mount();
+    api.pokedexDetail = (() => new Promise(() => {})) as typeof api.pokedexDetail;
+    scrollTo(1200);
+    act(() => click(container, container.querySelector("div.dex-card")!));
+    expect(container.querySelector("div.dex-detail")).toBeNull();
+    expect(page().scrollY).toBe(0);
+    act(() => click(container, container.querySelector("button.dex-back")!));
+    expect(container.querySelector("div.dex-card")).not.toBeNull();
+    expect(page().scrollY).toBe(1200);
+  });
+
+  test("AC-4: filters, numbering, view and scroll survive opening with Enter and coming back", async () => {
+    const { container } = mount();
+    search(container, "r");
+    addType(container, FLYING.id);
+    act(() => typeInto(container.querySelector("select.dex-region-filter")!, "hoenn"));
+    act(() => typeInto(container.querySelector("select.dex-capture-filter")!, "caught"));
+    act(() => typeInto(container.querySelector("select.dex-mode")!, "national"));
+    act(() => click(container, container.querySelector("button.dex-view-list")!));
+    const before = names(container);
+    expect(before).toEqual(["Pelipper"]);
+    scrollTo(800);
+
+    act(() => pressKey(container.querySelector("tr.dex-row")!, "Enter"));
+    await flush();
+    expect(container.querySelector("div.dex-detail")).not.toBeNull();
+    expect(page().scrollY).toBe(0);
+    act(() => click(container, container.querySelector("button.dex-back")!));
+
+    expect(names(container)).toEqual(before);
+    expect((container.querySelector("input.dex-query") as FakeNode & { value: string }).value).toBe("r");
+    const chips = container.querySelectorAll("button.type-chip");
+    expect(chips.length).toBe(1);
+    expect(chips[0]!.text).toContain(FLYING.name);
+    expect(container.querySelector("tr.dex-row")!.text).toContain("279");
+    expect(container.querySelector("p.dex-count")!.text).toBe("1 de 5 Pokémon · 2 capturados");
+    expect(container.querySelector("button.dex-view-list")!.attributes["aria-pressed"]).toBe("true");
+    expect(page().scrollY).toBe(800);
+  });
+
+  test("AC-5: after scrolling again to 300 px, opening another species and coming Back restores 300 px, not 1200 px", async () => {
+    const { container } = mount();
+    scrollTo(1200);
+    act(() => click(container, container.querySelector("div.dex-card")!));
+    await flush();
+    act(() => click(container, container.querySelector("button.dex-back")!));
+    expect(page().scrollY).toBe(1200);
+
+    scrollTo(300);
+    act(() => click(container, container.querySelectorAll("div.dex-card")[1]!));
+    await flush();
+    expect(page().scrollY).toBe(0);
+    act(() => click(container, container.querySelector("button.dex-back")!));
+    expect(page().scrollY).toBe(300);
   });
 });
