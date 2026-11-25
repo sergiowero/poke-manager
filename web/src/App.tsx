@@ -166,7 +166,9 @@ function AppScreen({ start }: { start: AppStart }) {
         </button>
         <nav className="views">
           {VIEWS.filter((v) => v.id !== "inventory" || info.data.hasInventory).map((v) => (
-            <button key={v.id} type="button" className={view === v.id ? "active" : ""} onClick={() => navigate({ view: v.id, species: null })}>
+            <button key={v.id} type="button" className={view === v.id ? "active" : ""} onClick={() => {
+              if (view !== v.id) navigate({ view: v.id, species: null });
+            }}>
               {t(v.label)}
             </button>
           ))}
