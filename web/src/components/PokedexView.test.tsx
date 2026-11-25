@@ -396,6 +396,7 @@ describe("scroll position of the Pokédex tab", () => {
     scrollTo(1200);
     act(() => click(container, container.querySelector("div.dex-card")!));
     await flush();
+    expect(page().scrollY).toBe(0);
     act(() => click(container, container.querySelector("button.dex-back")!));
     expect(container.querySelector("div.dex-detail")).toBeNull();
     expect(page().scrollY).toBe(1200);
@@ -428,6 +429,7 @@ describe("scroll position of the Pokédex tab", () => {
     act(() => pressKey(container.querySelector("tr.dex-row")!, "Enter"));
     await flush();
     expect(container.querySelector("div.dex-detail")).not.toBeNull();
+    expect(page().scrollY).toBe(0);
     act(() => click(container, container.querySelector("button.dex-back")!));
 
     expect(names(container)).toEqual(before);
