@@ -76,12 +76,19 @@ public sealed class ObtainFinderTests
         Assert.Contains(methods, m => m.Kind == ObtainKinds.VersionTrade);
     }
 
-    [Fact]
-    public void Magearna_en_Sol_solo_tiene_encuentros_de_regalo_misterioso_y_es_solo_de_evento()
+    [Theory]
+    [InlineData(GameVersion.SN)]
+    [InlineData(GameVersion.MN)]
+    [InlineData(GameVersion.US)]
+    [InlineData(GameVersion.UM)]
+    public void Magearna_solo_tiene_regalos_misteriosos_y_un_estatico_en_un_lugar_de_evento_y_es_solo_de_evento(GameVersion version)
     {
-        var methods = Sun().Methods(Magearna);
+        // Besides its mystery gifts, PKHeX has a static encounter for Magearna at a pseudo-location (an event
+        // distribution, not a place): it must not show up as a gift of the game.
+        var methods = For(version).Methods(Magearna);
 
         Assert.Equal(ObtainKinds.EventOnly, Assert.Single(methods).Kind);
+        Assert.DoesNotContain(methods, m => m.Kind == ObtainKinds.Gift);
     }
 
     [Fact]

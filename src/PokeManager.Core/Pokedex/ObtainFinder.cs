@@ -149,9 +149,9 @@ internal sealed class ObtainFinder(SaveFile sav, GameStrings strings, string lan
                     Add(wild, encounter);
                 else if (encounter is EncounterStatic6 or EncounterStatic7)
                 {
-                    if (LocationOf(encounter) >= FirstEventLocation)
-                        isEvent = true;
-                    else
+                    // A static at a pseudo-location is an event distribution, not a place of the game, so it is no gift.
+                    // The only species with one (Magearna) is event only through its mystery gifts (see the test).
+                    if (LocationOf(encounter) < FirstEventLocation)
                         Add(gift, encounter);
                 }
                 else if (encounter is EncounterTrade6 or EncounterTrade7)
