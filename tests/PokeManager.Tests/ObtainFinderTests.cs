@@ -7,7 +7,7 @@ namespace PokeManager.Tests;
 /// <summary>How each species is obtained in the version of a save, from PKHeX's encounter data.</summary>
 public sealed class ObtainFinderTests
 {
-    private const int Bulbasaur = 1, Rattata = 19, Pikachu = 25, Raichu = 26, Pichu = 172, Chespin = 650, Skrelp = 690, Dragalge = 691, Clauncher = 692, Clawitzer = 693, Magearna = 801;
+    private const int Bulbasaur = 1, Rattata = 19, Raticate = 20, Pikachu = 25, Raichu = 26, Pichu = 172, Chespin = 650, Skrelp = 690, Dragalge = 691, Clauncher = 692, Clawitzer = 693, Magearna = 801;
 
     private static ObtainFinder For(GameVersion version, string language = "es") =>
         For(BlankSaveFile.Get(version, "Tester", LanguageID.Spanish), language);
@@ -141,6 +141,15 @@ public sealed class ObtainFinderTests
     public void Una_especie_sin_ningun_encuentro_ni_en_la_otra_version_no_esta_disponible()
     {
         var methods = X().Methods(Rattata);
+
+        Assert.Equal(ObtainKinds.Unavailable, Assert.Single(methods).Kind);
+    }
+
+    [Fact]
+    public void Una_evolucion_de_una_especie_no_disponible_en_la_version_tampoco_esta_disponible()
+    {
+        // Rattata is not obtainable in X, so "evolves from Rattata" would send the player nowhere.
+        var methods = X().Methods(Raticate);
 
         Assert.Equal(ObtainKinds.Unavailable, Assert.Single(methods).Kind);
     }

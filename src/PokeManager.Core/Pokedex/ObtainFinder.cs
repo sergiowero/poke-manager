@@ -76,7 +76,8 @@ internal sealed class ObtainFinder(SaveFile sav, GameStrings strings, string lan
         if (own.Trade.Count > 0)
             methods.Add(new ObtainMethod(ObtainKinds.Trade, own.Trade));
 
-        if (PreEvolution(species) is { } pre)
+        // Evolving only helps when the pre-evolution can itself be had in this version.
+        if (PreEvolution(species) is { } pre && Methods(pre).All(m => m.Kind != ObtainKinds.Unavailable))
             methods.Add(new ObtainMethod(ObtainKinds.Evolution, [], pre, SpeciesName(pre)));
 
         if (own.Egg)
