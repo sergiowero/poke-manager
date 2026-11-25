@@ -95,3 +95,6 @@ export async function runBackup(action: () => Promise<unknown>, done: MessageKey
   dispatch({ type: "backedUp", outcome });
   return outcome;
 }
+
+/** The queries derived from the open save: every edit of the save invalidates them so the views show its new state. */
+export const SAVE_QUERY_KEYS = ["info", "boxes", "box", "party", "matchup", "pokemon", "legality", "trainer", "inventory", "pokedex"] as const;

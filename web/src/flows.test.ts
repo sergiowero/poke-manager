@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { api, errorMessage } from "./api";
-import { backupFlow, importLabel, messagesReducer, runBackup, runSave, saveFlow, type Messages, type MessagesAction } from "./flows";
+import { SAVE_QUERY_KEYS, backupFlow, importLabel, messagesReducer, runBackup, runSave, saveFlow, type Messages, type MessagesAction } from "./flows";
 import { setCurrentLanguage } from "./i18n";
 import { errorNotice, noticeText, reloadedNotice, type Notice } from "./message";
 
@@ -137,5 +137,12 @@ describe("naming an imported backup", () => {
     expect(importLabel("", "Partida de Juan.zip")).toBe("Partida de Juan");
     expect(importLabel("   ", "copia.final.ZIP")).toBe("copia.final");
     expect(importLabel("", "sin-extension")).toBe("sin-extension");
+  });
+});
+
+describe("refresh after an edit of the save", () => {
+  test("AC-2: the Pokédex query is invalidated with the rest of what derives from the save", () => {
+    expect(SAVE_QUERY_KEYS).toContain("pokedex");
+    expect(SAVE_QUERY_KEYS).toContain("boxes");
   });
 });

@@ -477,6 +477,9 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .dex-card { display: flex; flex-direction: column; align-items: center; gap: .25rem; height: 100%; box-sizing: border-box; padding: .6rem .5rem; text-align: center; cursor: pointer; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); }
 .dex-card:hover, .dex-row:hover { border-color: var(--accent); background: var(--accent-soft); }
 .dex-card:focus-visible, .dex-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dex-caught { color: var(--ok-text); background: var(--ok-bg); border: 1px solid var(--ok); border-radius: 999px; padding: 0 .5rem; font-size: .75rem; font-weight: 600; }
+.dex-missing:not(:hover):not(:focus-visible) { opacity: .6; }
+.dex-missing .sprite { filter: grayscale(1); }
 .dex-number { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 .dex-name { font-weight: 600; }
 .dex-types, .dex-obtain { display: flex; flex-wrap: wrap; gap: .25rem; justify-content: center; }

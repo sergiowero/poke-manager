@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "./api";
 import { errorNotice, noticeText, reloadedNotice, type Notice } from "./message";
-import { messagesReducer, noMessages, runSave } from "./flows";
+import { messagesReducer, noMessages, runSave, SAVE_QUERY_KEYS } from "./flows";
 import type { SlotRef } from "./types";
 import { BoxView } from "./components/BoxView";
 import { BattleView } from "./components/BattleView";
@@ -65,7 +65,7 @@ export function App({ start = {} }: { start?: AppStart }) {
 
   /** Refreshes everything derived from the open save after an edit. */
   const refresh = useCallback(() => {
-    for (const key of ["info", "boxes", "box", "party", "matchup", "pokemon", "legality", "trainer", "inventory"])
+    for (const key of SAVE_QUERY_KEYS)
       void client.invalidateQueries({ queryKey: [key, saveId] });
     void client.invalidateQueries({ queryKey: ["games"] });
   }, [client, saveId]);

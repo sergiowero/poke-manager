@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
 import { useT } from "../I18nProvider";
-import { filterEntries, orderEntries, type DexMode } from "../pokedex";
+import { filterEntries, orderEntries, type CaptureFilter, type DexMode } from "../pokedex";
 import type { Meta } from "../types";
 import { ErrorBanner } from "./common";
 import { PokedexDetailPage } from "./PokedexDetail";
@@ -18,6 +18,7 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
   const [query, setQuery] = useState("");
   const [types, setTypes] = useState<number[]>([]);
   const [region, setRegion] = useState("");
+  const [capture, setCapture] = useState<CaptureFilter>("all");
   const [chosenMode, setMode] = useState<DexMode>("regional");
   const [view, setView] = useState<ViewMode>("cards");
   const [selected, setSelected] = useState<number | null>(null);
@@ -37,8 +38,8 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
   const mode: DexMode = hasRegional ? chosenMode : "national";
 
   const entries = useMemo(
-    () => (dex.data ? filterEntries(orderEntries(dex.data.entries, mode), { query, types, region }) : []),
-    [dex.data, mode, query, types, region],
+    () => (dex.data ? filterEntries(orderEntries(dex.data.entries, mode), { query, types, region, capture }) : []),
+    [dex.data, mode, query, types, region, capture],
   );
 
   if (selected !== null) {
@@ -87,6 +88,14 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
                 {dex.data.regions.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
               </select>
             </label>
+            <label>
+              {t("pokedex.captureLabel")}
+              <select className="dex-capture-filter" value={capture} aria-label={t("pokedex.captureLabel")} onChange={(event) => setCapture(event.target.value as CaptureFilter)}>
+                <option value="all">{t("pokedex.captureAll")}</option>
+                <option value="caught">{t("pokedex.captureCaught")}</option>
+                <option value="missing">{t("pokedex.captureMissing")}</option>
+              </select>
+            </label>
             <div className="dex-view-switch" role="group" aria-label={t("pokedex.viewLabel")}>
               {(["cards", "list"] as const).map((option) => (
                 <button
@@ -102,7 +111,7 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
             </div>
           </div>
           <TypeFilter className="dex-type-filter" types={meta.types} selected={types} onChange={setTypes} />
-          <p className="muted small dex-count">{t("pokedex.count", { shown: entries.length, total: dex.data.entries.length })}</p>
+          <p className="muted small dex-count">{t("pokedex.count", { shown: entries.length, total: dex.data.entries.length, caught: dex.data.caughtCount })}</p>
           {entries.length === 0 ? (
             <p className="muted dex-empty" role="status">{t("pokedex.empty")}</p>
           ) : (
