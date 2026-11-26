@@ -3,15 +3,16 @@ import { browserRouter, memoryRouter, type HistoryWindow } from "./useRoute";
 
 /** A window with a working history stack, whose back() fires popstate like a browser does. */
 function fakeWindow(initial: string) {
-  const entries: { path: string; state: unknown }[] = [{ path: initial, state: null }];
+  const split = (url: string) => { const at = url.indexOf("?"); return at < 0 ? { path: url, search: "" } : { path: url.slice(0, at), search: url.slice(at) }; };
+  const entries: { path: string; search: string; state: unknown }[] = [{ ...split(initial), state: null }];
   let index = 0;
   const popstate = new Set<() => void>();
   const win: HistoryWindow = {
-    location: { get pathname() { return entries[index].path; } } as { pathname: string },
+    location: { get pathname() { return entries[index].path; }, get search() { return entries[index].search; } } as { pathname: string; search: string },
     history: {
       get state() { return entries[index].state; },
-      pushState: (state, _title, url) => { entries.splice(index + 1, Infinity, { path: url, state }); index++; },
-      replaceState: (state, _title, url) => { entries[index] = { path: url, state }; },
+      pushState: (state, _title, url) => { entries.splice(index + 1, Infinity, { ...split(url), state }); index++; },
+      replaceState: (state, _title, url) => { entries[index] = { ...split(url), state }; },
       back: () => { index--; popstate.forEach((listener) => listener()); },
     },
     addEventListener: (_type, listener) => { popstate.add(listener); },
@@ -59,5 +60,32 @@ describe("navegación sobre el historial del navegador", () => {
     router.push("/battle");
     expect(router.entries).toEqual(["/", "/boxes", "/battle"]);
     expect(router.previous()).toBe("/boxes");
+  });
+});
+
+describe("parámetro de la URL", () => {
+  test("AC-7: el router del navegador expone la query y replace con la ruta canónica la quita sin añadir entrada", () => {
+    const { win, entries } = fakeWindow("/pokedex/25?game=g1");
+    const router = browserRouter(win);
+    expect(router.path()).toBe("/pokedex/25");
+    expect(router.search()).toBe("?game=g1");
+    router.replace(router.path());
+    expect(router.search()).toBe("");
+    expect(router.path()).toBe("/pokedex/25");
+    expect(entries()).toEqual(["/pokedex/25"]);
+  });
+
+  test("AC-7: el router en memoria separa la query de la ruta y replace con la ruta canónica la quita sin añadir entrada", () => {
+    const router = memoryRouter("/pokedex/25?game=g1");
+    expect(router.path()).toBe("/pokedex/25");
+    expect(router.search()).toBe("?game=g1");
+    router.replace(router.path());
+    expect(router.search()).toBe("");
+    expect(router.entries).toEqual(["/pokedex/25"]);
+  });
+
+  test("AC-9: una URL sin query tiene la búsqueda vacía", () => {
+    expect(browserRouter(fakeWindow("/pokedex/25").win).search()).toBe("");
+    expect(memoryRouter("/boxes").search()).toBe("");
   });
 });

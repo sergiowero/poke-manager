@@ -154,4 +154,41 @@ describe("rutas de las vistas de la app", () => {
     const { router } = await mountApp("/pokedex/abc", "s1");
     expect(router.entries).toEqual(["/boxes"]);
   });
+
+  test("AC-6: una pestaña nueva en /pokedex/25?game=g1 abre g1 sin recargar y muestra la entrada de la especie 25", async () => {
+    const calls: [string, boolean | undefined][] = [];
+    Object.assign(api, { open: async (id: string, reload?: boolean) => { calls.push([id, reload]); return { id, info: info() }; } });
+    const detailCalls: [string, number][] = [];
+    Object.assign(api, { pokedexDetail: async (id: string, species: number) => { detailCalls.push([id, species]); return new Promise(() => {}); } });
+    const { view, router } = await mountApp("/pokedex/25?game=g1", null);
+    expect(calls).toEqual([["g1", false]]);
+    expect(shows(view, "section.pokedex")).toBe(true);
+    expect(detailCalls).toContainEqual(["g1", 25]);
+    expect(router.path()).toBe("/pokedex/25");
+  });
+
+  test("AC-7: tras abrir la partida del parámetro la URL queda en /pokedex/25 sin el parámetro y sin entradas nuevas", async () => {
+    const { router } = await mountApp("/pokedex/25?game=g1", null);
+    expect(router.path()).toBe("/pokedex/25");
+    expect(router.search()).toBe("");
+    expect(router.entries).toEqual(["/pokedex/25"]);
+  });
+
+  test("AC-8: si la partida del parámetro no existe se muestra la lista de partidas con el error de apertura", async () => {
+    Object.assign(api, { open: async () => { throw new Error("No existe la partida X"); } });
+    const { view, router } = await mountApp("/pokedex/25?game=X", null);
+    expect(view.text).toContain("Abrir");
+    expect(view.text).toContain("No existe la partida X");
+    expect(shows(view, "nav.views")).toBe(false);
+    expect(router.search()).toBe("");
+  });
+
+  test("AC-9: sin parámetro game no se abre ninguna partida y se muestra la lista", async () => {
+    let opened = 0;
+    Object.assign(api, { open: async () => { opened++; return { id: "s1", info: info() }; } });
+    const { view } = await mountApp("/pokedex/25", null);
+    expect(opened).toBe(0);
+    expect(view.text).toContain("Abrir");
+    expect(shows(view, "nav.views")).toBe(false);
+  });
 });

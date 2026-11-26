@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "./api";
 import { errorNotice, noticeText, reloadedNotice, type Notice } from "./message";
@@ -13,7 +13,7 @@ import { BackupsView, GameList, InventoryView, TrainerView } from "./components/
 import { ErrorBanner, NoticeBanner } from "./components/common";
 import { LanguageSelect, useI18n } from "./I18nProvider";
 import type { MessageKey } from "./i18n";
-import type { View } from "./routes";
+import { gameFromSearch, type View } from "./routes";
 import { RouterContext, useRoute, useRouter } from "./useRoute";
 
 const VIEWS: { id: View; label: MessageKey }[] = [
@@ -44,6 +44,7 @@ export function App({ start = {} }: { start?: AppStart }) {
 
 function AppScreen({ start }: { start: AppStart }) {
   const { route, navigate, correct } = useRoute();
+  const router = useRouter();
   const { t, language } = useI18n();
   const client = useQueryClient();
   const [saveId, setSaveId] = useState<string | null>(start.saveId ?? null);
@@ -100,6 +101,20 @@ function AppScreen({ start }: { start: AppStart }) {
       messages({ type: "error", error: errorNotice(e) });
     }
   };
+
+  /** A link from another tab names the game to open (`?game=`): open it without reloading from disk, then keep only the canonical path. */
+  const fromLink = useRef(false);
+  useEffect(() => {
+    if (fromLink.current) return;
+    fromLink.current = true;
+    const gameId = gameFromSearch(router.search());
+    if (!gameId) return;
+    const dropParameter = () => router.replace(router.path());
+    if (saveId) dropParameter();
+    else void open(gameId).finally(dropParameter);
+    // Only the first render decides; later changes of the URL are the app's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const close = () => {
     clearMessages();

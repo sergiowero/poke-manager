@@ -30,3 +30,12 @@ export function formatRoute(route: Route): string {
   if (route.view === null) return "/";
   return route.view === "pokedex" && route.species !== null ? `/pokedex/${route.species}` : `/${route.view}`;
 }
+
+/** The Pokédex entry of a species (never a form) for a game, as a link that can open in another tab. */
+export const pokedexEntryUrl = (species: number, gameId: string): string =>
+  `${formatRoute({ view: "pokedex", species })}?${new URLSearchParams({ game: gameId }).toString().replace(/\+/g, "%20")}`;
+
+/** The game a URL asks to open (its `game` parameter), if any. */
+export function gameFromSearch(search: string): string | null {
+  return new URLSearchParams(search).get("game") || null;
+}

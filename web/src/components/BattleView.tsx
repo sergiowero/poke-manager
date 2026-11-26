@@ -84,6 +84,7 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
             level={level}
             onLevelChange={setLevel}
             onSelect={(species, form) => setSelection({ species, form })}
+            gameId={saveId}
             t={t}
           />
         )}

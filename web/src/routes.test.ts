@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatRoute, parseRoute } from "./routes";
+import { formatRoute, gameFromSearch, parseRoute, pokedexEntryUrl } from "./routes";
 
 describe("rutas del navegador", () => {
   test("AC-1: cada ruta válida se interpreta como su vista y vuelve a formatearse igual", () => {
@@ -22,5 +22,20 @@ describe("rutas del navegador", () => {
   test("una barra final no cambia la vista", () => {
     expect(parseRoute("/pokedex/")).toEqual({ view: "pokedex", species: null });
     expect(parseRoute("/pokedex/25/")).toEqual({ view: "pokedex", species: 25 });
+  });
+});
+
+describe("enlace a la entrada de la Pokédex", () => {
+  test("AC-1: la URL lleva la especie sin ceros a la izquierda y el id de la partida", () => {
+    expect(pokedexEntryUrl(25, "g1")).toBe("/pokedex/25?game=g1");
+    expect(pokedexEntryUrl(1, "a b&c")).toBe("/pokedex/1?game=a%20b%26c");
+  });
+
+  test("AC-6: el parámetro game se lee de la query; sin él no hay partida", () => {
+    expect(gameFromSearch("?game=g1")).toBe("g1");
+    expect(gameFromSearch("?x=1&game=a%20b")).toBe("a b");
+    expect(gameFromSearch("")).toBeNull();
+    expect(gameFromSearch("?game=")).toBeNull();
+    expect(gameFromSearch("?other=1")).toBeNull();
   });
 });

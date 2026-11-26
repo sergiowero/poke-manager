@@ -192,6 +192,7 @@
   "battle.sectionDefenses": "Weaknesses and strengths",
   "battle.sectionStats": "Stats",
   "battle.family": "Evolution family",
+  "battle.openPokedex": "Open the Pokédex entry of {name} (in a new tab)",
   "battle.weaknesses": "Weaknesses",
   "battle.strengths": "Strengths",
   "battle.none": "None",
