@@ -153,6 +153,23 @@ public sealed class PokedexApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_API_propaga_la_forma_pedida_y_una_forma_inexistente_de_Charizard_responde_la_base_no_la_mega()
+    {
+        await OpenSave();
+        var baseForm = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/6");
+        var mega = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/6?form=1");
+
+        var missing = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/6?form=99");
+
+        Assert.Equal(1, mega.Form);
+        Assert.NotEqual(baseForm.BaseStats, mega.BaseStats);
+        Assert.Equal(0, missing.Form);
+        Assert.Equal(baseForm.BaseStats, missing.BaseStats);
+        Assert.Equal(baseForm.SpriteKey, missing.SpriteKey);
+        Assert.Equal(baseForm.FormName, missing.FormName);
+    }
+
+    [Fact]
     public async Task El_detalle_de_Eevee_trae_la_familia_con_etapas_miembros_y_condiciones_sin_modificar_la_partida()
     {
         await OpenSave();

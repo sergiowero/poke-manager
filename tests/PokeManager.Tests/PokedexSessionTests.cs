@@ -253,6 +253,27 @@ public sealed class PokedexSessionTests : IDisposable
     }
 
     [Fact]
+    public void Una_forma_inexistente_de_una_especie_con_formas_devuelve_la_base_y_no_la_megaevolucion_ya_cacheada()
+    {
+        var session = X("en");
+        var baseForm = session.GetPokedexDetail(Charizard)!;
+        var mega = session.GetPokedexDetail(Charizard, 1)!;
+
+        var missing = session.GetPokedexDetail(Charizard, 99)!;
+        var negative = session.GetPokedexDetail(Charizard, -3)!;
+
+        Assert.NotEqual(baseForm.BaseStats, mega.BaseStats);
+        foreach (var detail in new[] { missing, negative })
+        {
+            Assert.Equal(0, detail.Form);
+            Assert.Equal(baseForm.FormName, detail.FormName);
+            Assert.Equal(baseForm.SpriteKey, detail.SpriteKey);
+            Assert.Equal(baseForm.BaseStats, detail.BaseStats);
+            Assert.Equal(baseForm.Types.Select(t => t.Name), detail.Types.Select(t => t.Name));
+        }
+    }
+
+    [Fact]
     public void Pedir_el_mismo_detalle_con_distintos_niveles_devuelve_los_rangos_de_cada_nivel_sin_marcar_la_partida()
     {
         var session = X();
