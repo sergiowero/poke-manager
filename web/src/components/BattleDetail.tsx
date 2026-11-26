@@ -9,6 +9,7 @@ import { DangerPill } from "./DangerPill";
 import { EvolutionFamily } from "./EvolutionFamily";
 import { PokemonSprite, TypeBadge, descriptionTitle } from "./common";
 import { MoveStatsCells } from "./MoveStatsInfo";
+import { pokedexEntryUrl } from "../routes";
 
 type T = (key: MessageKey, params?: Params) => string;
 
@@ -72,20 +73,28 @@ interface BattleDetailProps {
   onLevelChange: (level: number) => void;
   /** Open another species/form (family member click or the Forma select). The level is kept by the caller. */
   onSelect: (species: number, form: number) => void;
+  /** The open game; the Pokédex link carries it so the new tab opens the same game. */
+  gameId: string;
   t: T;
 }
 
 /** Detail of the selected species: every section sits in its own box, two per row, the ranking last across the full width. */
-export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, t }: BattleDetailProps) {
+export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, gameId, t }: BattleDetailProps) {
   const { target } = data;
+  const entryUrl = pokedexEntryUrl(target.species, gameId);
+  const entryLabel = t("battle.openPokedex", { name: target.speciesName });
   return (
     <div className="battle-sections">
       <SectionBox label={t("battle.sectionData")}>
         <div className="battle-target">
-          <PokemonSprite spriteKey={target.spriteKey} label={target.speciesName} size={112} />
+          <a className="battle-target-link" href={entryUrl} target="_blank" rel="noopener noreferrer" aria-label={entryLabel} title={entryLabel}>
+            <PokemonSprite spriteKey={target.spriteKey} label={target.speciesName} size={112} />
+          </a>
           <div className="battle-target-info">
             <h2>
-              {target.speciesName}
+              <a className="battle-target-link" href={entryUrl} target="_blank" rel="noopener noreferrer" aria-label={entryLabel} title={entryLabel}>
+                {target.speciesName}
+              </a>
               {target.formName && <span className="muted"> · {target.formName}</span>}
             </h2>
             <div className="battle-types">

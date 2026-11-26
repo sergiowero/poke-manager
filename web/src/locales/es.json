@@ -192,6 +192,7 @@
   "battle.sectionDefenses": "Debilidades y fortalezas",
   "battle.sectionStats": "Estadísticas",
   "battle.family": "Familia evolutiva",
+  "battle.openPokedex": "Abrir la entrada de {name} en la Pokédex (en una pestaña nueva)",
   "battle.weaknesses": "Debilidades",
   "battle.strengths": "Fortalezas",
   "battle.none": "Ninguna",

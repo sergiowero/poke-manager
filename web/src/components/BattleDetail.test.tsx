@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { translate } from "../i18n";
+import { catalogs, translate } from "../i18n";
 import type { MessageKey, Params } from "../i18n";
 import type { Matchup, MatchupEntry } from "../types";
 import { BattleControls, BattleDetail } from "./BattleDetail";
@@ -91,7 +91,7 @@ describe("battle controls", () => {
 describe("battle detail sections", () => {
   test("header, defenses, stats, family and ranking each live in their own labelled box", () => {
     const html = renderToStaticMarkup(
-      <BattleDetail data={matchup} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={t} />,
+      <BattleDetail data={matchup} statNames={statNames} level={50} onLevelChange={() => {}} gameId="g1" onSelect={() => {}} t={t} />,
     );
     const boxes = [...html.matchAll(/<section class="battle-box[^"]*"[^>]*aria-label="([^"]+)"/g)].map((match) => match[1]);
     expect(boxes).toEqual(["Datos del Pokémon", "Debilidades y fortalezas", "Estadísticas", "Familia evolutiva", "Mejor opción de tu equipo"]);
@@ -99,7 +99,7 @@ describe("battle detail sections", () => {
 
   test("the form select sits inside the header box, after the level control", () => {
     const html = renderToStaticMarkup(
-      <BattleDetail data={matchup} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={t} />,
+      <BattleDetail data={matchup} statNames={statNames} level={50} onLevelChange={() => {}} gameId="g1" onSelect={() => {}} t={t} />,
     );
     const header = html.slice(html.indexOf('aria-label="Datos del Pokémon"'), html.indexOf('aria-label="Debilidades y fortalezas"'));
     expect(header.indexOf("<select")).toBeGreaterThan(header.indexOf("Nivel"));
@@ -120,7 +120,7 @@ describe("battle detail family", () => {
 
   test("family members are buttons and only the one being looked at is aria-pressed", () => {
     const html = renderToStaticMarkup(
-      <BattleDetail data={withFamily} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={t} />,
+      <BattleDetail data={withFamily} statNames={statNames} level={50} onLevelChange={() => {}} gameId="g1" onSelect={() => {}} t={t} />,
     );
     const family = html.slice(html.indexOf('<ol class="battle-family"'), html.indexOf("</ol>", html.indexOf('<ol class="battle-family"')));
     const buttons = [...family.matchAll(/<button[^>]*>/g)].map((match) => match[0]);
@@ -131,7 +131,7 @@ describe("battle detail family", () => {
 
   test("clicking a family member reports its species and form to onSelect", () => {
     const selected: [number, number][] = [];
-    const tree = BattleDetail({ data: withFamily, statNames, level: 50, onLevelChange: () => {}, onSelect: (species, form) => selected.push([species, form]), t });
+    const tree = BattleDetail({ data: withFamily, statNames, level: 50, onLevelChange: () => {}, onSelect: (species, form) => selected.push([species, form]), gameId: "g1", t });
     const family = findElements(tree, (element) => element.type === EvolutionFamily)[0] as ReactElement<{ onSelect?: (species: number, form: number) => void }>;
     expect(family.props.onSelect).toBeDefined();
     family.props.onSelect!(38, 1);
@@ -159,7 +159,7 @@ const member = (slot: number, tier: MatchupEntry["tier"], score: number, defense
 
 const render = (ranking: MatchupEntry[]) =>
   renderToStaticMarkup(
-    <BattleDetail data={{ ...matchup, ranking }} statNames={statNames} level={50} onLevelChange={() => {}} onSelect={() => {}} t={t} />,
+    <BattleDetail data={{ ...matchup, ranking }} statNames={statNames} level={50} onLevelChange={() => {}} gameId="g1" onSelect={() => {}} t={t} />,
   );
 
 const rows = (html: string) => html.slice(html.indexOf('class="battle-ranking"')).split('<li class="battle-row').slice(1);
@@ -324,5 +324,89 @@ describe("battle detail styles", () => {
 
   test("the controls container is a column", () => {
     expect(rule(".battle-controls")).toContain("flex-direction: column");
+  });
+});
+
+
+describe("enlace a la entrada de la Pokédex", () => {
+  const pikachu = {
+    ...matchup,
+    target: { ...matchup.target, species: 25, speciesName: "Pikachu", form: 0, formName: null, forms: [{ form: 0, name: "Normal" }] },
+  } as unknown as Matchup;
+  const draw = (data: Matchup) => BattleDetail({ data, statNames, level: 50, onLevelChange: () => {}, onSelect: () => {}, gameId: "g1", t });
+  const links = (tree: unknown) => findElements(tree, (element) => element.type === "a") as ReactElement<Record<string, unknown>>[];
+  const dataBox = (html: string) => html.slice(html.indexOf('aria-label="Datos del Pokémon"'), html.indexOf('aria-label="Debilidades y fortalezas"'));
+
+  test("AC-1: el sprite y el nombre del elegido son enlaces a /pokedex/25?game=g1 en una pestaña nueva", () => {
+    const anchors = links(draw(pikachu));
+    expect(anchors).toHaveLength(2);
+    for (const anchor of anchors) {
+      expect(anchor.props.href).toBe("/pokedex/25?game=g1");
+      expect(anchor.props.target).toBe("_blank");
+      expect(anchor.props.rel).toContain("noopener");
+    }
+    const [sprite, name] = anchors.map((anchor) => renderToStaticMarkup(anchor));
+    expect(sprite).toContain("sprite");
+    expect(name).toContain("Pikachu");
+  });
+
+  test("AC-2: con una forma alternativa el enlace apunta a la especie sin forma y la forma sigue junto al nombre", () => {
+    const raichu = {
+      ...matchup,
+      target: { ...matchup.target, species: 26, speciesName: "Raichu", form: 1, formName: "Alola" },
+    } as unknown as Matchup;
+    const tree = draw(raichu);
+    for (const anchor of links(tree)) expect(anchor.props.href).toBe("/pokedex/26?game=g1");
+    const header = dataBox(renderToStaticMarkup(tree));
+    expect(header).toContain("Raichu");
+    expect(header).toContain("Alola");
+    const name = renderToStaticMarkup(links(tree)[1]);
+    expect(name).not.toContain("Alola");
+  });
+
+  test("AC-3: pulsar el enlace no dispara navegación dentro de la app ni cambia nivel, forma o selección", () => {
+    const calls: string[] = [];
+    const tree = BattleDetail({
+      data: pikachu, statNames, level: 50, gameId: "g1", t,
+      onLevelChange: () => calls.push("level"), onSelect: () => calls.push("select"),
+    });
+    for (const anchor of links(tree)) {
+      expect(anchor.props.onClick).toBeUndefined();
+      expect(anchor.props.onMouseDown).toBeUndefined();
+    }
+    expect(calls).toEqual([]);
+  });
+
+  test("AC-4: el ranking y la familia no llevan enlaces a la Pokédex; los miembros de la familia siguen siendo botones", () => {
+    const withTeam = {
+      ...pikachu,
+      target: {
+        ...pikachu.target,
+        family: [{ stage: 0, members: [{ species: 25, form: 0, speciesName: "Pikachu", formName: null, spriteKey: "unknown" }] }],
+      },
+      ranking: [{
+        slot: 1, nickname: null, speciesName: "Charmander", spriteKey: "unknown", level: 12, tier: "neutral",
+        stats: [1, 1, 1, 1, 1, 1], types: [], bestMove: null, defenseFactor: 1,
+      }],
+    } as unknown as Matchup;
+    const html = renderToStaticMarkup(draw(withTeam) as ReactElement);
+    expect(html).toContain("battle-row");
+    expect(html.match(/<a /g)).toHaveLength(2);
+    expect(dataBox(html).match(/<a /g)).toHaveLength(2);
+    expect(html).toContain('<button');
+  });
+
+  test("AC-5: el enlace tiene nombre accesible y título traducidos en todos los idiomas", () => {
+    for (const language of Object.keys(catalogs) as (keyof typeof catalogs)[]) {
+      expect(catalogs[language]["battle.openPokedex"]).toBeTruthy();
+      const label = translate(language, "battle.openPokedex", { name: "Pikachu" });
+      expect(label).toContain("Pikachu");
+      const tr = (key: MessageKey, params?: Params) => translate(language, key, params);
+      const tree = BattleDetail({ data: pikachu, statNames, level: 50, onLevelChange: () => {}, onSelect: () => {}, gameId: "g1", t: tr });
+      for (const anchor of links(tree)) {
+        expect(anchor.props["aria-label"]).toBe(label);
+        expect(anchor.props.title).toBe(label);
+      }
+    }
   });
 });
