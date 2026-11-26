@@ -144,7 +144,8 @@ public sealed partial class SaveSession
             form,
             FormName((ushort)species, form),
             DefaultPokedexLevel,
-            []);
+            [],
+            BuildDefenses(TypeChart.ForGeneration(_sav.Generation), options.Types));
     }
 
     private RecommendationDto Recommend(int species, byte form, SpeciesOptions options)

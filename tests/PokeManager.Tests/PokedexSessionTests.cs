@@ -244,6 +244,43 @@ public sealed class PokedexSessionTests : IDisposable
     }
 
     [Fact]
+    public void The_defenses_of_a_species_are_its_defensive_profile_and_equal_the_one_of_the_battle_target()
+    {
+        var session = UltraSun("es");
+
+        var defenses = session.GetPokedexDetail(Charizard)!.Defenses;
+
+        double Of(int type) => Assert.Single(defenses, d => d.Type == type).Multiplier;
+        Assert.Equal(4, Of(TypeChart.Rock));
+        Assert.Equal(2, Of(TypeChart.Water));
+        Assert.Equal(2, Of(TypeChart.Electric));
+        Assert.Equal(0.5, Of(TypeChart.Fire));
+        Assert.Equal(0.25, Of(TypeChart.Bug));
+        Assert.Equal(0.25, Of(TypeChart.Grass));
+        Assert.Equal(0, Of(TypeChart.Ground));
+        Assert.DoesNotContain(defenses, d => d.Multiplier == 1);
+        Assert.Equal("Roca", defenses.Single(d => d.Type == TypeChart.Rock).Name);
+        Assert.Equal(session.GetMatchup(Charizard, 0, 50).Target.Defenses, defenses);
+    }
+
+    [Fact]
+    public void The_defenses_of_a_form_with_different_types_are_computed_from_the_types_of_that_form()
+    {
+        var session = UltraSun();
+        var baseForm = session.GetPokedexDetail(Charizard)!;
+
+        var mega = session.GetPokedexDetail(Charizard, 1)!;
+
+        double Of(int type) => Assert.Single(mega.Defenses, d => d.Type == type).Multiplier;
+        Assert.Equal([TypeChart.Fire, TypeChart.Dragon], mega.Types.Select(t => t.Id));
+        Assert.Equal(2, Of(TypeChart.Dragon));
+        Assert.Equal(2, Of(TypeChart.Rock));
+        Assert.Equal(2, Of(TypeChart.Ground));
+        Assert.NotEqual(baseForm.Defenses, mega.Defenses);
+        Assert.Equal(session.GetMatchup(Charizard, 1, 50).Target.Defenses, mega.Defenses);
+    }
+
+    [Fact]
     public void Una_forma_que_la_especie_no_tiene_en_el_juego_cae_a_la_forma_base()
     {
         var detail = X().GetPokedexDetail(Pikachu, 99)!;

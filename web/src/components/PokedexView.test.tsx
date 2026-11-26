@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -56,6 +57,10 @@ const detailOf = (language: Language): PokedexDetail => ({
   formName: "",
   level: 50,
   statRanges: [[160, 250], [60, 130], [60, 130], [56, 120], [56, 120], [48, 110]].map(([min, max]) => ({ min, max })),
+  defenses: [
+    { type: 9, name: "Fuego", multiplier: 2 }, { type: 14, name: "Hielo", multiplier: 2 },
+    { type: 10, name: "Agua", multiplier: 0.5 }, { type: 4, name: "Tierra", multiplier: 0 },
+  ],
   obtain: [
     { kind: "gift", locations: [{ id: 6, name: "Ruta 1", minLevel: 5, maxLevel: 5 }], fromSpecies: null, fromSpeciesName: null, version: null },
     { kind: "evolution", locations: [], fromSpecies: 25, fromSpeciesName: "Pikachu", version: null },
@@ -116,7 +121,10 @@ function mount(language: Language = "es", data: Pokedex = dex, router: Router = 
       ...(familyOverride ? { family: familyOverride } : {}),
       ...(withMega ? { forms: MEGA_FORMS } : {}),
       form: withMega ? form : 0, formName: mega ? "Mega Rowlet" : "", level, statRanges: rangesAt(level),
-      ...(mega ? { spriteKey: "mega", types: [FAIRY], baseStats: [78, 100, 100, 100, 100, 100] } : {}),
+      ...(mega ? {
+        spriteKey: "mega", types: [FAIRY], baseStats: [78, 100, 100, 100, 100, 100],
+        defenses: [{ type: 3, name: "Veneno", multiplier: 2 }, { type: 8, name: "Acero", multiplier: 2 }, { type: 15, name: "Dragón", multiplier: 0 }],
+      } : {}),
     };
   }) as typeof api.pokedexDetail;
   currentLanguage = language;
@@ -465,6 +473,72 @@ describe("level and form selectors of the species page", () => {
     expect(classes("section.dex-family")).not.toContain("battle-box-wide");
     expect(classes("section.dex-obtain-section")).not.toContain("battle-box-wide");
     expect(classes("section.dex-recommendation")).toContain("battle-box-wide");
+  });
+});
+
+describe("weaknesses and strengths of the species page", () => {
+  const detailPage = (c: FakeNode) => c.querySelector("div.dex-detail")!;
+  const box = (c: FakeNode) => detailPage(c).querySelector("section.dex-defenses")!;
+  const formSelect = (c: FakeNode) => detailPage(c).querySelector("div.battle-controls")!.querySelector("select")!;
+  const openRowlet = async () => {
+    const mounted = mount("es");
+    act(() => click(mounted.container, mounted.container.querySelector("div.dex-card")!));
+    await flush();
+    return mounted;
+  };
+  /** Type badges of each group, by the label of the group (×4, ×2, ×0.5, ×0.25, ×0); empty groups read "Ninguna". */
+  const groups = (c: FakeNode) => Object.fromEntries(
+    box(c).querySelectorAll("div.battle-defense-group").map((g) => [g.querySelector("dt")!.text, g.querySelector("dd")!.text]),
+  );
+
+  test("AC-4: a section labelled «Debilidades y fortalezas» lists the weaknesses and strengths with a badge per type and None in empty groups", async () => {
+    const { container } = await openRowlet();
+    expect(box(container).attributes["aria-label"]).toBe("Debilidades y fortalezas");
+    expect(box(container).querySelectorAll("section.battle-defense-section").map((s) => s.attributes["aria-label"])).toEqual(["Debilidades", "Fortalezas"]);
+    expect(box(container).querySelectorAll(".type-badge").length).toBe(4);
+    expect(groups(container)).toEqual({ "×4": "Ninguna", "×2": "FuegoHielo", "×0.5": "Agua", "×0.25": "Ninguna", "×0": "Tierra" });
+  });
+
+  test("AC-4: the groups are the same ones the Battle tab shows, in English too", async () => {
+    const { container, render } = await openRowlet();
+    render("en");
+    await flush();
+    expect(box(container).attributes["aria-label"]).toBe("Weaknesses and strengths");
+    expect(groups(container)["×4"]).toBe("None");
+  });
+
+  test("AC-5: stats and weaknesses-and-strengths share one column container right after the data box, stats first, and none is a full-width box", async () => {
+    const { container } = await openRowlet();
+    const page = detailPage(container);
+    const column = page.querySelector("div.dex-column")!;
+    expect(page.childNodes[page.childNodes.indexOf(page.querySelector("section.dex-data")!) + 1]).toBe(column);
+    expect(column.childNodes.map((n) => n.attributes.class.split(" ").find((c) => c.startsWith("dex-")))).toEqual(["dex-stats", "dex-defenses"]);
+    for (const selector of ["section.dex-data", "section.dex-stats", "section.dex-defenses"]) {
+      expect(page.querySelector(selector)!.attributes.class.split(" ")).not.toContain("battle-box-wide");
+    }
+    expect(page.querySelector("section.dex-family")!.parentNode).toBe(page);
+    expect(page.querySelector("section.dex-obtain-section")!.parentNode).toBe(page);
+    expect(page.querySelector("section.dex-recommendation")!.attributes.class.split(" ")).toContain("battle-box-wide");
+  });
+
+  test("AC-6: choosing another form with different types shows the profile of that form", async () => {
+    withMega = true;
+    const { container } = await openRowlet();
+    expect(groups(container)["×2"]).toBe("FuegoHielo");
+
+    act(() => typeInto(formSelect(container), "1"));
+    await flush();
+
+    expect(groups(container)).toEqual({ "×4": "Ninguna", "×2": "VenenoAcero", "×0.5": "Ninguna", "×0.25": "Ninguna", "×0": "Dragón" });
+  });
+
+  test("AC-7: the page boxes stack in one column below 800 px, and the right column stacks stats over weaknesses", () => {
+    const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+    const rule = (selector: string) => css.split("\n").find((line) => line.startsWith(`${selector} {`)) ?? "";
+    expect(rule(".dex-column")).toMatch(/display: flex; flex-direction: column;/);
+    expect(rule(".dex-column")).toContain("min-width: 0");
+    const media = css.split("\n").find((line) => line.startsWith("@media (max-width: 800px)") && line.includes(".dex-detail")) ?? "";
+    expect(media).toMatch(/\.dex-detail \{ grid-template-columns: 1fr;/);
   });
 });
 

@@ -2,7 +2,7 @@ import type { MessageKey, Params } from "../i18n";
 import { useT } from "../I18nProvider";
 import { formatNumber, levelRange } from "../pokedex";
 import type { ObtainMethod, PokedexDetail as Detail } from "../types";
-import { BattleControls } from "./BattleDetail";
+import { BattleControls, DefenseProfile } from "./BattleDetail";
 import { EvolutionFamily } from "./EvolutionFamily";
 import { MoveCard } from "./MoveCard";
 import { PokemonSprite, TypeBadge } from "./common";
@@ -93,25 +93,31 @@ export function PokedexDetailPage({ detail, statNames, level, onLevelChange, onF
         )}
       </section>
 
-      <section className="battle-box dex-stats" aria-label={t("pokedex.stats")}>
-        <h3>{t("pokedex.stats")}</h3>
-        <div className="battle-stats-scroll"><table className="battle-stats">
-          <thead>
-            <tr><th>{t("battle.statsStat")}</th><th>{t("battle.statsBase")}</th><th>{t("battle.statsMin", { level: detail.level })}</th><th>{t("battle.statsMax")}</th></tr>
-          </thead>
-          <tbody>
-            {detail.baseStats.map((value, index) => (
-              <tr key={index}>
-                <th scope="row">{stat(index)}</th>
-                <td>{value}</td>
-                <td>{detail.statRanges[index]?.min}</td>
-                <td>{detail.statRanges[index]?.max}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
-        <p className="muted small">{t("battle.rangeHint")}</p>
-      </section>
+      <div className="dex-column">
+        <section className="battle-box dex-stats" aria-label={t("pokedex.stats")}>
+          <h3>{t("pokedex.stats")}</h3>
+          <div className="battle-stats-scroll"><table className="battle-stats">
+            <thead>
+              <tr><th>{t("battle.statsStat")}</th><th>{t("battle.statsBase")}</th><th>{t("battle.statsMin", { level: detail.level })}</th><th>{t("battle.statsMax")}</th></tr>
+            </thead>
+            <tbody>
+              {detail.baseStats.map((value, index) => (
+                <tr key={index}>
+                  <th scope="row">{stat(index)}</th>
+                  <td>{value}</td>
+                  <td>{detail.statRanges[index]?.min}</td>
+                  <td>{detail.statRanges[index]?.max}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+          <p className="muted small">{t("battle.rangeHint")}</p>
+        </section>
+
+        <section className="battle-box dex-defenses" aria-label={t("battle.sectionDefenses")}>
+          <DefenseProfile defenses={detail.defenses} t={t} />
+        </section>
+      </div>
 
       <section className="battle-box dex-family" aria-label={t("pokedex.sectionEvolution")}>
         <h3>{t("pokedex.sectionEvolution")}</h3>

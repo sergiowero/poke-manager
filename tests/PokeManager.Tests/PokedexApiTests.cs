@@ -143,6 +143,24 @@ public sealed class PokedexApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_pokedex_detail_includes_the_localized_defensive_profile_of_the_form_without_neutral_multipliers()
+    {
+        await OpenSave();
+
+        var detail = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/6");
+        var mega = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/6?form=1");
+
+        var rock = Assert.Single(detail.Defenses, d => d.Type == 5);
+        Assert.Equal(4, rock.Multiplier);
+        Assert.Equal("Roca", rock.Name);
+        Assert.Equal(0, Assert.Single(detail.Defenses, d => d.Type == 4).Multiplier);
+        Assert.DoesNotContain(detail.Defenses, d => d.Multiplier == 1);
+        Assert.Equal(2, Assert.Single(mega.Defenses, d => d.Type == 15).Multiplier);
+        Assert.DoesNotContain(mega.Defenses, d => d.Multiplier == 4);
+        Assert.False((await Get<SaveInfo>($"/api/saves/{_game}")).Dirty);
+    }
+
+    [Fact]
     public async Task Una_forma_que_la_especie_no_tiene_responde_la_forma_base()
     {
         await OpenSave();

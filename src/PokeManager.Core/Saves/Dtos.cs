@@ -357,4 +357,5 @@ public sealed record PokedexDetail(
     int Form,
     string FormName,
     int Level,
-    IReadOnlyList<StatRangeDto> StatRanges);
+    IReadOnlyList<StatRangeDto> StatRanges,
+    IReadOnlyList<TypeMultiplier> Defenses);

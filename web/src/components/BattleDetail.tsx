@@ -146,7 +146,8 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, 
   );
 }
 
-function DefenseProfile({ defenses, t }: { defenses: TypeMultiplier[]; t: T }) {
+/** The weaknesses and strengths groups of a defensive profile; shared with the species page of the Pokédex. */
+export function DefenseProfile({ defenses, t }: { defenses: TypeMultiplier[]; t: T }) {
   const { weaknesses, strengths } = groupDefenses(defenses);
   return (
     <div className="battle-defenses">
