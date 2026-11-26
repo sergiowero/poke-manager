@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 using PKHeX.Core;
+using PokeManager.Core.Battle;
 using PokeManager.Core.Pokedex;
 using PokeManager.Core.Saves;
 using PokeManager.Server;
@@ -91,6 +92,81 @@ public sealed class PokedexApiTests : IAsyncLifetime
         Assert.NotEmpty(detail.Obtain);
         Assert.Equal(25, detail.NationalNumber);
         Assert.Contains(detail.Numbers, n => n.Dex == "updated-alola" && n.Number == 32);
+    }
+
+    [Fact]
+    public async Task El_detalle_sin_forma_ni_nivel_responde_forma_0_nivel_50_con_seis_rangos()
+    {
+        await OpenSave();
+
+        var detail = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/25");
+
+        Assert.Equal(0, detail.Form);
+        Assert.Equal(50, detail.Level);
+        Assert.Equal(
+            StatCalculator.Ranges(detail.BaseStats, 50, 7).Select(r => new StatRangeDto(r.Min, r.Max)),
+            detail.StatRanges);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(150, 100)]
+    [InlineData(75, 75)]
+    public async Task El_nivel_pedido_se_limita_y_los_rangos_son_los_de_ese_nivel(int requested, int expected)
+    {
+        await OpenSave();
+
+        var detail = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/25?level={requested}");
+
+        Assert.Equal(expected, detail.Level);
+        Assert.Equal(
+            StatCalculator.Ranges(detail.BaseStats, expected, 7).Select(r => new StatRangeDto(r.Min, r.Max)),
+            detail.StatRanges);
+    }
+
+    [Fact]
+    public async Task El_detalle_de_Charizard_con_forma_1_trae_la_megaevolucion_con_la_misma_descripcion_y_sin_modificar_la_partida()
+    {
+        await OpenSave();
+        var baseForm = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/6");
+
+        var mega = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/6?form=1&level=70");
+
+        Assert.Equal(1, mega.Form);
+        Assert.Equal(70, mega.Level);
+        Assert.False(string.IsNullOrEmpty(mega.FormName));
+        Assert.Equal([78, 130, 111, 130, 85, 100], mega.BaseStats);
+        Assert.Equal(["Fuego", "Dragón"], mega.Types.Select(t => t.Name));
+        Assert.Equal(baseForm.Description, mega.Description);
+        Assert.Equal(baseForm.Obtain.Select(m => m.Kind), mega.Obtain.Select(m => m.Kind));
+        Assert.False((await Get<SaveInfo>($"/api/saves/{_game}")).Dirty);
+    }
+
+    [Fact]
+    public async Task Una_forma_que_la_especie_no_tiene_responde_la_forma_base()
+    {
+        await OpenSave();
+
+        var detail = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/25?form=99");
+
+        Assert.Equal(0, detail.Form);
+    }
+
+    [Fact]
+    public async Task El_API_propaga_la_forma_pedida_y_una_forma_inexistente_de_Charizard_responde_la_base_no_la_mega()
+    {
+        await OpenSave();
+        var baseForm = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/6");
+        var mega = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/6?form=1");
+
+        var missing = await Get<PokedexDetail>($"/api/saves/{_game}/pokedex/6?form=99");
+
+        Assert.Equal(1, mega.Form);
+        Assert.NotEqual(baseForm.BaseStats, mega.BaseStats);
+        Assert.Equal(0, missing.Form);
+        Assert.Equal(baseForm.BaseStats, missing.BaseStats);
+        Assert.Equal(baseForm.SpriteKey, missing.SpriteKey);
+        Assert.Equal(baseForm.FormName, missing.FormName);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using PKHeX.Core;
 using PokeManager.Core.Azahar;
+using PokeManager.Core.Battle;
 using PokeManager.Core.Pokedex;
 using PokeManager.Core.Saves;
 
@@ -188,6 +189,106 @@ public sealed class PokedexSessionTests : IDisposable
         Assert.NotNull(detail.Recommendation);
     }
 
+    // ----- Form and level -----------------------------------------------------------------------
+
+    private const int Charizard = 6;
+
+    [Fact]
+    public void El_detalle_sin_forma_ni_nivel_es_la_forma_base_a_nivel_50_con_los_rangos_de_la_calculadora_de_combate()
+    {
+        var detail = X().GetPokedexDetail(Pikachu)!;
+
+        Assert.Equal(0, detail.Form);
+        Assert.Equal(50, detail.Level);
+        Assert.Equal(
+            StatCalculator.Ranges(detail.BaseStats, 50, 6).Select(r => new StatRangeDto(r.Min, r.Max)),
+            detail.StatRanges);
+        Assert.Equal(6, detail.StatRanges.Count);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(-3, 1)]
+    [InlineData(150, 100)]
+    [InlineData(75, 75)]
+    public void El_nivel_se_limita_entre_1_y_100_y_los_rangos_se_calculan_con_el_nivel_limitado(int requested, int expected)
+    {
+        var detail = X().GetPokedexDetail(Pikachu, 0, requested)!;
+
+        Assert.Equal(expected, detail.Level);
+        Assert.Equal(
+            StatCalculator.Ranges(detail.BaseStats, expected, 6).Select(r => new StatRangeDto(r.Min, r.Max)),
+            detail.StatRanges);
+    }
+
+    [Fact]
+    public void Una_megaevolucion_cambia_forma_nombre_sprite_tipos_y_estadisticas_pero_no_la_descripcion_ni_como_conseguirlo()
+    {
+        var session = X("en");
+        var baseForm = session.GetPokedexDetail(Charizard)!;
+
+        var mega = session.GetPokedexDetail(Charizard, 1)!;
+
+        Assert.Equal(1, mega.Form);
+        Assert.Contains("X", mega.FormName);
+        Assert.NotEqual(baseForm.SpriteKey, mega.SpriteKey);
+        Assert.Equal(["Fire", "Dragon"], mega.Types.Select(t => t.Name));
+        Assert.Equal([78, 130, 111, 130, 85, 100], mega.BaseStats);
+        Assert.Equal(
+            StatCalculator.Ranges(mega.BaseStats, 50, 6).Select(r => new StatRangeDto(r.Min, r.Max)),
+            mega.StatRanges);
+        Assert.Equal(baseForm.Description, mega.Description);
+        Assert.Equal(baseForm.Obtain, mega.Obtain);
+        Assert.Equal("", baseForm.FormName);
+        Assert.Equal(1, Assert.Single(mega.Family.SelectMany(s => s.Members), m => m.Species == Charizard && m.Form == 1).Form);
+    }
+
+    [Fact]
+    public void Una_forma_que_la_especie_no_tiene_en_el_juego_cae_a_la_forma_base()
+    {
+        var detail = X().GetPokedexDetail(Pikachu, 99)!;
+
+        Assert.Equal(0, detail.Form);
+        Assert.Equal(X().GetPokedexDetail(Pikachu)!.BaseStats, detail.BaseStats);
+    }
+
+    [Fact]
+    public void Una_forma_inexistente_de_una_especie_con_formas_devuelve_la_base_y_no_la_megaevolucion_ya_cacheada()
+    {
+        var session = X("en");
+        var baseForm = session.GetPokedexDetail(Charizard)!;
+        var mega = session.GetPokedexDetail(Charizard, 1)!;
+
+        var missing = session.GetPokedexDetail(Charizard, 99)!;
+        var negative = session.GetPokedexDetail(Charizard, -3)!;
+
+        Assert.NotEqual(baseForm.BaseStats, mega.BaseStats);
+        foreach (var detail in new[] { missing, negative })
+        {
+            Assert.Equal(0, detail.Form);
+            Assert.Equal(baseForm.FormName, detail.FormName);
+            Assert.Equal(baseForm.SpriteKey, detail.SpriteKey);
+            Assert.Equal(baseForm.BaseStats, detail.BaseStats);
+            Assert.Equal(baseForm.Types.Select(t => t.Name), detail.Types.Select(t => t.Name));
+        }
+    }
+
+    [Fact]
+    public void Pedir_el_mismo_detalle_con_distintos_niveles_devuelve_los_rangos_de_cada_nivel_sin_marcar_la_partida()
+    {
+        var session = X();
+
+        var low = session.GetPokedexDetail(Pikachu, 0, 10)!;
+        var high = session.GetPokedexDetail(Pikachu, 0, 90)!;
+        var again = session.GetPokedexDetail(Pikachu, 0, 10)!;
+
+        Assert.Equal(10, low.Level);
+        Assert.Equal(90, high.Level);
+        Assert.NotEqual(low.StatRanges, high.StatRanges);
+        Assert.Equal(low.StatRanges, again.StatRanges);
+        Assert.False(session.Dirty);
+    }
+
     [Fact]
     public void El_detalle_en_Sol_lista_el_numero_en_cada_pokedex_regional_que_incluye_a_la_especie_y_omite_los_que_no()
     {
@@ -354,6 +455,9 @@ public sealed class PokedexSessionTests : IDisposable
         var session = UltraSun();
 
         Assert.Equal(session.GetPokedex().Entries, session.GetPokedex().Entries);
-        Assert.Same(session.GetPokedexDetail(Pikachu), session.GetPokedexDetail(Pikachu));
+        var first = session.GetPokedexDetail(Pikachu)!;
+        var second = session.GetPokedexDetail(Pikachu)!;
+        Assert.Same(first.Recommendation, second.Recommendation);
+        Assert.Same(first.Family, second.Family);
     }
 }

@@ -52,6 +52,10 @@ const detailOf = (language: Language): PokedexDetail => ({
   numbers: [{ dex: "original-alola", name: "Alola", number: 1 }, { dex: "original-melemele", name: "Melemele", number: 1 }],
   baseStats: [68, 55, 55, 50, 50, 42],
   forms: [{ form: 0, name: "Normal", spriteKey: "unknown" }],
+  form: 0,
+  formName: "",
+  level: 50,
+  statRanges: [[160, 250], [60, 130], [60, 130], [56, 120], [56, 120], [48, 110]].map(([min, max]) => ({ min, max })),
   obtain: [
     { kind: "gift", locations: [{ id: 6, name: "Ruta 1", minLevel: 5, maxLevel: 5 }], fromSpecies: null, fromSpeciesName: null, version: null },
     { kind: "evolution", locations: [], fromSpecies: 25, fromSpeciesName: "Pikachu", version: null },
@@ -87,20 +91,32 @@ interface Mounted {
 
 /** Species requested through api.pokedexDetail, in order. */
 let requested: number[] = [];
+/** Every request of api.pokedexDetail with its form and level. */
+let calls: { species: number; form: number; level: number }[] = [];
+/** When true, the fake API gives every species a Mega form besides the base one. */
+let withMega = false;
+const MEGA_FORMS = [{ form: 0, name: "Normal", spriteKey: "unknown" }, { form: 1, name: "Mega Rowlet", spriteKey: "mega" }];
+/** Stat ranges the fake API returns for a level: the level in every cell, so a test can tell which level a table shows. */
+const rangesAt = (level: number) => Array.from({ length: 6 }, () => ({ min: level, max: level * 2 }));
 /** When set, replaces the family of every detail the fake API returns. */
 let familyOverride: EvolutionStage[] | null = null;
 /** When set, the detail of this species only resolves when the test calls the returned function. */
 let held: { species: number; release: () => void } | null = null;
-afterEach(() => { requested = []; familyOverride = null; held = null; });
+afterEach(() => { requested = []; calls = []; withMega = false; familyOverride = null; held = null; });
 
 function mount(language: Language = "es", data: Pokedex = dex, router: Router = memoryRouter("/pokedex")): Mounted {
   api.pokedex = (async () => data) as typeof api.pokedex;
-  api.pokedexDetail = (async (_id: string, species: number) => {
+  api.pokedexDetail = (async (_id: string, species: number, form = 0, level = 50) => {
     requested.push(species);
+    calls.push({ species, form, level });
     if (held && held.species === species) await new Promise<void>((resolve) => { held!.release = resolve; });
+    const mega = withMega && form === 1;
     return {
       ...detailOf(currentLanguage), species, name: data.entries.find((e) => e.species === species)?.name ?? "Pikachu",
       ...(familyOverride ? { family: familyOverride } : {}),
+      ...(withMega ? { forms: MEGA_FORMS } : {}),
+      form: withMega ? form : 0, formName: mega ? "Mega Rowlet" : "", level, statRanges: rangesAt(level),
+      ...(mega ? { spriteKey: "mega", types: [FAIRY], baseStats: [78, 100, 100, 100, 100, 100] } : {}),
     };
   }) as typeof api.pokedexDetail;
   currentLanguage = language;
@@ -320,6 +336,135 @@ describe("species detail", () => {
     expect(page.querySelector("p.dex-description")!.text).toBe("It glides silently.");
     expect(page.querySelector("button.dex-back")!.text).toBe("← Back to the Pokédex");
     expect(page.querySelector("p.dex-suggestion")!.text).toContain("Automatic suggestion");
+  });
+});
+
+describe("level and form selectors of the species page", () => {
+  const detailPage = (c: FakeNode) => c.querySelector("div.dex-detail")!;
+  const controls = (c: FakeNode) => detailPage(c).querySelector("div.battle-controls")!;
+  const slider = (c: FakeNode) => controls(c).querySelectorAll("input").find((i) => i.attributes.type === "range")!;
+  const numberInput = (c: FakeNode) => controls(c).querySelectorAll("input").find((i) => i.attributes.type === "number")!;
+  const formSelect = (c: FakeNode) => controls(c).querySelector("select");
+  const statsTable = (c: FakeNode) => detailPage(c).querySelector("table.battle-stats")!;
+  const headers = (c: FakeNode) => statsTable(c).querySelector("thead")!.querySelectorAll("th").map((th) => th.text);
+  const cells = (c: FakeNode) => statsTable(c).querySelector("tbody")!.querySelectorAll("tr").map((row) => row.querySelectorAll("td").map((td) => td.text));
+  const openRowlet = async (router: Router = memoryRouter("/pokedex")) => {
+    const mounted = mount("es", dex, router);
+    act(() => click(mounted.container, mounted.container.querySelector("div.dex-card")!));
+    await flush();
+    return mounted;
+  };
+
+  test("AC-5: the page shows a level slider and a number input from 1 to 100 at 50, and base, minimum and maximum columns", async () => {
+    const { container } = await openRowlet();
+    for (const input of [slider(container), numberInput(container)]) {
+      expect(input.attributes.min).toBe("1");
+      expect(input.attributes.max).toBe("100");
+      expect((input as FakeNode & { value: string }).value).toBe("50");
+    }
+    expect(headers(container)).toEqual(["Estadística", "Base", "Nv. 50: mín", "máx"]);
+    expect(cells(container)[0]).toEqual(["68", "50", "100"]);
+    expect(calls).toEqual([{ species: 722, form: 0, level: 50 }]);
+  });
+
+  test("AC-6: moving the slider or typing 75 requests the detail at that level, shows its ranges and leaves the URL alone", async () => {
+    const router = memoryRouter("/pokedex");
+    const { container } = await openRowlet(router);
+
+    act(() => typeInto(slider(container), "20"));
+    await flush();
+    expect(calls.at(-1)).toEqual({ species: 722, form: 0, level: 20 });
+    expect(cells(container)[0]).toEqual(["68", "20", "40"]);
+
+    act(() => typeInto(numberInput(container), "75"));
+    await flush();
+    expect(calls.at(-1)).toEqual({ species: 722, form: 0, level: 75 });
+    expect(cells(container)[0]).toEqual(["68", "75", "150"]);
+    expect(headers(container)[2]).toBe("Nv. 75: mín");
+    expect(router.path()).toBe("/pokedex/722");
+    expect(router.entries).toEqual(["/pokedex", "/pokedex/722"]);
+  });
+
+  test("AC-7: a species with a single form shows no form selector", async () => {
+    const { container } = await openRowlet();
+    expect(formSelect(container)).toBeNull();
+    expect(detailPage(container).querySelector("ul.dex-forms")).toBeNull();
+  });
+
+  test("AC-8: choosing the Mega requests that form and shows its sprite, name, types and stats, keeps the description and the URL, and adds no history entry", async () => {
+    withMega = true;
+    const router = memoryRouter("/pokedex");
+    const { container } = await openRowlet(router);
+    expect(formSelect(container)!.querySelectorAll("option").map((o) => o.text)).toEqual(["Normal", "Mega Rowlet"]);
+    const description = detailPage(container).querySelector("p.dex-description")!.text;
+
+    act(() => typeInto(formSelect(container)!, "1"));
+    await flush();
+
+    expect(calls.at(-1)).toEqual({ species: 722, form: 1, level: 50 });
+    const page = detailPage(container);
+    expect(page.querySelector("h2")!.text).toContain("Rowlet · Mega Rowlet");
+    expect(page.querySelector("div.dex-heading")!.querySelector("img")!.attributes.src).toBe("/api/sprites/pokemon/mega.png");
+    expect(page.querySelector("div.dex-types")!.querySelectorAll(".type-badge").map((b) => b.text)).toEqual(["Hada"]);
+    expect(cells(container)[0]![0]).toBe("78");
+    expect(page.querySelector("p.dex-description")!.text).toBe(description);
+    expect(router.path()).toBe("/pokedex/722");
+    expect(router.entries).toEqual(["/pokedex", "/pokedex/722"]);
+  });
+
+  test("AC-8: the family member of the selected form is the highlighted one", async () => {
+    withMega = true;
+    familyOverride = [{ stage: 0, members: [
+      { species: 722, speciesName: "Rowlet", form: 0, formName: "", spriteKey: "unknown", evolutionLevel: null, conditions: [] },
+      { species: 722, speciesName: "Rowlet", form: 1, formName: "Mega", spriteKey: "mega", evolutionLevel: null, conditions: [] },
+    ] }];
+    const { container } = await openRowlet();
+    const pressed = () => container.querySelector("section.dex-family")!.querySelectorAll("button.battle-family-member").map((b) => b.attributes["aria-pressed"]);
+    expect(pressed()).toEqual(["true", "false"]);
+
+    act(() => typeInto(formSelect(container)!, "1"));
+    await flush();
+
+    expect(pressed()).toEqual(["false", "true"]);
+  });
+
+  test("AC-9: opening another family member starts at its base form and keeps the chosen level", async () => {
+    withMega = true;
+    familyOverride = [{ stage: 0, members: [
+      { species: 722, speciesName: "Rowlet", form: 0, formName: "", spriteKey: "unknown", evolutionLevel: null, conditions: [] },
+      { species: 279, speciesName: "Pelipper", form: 0, formName: "", spriteKey: "unknown", evolutionLevel: null, conditions: [] },
+    ] }];
+    const { container } = await openRowlet();
+    act(() => typeInto(numberInput(container), "70"));
+    await flush();
+    act(() => typeInto(formSelect(container)!, "1"));
+    await flush();
+    expect(calls.at(-1)).toEqual({ species: 722, form: 1, level: 70 });
+
+    act(() => click(container, container.querySelector("section.dex-family")!.querySelectorAll("button.battle-family-member")[1]!));
+    await flush();
+
+    expect(calls.at(-1)).toEqual({ species: 279, form: 0, level: 70 });
+    expect((numberInput(container) as FakeNode & { value: string }).value).toBe("70");
+    expect(detailPage(container).querySelector("h2")!.text).not.toContain("Mega");
+  });
+
+  test("the chosen level is kept when going back to the list and opening another species", async () => {
+    const { container } = await openRowlet();
+    act(() => typeInto(slider(container), "33"));
+    await flush();
+    act(() => click(container, container.querySelector("button.dex-back")!));
+    act(() => click(container, container.querySelectorAll("div.dex-card")[1]!));
+    await flush();
+    expect(calls.at(-1)).toEqual({ species: 279, form: 0, level: 33 });
+  });
+
+  test("AC-10: the family and how-to-get-it sections are not full-width boxes, so they share a grid row, and the recommendation stays full width", async () => {
+    const { container } = await openRowlet();
+    const classes = (selector: string) => detailPage(container).querySelector(selector)!.attributes.class.split(" ");
+    expect(classes("section.dex-family")).not.toContain("battle-box-wide");
+    expect(classes("section.dex-obtain-section")).not.toContain("battle-box-wide");
+    expect(classes("section.dex-recommendation")).toContain("battle-box-wide");
   });
 });
 

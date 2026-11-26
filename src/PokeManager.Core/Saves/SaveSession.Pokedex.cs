@@ -12,7 +12,7 @@ public sealed partial class SaveSession
 
     private PokedexDto? _pokedex;
     private ObtainFinder? _obtainFinder;
-    private readonly Dictionary<int, PokedexDetail> _pokedexDetails = [];
+    private readonly Dictionary<(int Species, int Form), PokedexDetail> _pokedexDetails = [];
 
     /// <summary>The regional dexes of each game (PokeAPI identifiers); the first one is the game's main dex.</summary>
     private static IReadOnlyList<string> RegionalDexes(GameVersion version) => version switch
@@ -91,25 +91,34 @@ public sealed partial class SaveSession
     }
 
     /// <summary>
-    /// Read-only detail of a species of the game of the open save, or null when the species is not in it (or out of range).
-    /// Never marks the save as modified.
+    /// Read-only detail of a species (and form) of the game of the open save, or null when the species is not in it (or out of range).
+    /// A form the species does not have falls back to the base form; the level is clamped to 1-100. The detail is cached per
+    /// (species, form); the stat ranges are calculated for each request's level. Never marks the save as modified.
     /// </summary>
-    public PokedexDetail? GetPokedexDetail(int species)
+    public PokedexDetail? GetPokedexDetail(int species, int form = 0, int level = DefaultPokedexLevel)
     {
         lock (_sync)
         {
             RequirePokedex();
             if (!InGame(species))
                 return null;
-            if (!_pokedexDetails.TryGetValue(species, out var detail))
-                _pokedexDetails[species] = detail = BuildPokedexDetail(species);
-            return detail;
+            level = StatCalculator.ClampLevel(level);
+            var resolved = BuildSpeciesOptions((ushort)species, (byte)Math.Clamp(form, 0, byte.MaxValue)).Form;
+            if (!_pokedexDetails.TryGetValue((species, resolved), out var detail))
+                _pokedexDetails[(species, resolved)] = detail = BuildPokedexDetail(species, (byte)resolved);
+            return detail with
+            {
+                Level = level,
+                StatRanges = [.. StatCalculator.Ranges(detail.BaseStats, level, _sav.Generation).Select(r => new StatRangeDto(r.Min, r.Max))],
+            };
         }
     }
 
-    private PokedexDetail BuildPokedexDetail(int species)
+    private const int DefaultPokedexLevel = 50;
+
+    private PokedexDetail BuildPokedexDetail(int species, byte form)
     {
-        var options = BuildSpeciesOptions((ushort)species, 0);
+        var options = BuildSpeciesOptions((ushort)species, form);
         var region = RegionOfOrigin.Of(species)!;
         var numbers = RegionalDexes(_sav.Version)
             .Where(id => SpeciesCatalog.DexNumber(id, species) is not null)
@@ -119,7 +128,7 @@ public sealed partial class SaveSession
         return new PokedexDetail(
             species,
             Name(_strings.specieslist, species),
-            SpriteSources.PokemonKey((ushort)species, 0, false, false, _sav.Context),
+            SpriteSources.PokemonKey((ushort)species, form, false, false, _sav.Context),
             options.Types,
             SpeciesCatalog.Description(species, Language),
             region,
@@ -129,15 +138,19 @@ public sealed partial class SaveSession
             options.BaseStats,
             options.Forms,
             Finder.Methods(species),
-            Recommend(species, options),
+            Recommend(species, form, options),
             options.HelpUrl,
-            BuildFamily((ushort)species, 0));
+            BuildFamily((ushort)species, form),
+            form,
+            FormName((ushort)species, form),
+            DefaultPokedexLevel,
+            []);
     }
 
-    private RecommendationDto Recommend(int species, SpeciesOptions options)
+    private RecommendationDto Recommend(int species, byte form, SpeciesOptions options)
     {
-        var learnable = LevelUpMoves((ushort)species, 0).Select(m => m.Move)
-            .Concat(MachineMoves((ushort)species, 0).Select(m => m.Move))
+        var learnable = LevelUpMoves((ushort)species, form).Select(m => m.Move)
+            .Concat(MachineMoves((ushort)species, form).Select(m => m.Move))
             .Distinct()
             .Select(move => new MoveCandidate(move, MoveType(move), MoveStatsOf(move)));
         var plan = Recommender.Recommend(options.BaseStats, [.. options.Types.Select(t => t.Id)], learnable);
