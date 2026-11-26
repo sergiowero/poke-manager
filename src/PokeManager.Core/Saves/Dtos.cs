@@ -353,4 +353,8 @@ public sealed record PokedexDetail(
     IReadOnlyList<Pokedex.ObtainMethod> Obtain,
     RecommendationDto Recommendation,
     string HelpUrl,
-    IReadOnlyList<EvolutionStage> Family);
+    IReadOnlyList<EvolutionStage> Family,
+    int Form,
+    string FormName,
+    int Level,
+    IReadOnlyList<StatRangeDto> StatRanges);
