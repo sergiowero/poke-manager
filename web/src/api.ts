@@ -78,7 +78,8 @@ export const api = {
     request<Matchup>("GET", `/api/saves/${id}/matchup/${species}?form=${form}&level=${level}`),
 
   pokedex: (id: string) => request<Pokedex>("GET", `/api/saves/${id}/pokedex`),
-  pokedexDetail: (id: string, species: number) => request<PokedexDetail>("GET", `/api/saves/${id}/pokedex/${species}`),
+  pokedexDetail: (id: string, species: number, form = 0, level = 50) =>
+    request<PokedexDetail>("GET", `/api/saves/${id}/pokedex/${species}?form=${form}&level=${level}`),
 
   trainer: (id: string) => request<Trainer>("GET", `/api/saves/${id}/trainer`),
   updateTrainer: (id: string, edit: TrainerEdit) => request<Trainer>("PUT", `/api/saves/${id}/trainer`, edit),

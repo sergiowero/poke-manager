@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, errorMessage } from "../api";
 import { useT } from "../I18nProvider";
+import { DEFAULT_LEVEL } from "../matchup";
 import { filterEntries, orderEntries, type CaptureFilter, type DexMode } from "../pokedex";
 import type { Meta } from "../types";
 import { useRoute } from "../useRoute";
@@ -23,9 +24,14 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
   const [capture, setCapture] = useState<CaptureFilter>("all");
   const [chosenMode, setMode] = useState<DexMode>("regional");
   const [view, setView] = useState<ViewMode>("cards");
+  /** The level of the stat ranges is shared by every species page while this view stays mounted. */
+  const [level, setLevel] = useState(DEFAULT_LEVEL);
+  /** The form chosen on a species page; opening another species starts again at its base form. */
+  const [chosenForm, setChosenForm] = useState<{ species: number | null; form: number }>({ species: null, form: 0 });
   const { route, navigate, goBackTo } = useRoute();
   /** The species page is part of the URL (/pokedex/{n}), so the browser's Back button closes it. */
   const selected = route.species;
+  const form = chosenForm.species === selected ? chosenForm.form : 0;
   /** Where the page was scrolled when the last species was opened; null while no species is open. */
   const savedScroll = useRef<number | null>(null);
   const setSelected = useCallback((species: number | null) => {
@@ -46,8 +52,8 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
 
   const dex = useQuery({ queryKey: ["pokedex", saveId], queryFn: () => api.pokedex(saveId) });
   const detail = useQuery({
-    queryKey: ["pokedexDetail", saveId, selected],
-    queryFn: () => api.pokedexDetail(saveId, selected!),
+    queryKey: ["pokedexDetail", saveId, selected, form, level],
+    queryFn: () => api.pokedexDetail(saveId, selected!, form, level),
     enabled: selected !== null,
     placeholderData: keepPreviousData,
   });
@@ -70,7 +76,8 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
       <section className="panel pokedex">
         <ErrorBanner message={detail.error ? errorMessage(detail.error) : null} />
         {detail.data && detail.data.species === selected ? (
-          <PokedexDetailPage detail={detail.data} statNames={meta.statNames} onBack={() => setSelected(null)}
+          <PokedexDetailPage detail={detail.data} statNames={meta.statNames} level={level} onLevelChange={setLevel}
+            onFormChange={(next) => setChosenForm({ species: selected, form: next })} onBack={() => setSelected(null)}
             onOpenSpecies={setSelected} canOpen={(species) => dexSpecies.has(species)} />
         ) : (
           <>

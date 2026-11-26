@@ -543,4 +543,11 @@ export interface PokedexDetail {
   recommendation: Recommendation;
   helpUrl: string;
   family: EvolutionStage[];
+  /** The form shown (0 = base) and its name ("" for the base form). */
+  form: number;
+  formName: string;
+  /** The level the stat ranges were calculated at (1-100). */
+  level: number;
+  /** Minimum and maximum of each stat at `level`. */
+  statRanges: StatRange[];
 }

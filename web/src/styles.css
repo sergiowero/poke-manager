@@ -500,10 +500,8 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .dex-facts { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: .5rem 0; }
 .dex-facts dt { color: var(--muted); }
 .dex-facts dd { margin: 0; font-weight: 600; }
-.dex-numbers, .dex-forms, .dex-methods, .dex-locations, .dex-moves { list-style: none; margin: 0; padding: 0; }
+.dex-numbers, .dex-methods, .dex-locations, .dex-moves { list-style: none; margin: 0; padding: 0; }
 .dex-numbers { display: flex; flex-wrap: wrap; gap: .3rem .8rem; }
-.dex-forms { display: flex; flex-wrap: wrap; gap: .5rem; }
-.dex-forms li { display: flex; align-items: center; gap: .3rem; }
 .dex-methods { display: flex; flex-direction: column; gap: .5rem; }
 .dex-method { padding: .4rem .6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
 .dex-locations { margin-top: .2rem; columns: 2 14rem; }

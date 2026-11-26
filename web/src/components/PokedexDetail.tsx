@@ -2,6 +2,7 @@ import type { MessageKey, Params } from "../i18n";
 import { useT } from "../I18nProvider";
 import { formatNumber, levelRange } from "../pokedex";
 import type { ObtainMethod, PokedexDetail as Detail } from "../types";
+import { BattleControls } from "./BattleDetail";
 import { EvolutionFamily } from "./EvolutionFamily";
 import { MoveCard } from "./MoveCard";
 import { PokemonSprite, TypeBadge } from "./common";
@@ -39,9 +40,13 @@ function Method({ method }: { method: ObtainMethod }) {
 }
 
 /** The page of one species: data, base stats, how to get it and the suggested build. Read-only. */
-export function PokedexDetailPage({ detail, statNames, onBack, onOpenSpecies, canOpen }: {
+export function PokedexDetailPage({ detail, statNames, level, onLevelChange, onFormChange, onBack, onOpenSpecies, canOpen }: {
   detail: Detail;
   statNames: string[];
+  /** The level chosen for the stat ranges (the detail carries the level of its own response). */
+  level: number;
+  onLevelChange: (level: number) => void;
+  onFormChange: (form: number) => void;
   onBack: () => void;
   /** Opens the page of another species of the evolution family. */
   onOpenSpecies?: (species: number) => void;
@@ -59,8 +64,13 @@ export function PokedexDetailPage({ detail, statNames, onBack, onOpenSpecies, ca
         <div className="dex-heading">
           <PokemonSprite spriteKey={detail.spriteKey} label={detail.name} size={112} />
           <div>
-            <h2>{detail.name} <span className="muted">{formatNumber(detail.nationalNumber)}</span></h2>
+            <h2>
+              {detail.name}
+              {detail.formName && <span className="muted"> · {detail.formName}</span>}
+              {" "}<span className="muted">{formatNumber(detail.nationalNumber)}</span>
+            </h2>
             <div className="dex-types">{detail.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}</div>
+            <BattleControls level={level} forms={detail.forms} form={detail.form} onLevelChange={onLevelChange} onFormChange={onFormChange} t={t} />
           </div>
         </div>
         <h3>{t("pokedex.description")}</h3>
@@ -81,36 +91,35 @@ export function PokedexDetailPage({ detail, statNames, onBack, onOpenSpecies, ca
             ))}
           </ul>
         )}
-        {detail.forms.length > 1 && (
-          <>
-            <h3>{t("pokedex.forms")}</h3>
-            <ul className="dex-forms">
-              {detail.forms.map((form) => (
-                <li key={form.form}><PokemonSprite spriteKey={form.spriteKey} label={form.name} size={40} /><span>{form.name}</span></li>
-              ))}
-            </ul>
-          </>
-        )}
       </section>
 
       <section className="battle-box dex-stats" aria-label={t("pokedex.stats")}>
         <h3>{t("pokedex.stats")}</h3>
-        <table className="battle-stats">
+        <div className="battle-stats-scroll"><table className="battle-stats">
+          <thead>
+            <tr><th>{t("battle.statsStat")}</th><th>{t("battle.statsBase")}</th><th>{t("battle.statsMin", { level: detail.level })}</th><th>{t("battle.statsMax")}</th></tr>
+          </thead>
           <tbody>
             {detail.baseStats.map((value, index) => (
-              <tr key={index}><th scope="row">{stat(index)}</th><td>{value}</td></tr>
+              <tr key={index}>
+                <th scope="row">{stat(index)}</th>
+                <td>{value}</td>
+                <td>{detail.statRanges[index]?.min}</td>
+                <td>{detail.statRanges[index]?.max}</td>
+              </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
+        <p className="muted small">{t("battle.rangeHint")}</p>
       </section>
 
-      <section className="battle-box battle-box-wide dex-family" aria-label={t("pokedex.sectionEvolution")}>
+      <section className="battle-box dex-family" aria-label={t("pokedex.sectionEvolution")}>
         <h3>{t("pokedex.sectionEvolution")}</h3>
-        <EvolutionFamily family={detail.family} current={{ species: detail.species, form: 0 }} label={t("pokedex.sectionEvolution")} t={t} showConditions
+        <EvolutionFamily family={detail.family} current={{ species: detail.species, form: detail.form }} label={t("pokedex.sectionEvolution")} t={t} showConditions
           onSelect={onOpenSpecies} canSelect={canOpen} />
       </section>
 
-      <section className="battle-box battle-box-wide dex-obtain-section" aria-label={t("pokedex.sectionObtain")}>
+      <section className="battle-box dex-obtain-section" aria-label={t("pokedex.sectionObtain")}>
         <h3>{t("pokedex.sectionObtain")}</h3>
         <ul className="dex-methods">
           {detail.obtain.map((method, index) => <Method key={`${method.kind}-${index}`} method={method} />)}
