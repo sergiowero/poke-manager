@@ -1,10 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { api } from "../api";
 import { click, fakeContainer, installFakeDom, typeInto, type FakeNode } from "../fakeDom";
 import { I18nContext, makeI18n } from "../I18nProvider";
-import type { Meta } from "../types";
+import type { Matchup, Meta } from "../types";
 import { BattleView } from "./BattleView";
 
 let restore = () => {};
@@ -26,6 +27,24 @@ const meta = {
   ],
 } as unknown as Meta;
 
+const real = { ...api };
+afterEach(() => Object.assign(api, real));
+
+const matchupOf = (id: number, name: string): Matchup => ({
+  target: {
+    species: id, speciesName: name, form: 0, formName: null, spriteKey: "unknown", level: 50, types: [], baseStats: [1, 1, 1, 1, 1, 1],
+    statRanges: Array.from({ length: 6 }, () => ({ min: 1, max: 2 })), forms: [{ form: 0, name: "Normal" }],
+    family: [{ stage: 0, members: [
+      { species: id, form: 0, speciesName: name, formName: null, spriteKey: "unknown" },
+      { species: id === 8 ? 7 : 8, form: 0, speciesName: id === 8 ? "Squirtle" : "Wartortle", formName: null, spriteKey: "unknown" },
+    ] }],
+    defenses: [],
+  },
+  ranking: [],
+}) as unknown as Matchup;
+
+const settle = async () => { for (let round = 0; round < 3; round++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); }); };
+
 const mount = (current: Meta = meta) => {
   const container = fakeContainer();
   const root = createRoot(container as never);
@@ -39,6 +58,7 @@ const mount = (current: Meta = meta) => {
     );
   });
   return {
+    container,
     results: () => container.querySelectorAll("ul").filter((u) => u.matches("ul.battle-results"))[0]?.querySelectorAll("li").map((li) => li.text) ?? [],
     panel: () => (container.querySelector("section.battle-search") as FakeNode).text,
     query: () => container.querySelector("input") as FakeNode,
@@ -83,5 +103,55 @@ describe("pestaña Combate: buscador con filtro de tipos", () => {
     expect(view.results()).toHaveLength(3);
     expect(view.results().every((r) => r.includes("Dra"))).toBe(true);
     expect(view.panel()).not.toContain("Escribe el nombre");
+  });
+});
+
+describe("pestaña Combate: enlace a la entrada de la Pokédex del elegido", () => {
+  const open = async () => {
+    const calls: [string, number, number, number][] = [];
+    Object.assign(api, {
+      matchup: async (id: string, species: number, form: number, level: number) => {
+        calls.push([id, species, form, level]);
+        return matchupOf(species, species === 8 ? "Wartortle" : "Squirtle");
+      },
+    });
+    const view = mount();
+    view.search("squi");
+    expect(view.results()).toHaveLength(1);
+    const container = view.container;
+    act(() => click(container, container.querySelector("ul.battle-results")!.querySelector("button") as FakeNode));
+    await settle();
+    return { view, container, calls };
+  };
+  const anchors = (container: FakeNode) => container.querySelectorAll("a");
+
+  test("AC-3: pulsar el sprite o el nombre no cambia la selección, el nivel ni la forma de esta pestaña", async () => {
+    const { container, calls } = await open();
+    expect(calls).toEqual([["s1", 7, 0, 50]]);
+    const links = anchors(container);
+    expect(links).toHaveLength(2);
+    const before = container.text;
+    for (const link of links) {
+      expect(link.attributes.href).toBe("/pokedex/7?game=s1");
+      act(() => click(container, link));
+      await settle();
+    }
+    expect(calls).toEqual([["s1", 7, 0, 50]]);
+    expect(container.text).toBe(before);
+    expect(container.querySelector("section.battle-detail")?.text).toContain("Squirtle");
+  });
+
+  test("AC-4: los resultados de la búsqueda no llevan enlaces a la Pokédex y la familia sigue cambiando la selección", async () => {
+    const { view, container, calls } = await open();
+    const results = container.querySelector("section.battle-search") as FakeNode;
+    expect(view.results()).toHaveLength(1);
+    expect(results.querySelectorAll("a")).toHaveLength(0);
+    expect(results.querySelectorAll("button").length).toBeGreaterThan(0);
+    const family = container.querySelectorAll("button").filter((button) => button.text.includes("Wartortle") && !results.contains(button));
+    expect(family.length).toBeGreaterThan(0);
+    act(() => click(container, family[0]));
+    await settle();
+    expect(calls.at(-1)).toEqual(["s1", 8, 0, 50]);
+    expect(anchors(container).every((link) => link.attributes.href === "/pokedex/8?game=s1")).toBe(true);
   });
 });

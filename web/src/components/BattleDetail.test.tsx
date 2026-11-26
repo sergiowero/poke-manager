@@ -356,25 +356,13 @@ describe("enlace a la entrada de la Pokédex", () => {
       target: { ...matchup.target, species: 26, speciesName: "Raichu", form: 1, formName: "Alola" },
     } as unknown as Matchup;
     const tree = draw(raichu);
+    expect(links(tree)).toHaveLength(2);
     for (const anchor of links(tree)) expect(anchor.props.href).toBe("/pokedex/26?game=g1");
     const header = dataBox(renderToStaticMarkup(tree));
     expect(header).toContain("Raichu");
     expect(header).toContain("Alola");
     const name = renderToStaticMarkup(links(tree)[1]);
     expect(name).not.toContain("Alola");
-  });
-
-  test("AC-3: pulsar el enlace no dispara navegación dentro de la app ni cambia nivel, forma o selección", () => {
-    const calls: string[] = [];
-    const tree = BattleDetail({
-      data: pikachu, statNames, level: 50, gameId: "g1", t,
-      onLevelChange: () => calls.push("level"), onSelect: () => calls.push("select"),
-    });
-    for (const anchor of links(tree)) {
-      expect(anchor.props.onClick).toBeUndefined();
-      expect(anchor.props.onMouseDown).toBeUndefined();
-    }
-    expect(calls).toEqual([]);
   });
 
   test("AC-4: el ranking y la familia no llevan enlaces a la Pokédex; los miembros de la familia siguen siendo botones", () => {
@@ -403,6 +391,7 @@ describe("enlace a la entrada de la Pokédex", () => {
       expect(label).toContain("Pikachu");
       const tr = (key: MessageKey, params?: Params) => translate(language, key, params);
       const tree = BattleDetail({ data: pikachu, statNames, level: 50, onLevelChange: () => {}, onSelect: () => {}, gameId: "g1", t: tr });
+      expect(links(tree)).toHaveLength(2);
       for (const anchor of links(tree)) {
         expect(anchor.props["aria-label"]).toBe(label);
         expect(anchor.props.title).toBe(label);

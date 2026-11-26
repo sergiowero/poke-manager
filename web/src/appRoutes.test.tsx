@@ -158,9 +158,12 @@ describe("rutas de las vistas de la app", () => {
   test("AC-6: una pestaña nueva en /pokedex/25?game=g1 abre g1 sin recargar y muestra la entrada de la especie 25", async () => {
     const calls: [string, boolean | undefined][] = [];
     Object.assign(api, { open: async (id: string, reload?: boolean) => { calls.push([id, reload]); return { id, info: info() }; } });
+    const detailCalls: [string, number][] = [];
+    Object.assign(api, { pokedexDetail: async (id: string, species: number) => { detailCalls.push([id, species]); return new Promise(() => {}); } });
     const { view, router } = await mountApp("/pokedex/25?game=g1", null);
     expect(calls).toEqual([["g1", false]]);
     expect(shows(view, "section.pokedex")).toBe(true);
+    expect(detailCalls).toContainEqual(["g1", 25]);
     expect(router.path()).toBe("/pokedex/25");
   });
 
