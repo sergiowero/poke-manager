@@ -550,4 +550,6 @@ export interface PokedexDetail {
   level: number;
   /** Minimum and maximum of each stat at `level`. */
   statRanges: StatRange[];
+  /** The non-neutral damage multipliers of each attacking type against the types of the form shown. */
+  defenses: TypeMultiplier[];
 }
