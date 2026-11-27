@@ -412,7 +412,7 @@ describe("level and form selectors of the species page", () => {
     expect(calls.at(-1)).toEqual({ species: 722, form: 1, level: 50 });
     const page = detailPage(container);
     expect(page.querySelector("h2")!.text).toContain("Rowlet · Mega Rowlet");
-    expect(page.querySelector("div.dex-heading")!.querySelector("img")!.attributes.src).toBe("/api/sprites/pokemon/mega.png");
+    expect(page.querySelector("section.dex-hero")!.querySelector("img")!.attributes.src).toBe("/api/sprites/pokemon/mega.png");
     expect(page.querySelector("div.dex-types")!.querySelectorAll(".type-badge").map((b) => b.text)).toEqual(["Hada"]);
     expect(cells(container)[0]![0]).toBe("78");
     expect(page.querySelector("p.dex-description")!.text).toBe(description);
@@ -467,10 +467,11 @@ describe("level and form selectors of the species page", () => {
     expect(calls.at(-1)).toEqual({ species: 279, form: 0, level: 33 });
   });
 
-  test("AC-10: the family and how-to-get-it sections are not full-width boxes, so they share a grid row, and the recommendation stays full width", async () => {
+  test("AC-10: the hero, the evolution family and the recommendation are full-width boxes; how-to-get-it is not", async () => {
     const { container } = await openRowlet();
     const classes = (selector: string) => detailPage(container).querySelector(selector)!.attributes.class.split(" ");
-    expect(classes("section.dex-family")).not.toContain("battle-box-wide");
+    expect(classes("section.dex-hero")).toContain("battle-box-wide");
+    expect(classes("section.dex-family")).toContain("battle-box-wide");
     expect(classes("section.dex-obtain-section")).not.toContain("battle-box-wide");
     expect(classes("section.dex-recommendation")).toContain("battle-box-wide");
   });
@@ -507,17 +508,19 @@ describe("weaknesses and strengths of the species page", () => {
     expect(groups(container)["×4"]).toBe("None");
   });
 
-  test("AC-5: stats and weaknesses-and-strengths share one column container right after the data box, stats first, and none is a full-width box", async () => {
+  test("AC-5: after the hero, a left column holds data and how-to-get-it and a right column holds stats over weaknesses-and-strengths; none is full width", async () => {
     const { container } = await openRowlet();
     const page = detailPage(container);
-    const column = page.querySelector("div.dex-column")!;
-    expect(page.childNodes[page.childNodes.indexOf(page.querySelector("section.dex-data")!) + 1]).toBe(column);
-    expect(column.childNodes.map((n) => n.attributes.class.split(" ").find((c) => c.startsWith("dex-")))).toEqual(["dex-stats", "dex-defenses"]);
-    for (const selector of ["section.dex-data", "section.dex-stats", "section.dex-defenses"]) {
+    const columns = page.querySelectorAll("div.dex-column");
+    expect(columns).toHaveLength(2);
+    expect(page.childNodes[page.childNodes.indexOf(page.querySelector("section.dex-hero")!) + 1]).toBe(columns[0]);
+    const kinds = (column: FakeNode) => column.childNodes.map((n) => n.attributes.class.split(" ").find((c) => c.startsWith("dex-")));
+    expect(kinds(columns[0]!)).toEqual(["dex-data", "dex-obtain-section"]);
+    expect(kinds(columns[1]!)).toEqual(["dex-stats", "dex-defenses"]);
+    for (const selector of ["section.dex-data", "section.dex-obtain-section", "section.dex-stats", "section.dex-defenses"]) {
       expect(page.querySelector(selector)!.attributes.class.split(" ")).not.toContain("battle-box-wide");
     }
     expect(page.querySelector("section.dex-family")!.parentNode).toBe(page);
-    expect(page.querySelector("section.dex-obtain-section")!.parentNode).toBe(page);
     expect(page.querySelector("section.dex-recommendation")!.attributes.class.split(" ")).toContain("battle-box-wide");
   });
 
@@ -532,12 +535,12 @@ describe("weaknesses and strengths of the species page", () => {
     expect(groups(container)).toEqual({ "×4": "Ninguna", "×2": "VenenoAcero", "×0.5": "Ninguna", "×0.25": "Ninguna", "×0": "Dragón" });
   });
 
-  test("AC-7: the page boxes stack in one column below 800 px, and the right column stacks stats over weaknesses", () => {
+  test("AC-7: the page boxes stack in one column below 900 px, and each column stacks its boxes", () => {
     const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
     const rule = (selector: string) => css.split("\n").find((line) => line.startsWith(`${selector} {`)) ?? "";
     expect(rule(".dex-column")).toMatch(/display: flex; flex-direction: column;/);
     expect(rule(".dex-column")).toContain("min-width: 0");
-    const media = css.split("\n").find((line) => line.startsWith("@media (max-width: 800px)") && line.includes(".dex-detail")) ?? "";
+    const media = css.split("\n").find((line) => line.startsWith("@media (max-width: 900px)") && line.includes(".dex-detail")) ?? "";
     expect(media).toMatch(/\.dex-detail \{ grid-template-columns: 1fr;/);
   });
 });

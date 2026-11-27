@@ -226,3 +226,44 @@ describe("botón Aplicar cambios superior", () => {
     await settle();
   });
 });
+
+describe("enlace al Pokédex desde la cabecera del editor", () => {
+  const renderEditor = async (onOpenPokedex?: (species: number) => void) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    const view = fakeContainer();
+    const root = createRoot(view as never);
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={client}>
+          <I18nContext.Provider value={makeI18n("es", async () => {})}>
+            <PokemonEditor saveId="s1" meta={meta} loc={slotRef(0)} tab="main" onTabChange={() => {}} onChanged={() => {}} onOpenPokedex={onOpenPokedex} />
+          </I18nContext.Provider>
+        </QueryClientProvider>,
+      );
+    });
+    await settle();
+    return view;
+  };
+  const links = (view: FakeNode) => view.querySelector("header.editor-header")!.querySelectorAll("a").filter((a) => a.matches("a.editor-pokedex-link"));
+
+  test("el sprite y el nombre enlazan a la entrada del Pokédex de la especie y un clic la abre en la app", async () => {
+    const opened: number[] = [];
+    const view = await renderEditor((species) => opened.push(species));
+
+    const [sprite, name] = links(view);
+    expect(links(view)).toHaveLength(2);
+    expect(sprite!.querySelectorAll(".sprite")).toHaveLength(1);
+    expect(name!.text).toBe("Charmander");
+    for (const link of [sprite!, name!]) expect(link.attributes.href).toBe("/pokedex/1?game=s1");
+
+    act(() => click(view, name!));
+    act(() => click(view, sprite!));
+    expect(opened).toEqual([1, 1]);
+  });
+
+  test("sin onOpenPokedex la cabecera no tiene enlaces", async () => {
+    const view = await renderEditor();
+    expect(links(view)).toHaveLength(0);
+    expect(view.querySelector("h2")!.text).toContain("Charmander");
+  });
+});
