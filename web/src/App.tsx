@@ -225,7 +225,8 @@ function AppScreen({ start }: { start: AppStart }) {
           <div className="boxes-layout">
             <BoxView saveId={saveId} info={info.data} box={box} onBoxChange={setBox} selected={selected} onSelect={setSelected} onTransfer={(from, to, copy) => void transfer(from, to, copy)} types={meta.data?.types} />
             {selected && meta.data ? (
-              <PokemonEditor key={editorKey(scope) ?? undefined} saveId={saveId} meta={meta.data} loc={selected} tab={editorTab} onTabChange={setEditorTab} onChanged={refresh} />
+              <PokemonEditor key={editorKey(scope) ?? undefined} saveId={saveId} meta={meta.data} loc={selected} tab={editorTab} onTabChange={setEditorTab} onChanged={refresh}
+                onOpenPokedex={(species) => navigate({ view: "pokedex", species })} />
             ) : (
               <section className="panel editor placeholder">
                 <span className="placeholder-icon"><Icon name={meta.isLoading ? "clock" : "sparkles"} size={26} /></span>

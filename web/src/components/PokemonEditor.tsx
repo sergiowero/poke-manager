@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
 import type { Meta, MoveOption, PokemonDetail, PokemonEdit, SlotRef } from "../types";
 import { useT } from "../I18nProvider";
+import { pokedexEntryUrl } from "../routes";
 import { errorNotice, type Notice } from "../message";
 import type { MessageKey, Params } from "../i18n";
 import { REFERENCE_DEFENSES, DEFAULT_REFERENCE_DEFENSE, damageText, estimateDamage } from "../damage";
@@ -32,12 +33,14 @@ interface Props {
   onTabChange: (tab: Tab) => void;
   /** Called after anything in the save changed, so lists can refresh. */
   onChanged: () => void;
+  /** Opens the Pokédex entry of a species; when given, the header's sprite and name link to it. */
+  onOpenPokedex?: (species: number) => void;
 }
 
 const slotLabel = (t: (key: MessageKey, params?: Params) => string, loc: SlotRef) =>
   loc.kind === "party" ? t("slot.party", { n: loc.slot + 1 }) : t("slot.box", { box: loc.box + 1, slot: loc.slot + 1 });
 
-export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged }: Props) {
+export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged, onOpenPokedex }: Props) {
   const t = useT();
   const key = ["pokemon", saveId, loc.kind, loc.box, loc.slot];
   const detail = useQuery({ queryKey: key, queryFn: () => api.pokemon(saveId, loc) });
@@ -121,10 +124,14 @@ export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged }
   return (
     <section className="panel editor">
       <header className="editor-header">
-        <PokemonSprite spriteKey={summary.spriteKey} label={summary.speciesName} size={96} />
+        <PokedexLink species={summary.species} name={summary.speciesName} saveId={saveId} enabled={!summary.isEgg} onOpen={onOpenPokedex}>
+          <PokemonSprite spriteKey={summary.spriteKey} label={summary.speciesName} size={96} />
+        </PokedexLink>
         <div className="editor-title">
           <h2>
-            {summary.speciesName} {summary.formName && <small>({summary.formName})</small>} <GenderIcon gender={summary.gender} />
+            <PokedexLink species={summary.species} name={summary.speciesName} saveId={saveId} enabled={!summary.isEgg} onOpen={onOpenPokedex}>
+              {summary.speciesName}
+            </PokedexLink>{" "}{summary.formName && <small>({summary.formName})</small>} <GenderIcon gender={summary.gender} />
             {summary.isShiny && <span className="shiny" title={t("slot.shiny")}>★</span>}
           </h2>
           <p className="muted">
@@ -520,5 +527,27 @@ function LegalityTab({ saveId, loc, pk }: { saveId: string; loc: SlotRef; pk: Po
       <pre className="legality-report">{data.report}</pre>
       <p className="hint">{t("legality.hint")}</p>
     </div>
+  );
+}
+
+/**
+ * The sprite or name of the edited Pokémon as a link to its Pokédex entry: a plain click opens it in this tab,
+ * a modified click (new tab or window) follows the href. Without `onOpen`, or for eggs, the children stay as they are.
+ */
+function PokedexLink({ species, name, saveId, enabled, onOpen, children }: {
+  species: number; name: string; saveId: string; enabled: boolean; onOpen?: (species: number) => void; children: ReactNode;
+}) {
+  const t = useT();
+  if (!onOpen || !enabled || species <= 0) return <>{children}</>;
+  const label = t("editor.openPokedex", { name });
+  return (
+    <a className="editor-pokedex-link" href={pokedexEntryUrl(species, saveId)} title={label} aria-label={label}
+      onClick={(event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        onOpen(species);
+      }}>
+      {children}
+    </a>
   );
 }
