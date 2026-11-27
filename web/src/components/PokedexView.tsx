@@ -10,6 +10,7 @@ import { ErrorBanner } from "./common";
 import { PokedexDetailPage } from "./PokedexDetail";
 import { PokedexList, type ViewMode } from "./PokedexList";
 import { TypeFilter } from "./TypeFilter";
+import { Icon } from "./Icon";
 
 /**
  * Pokédex tab: the species of the open game with filters and two ways to see them, and a page per species.
@@ -91,7 +92,7 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
 
   return (
     <section className="panel pokedex">
-      <h2>{t("pokedex.title")}</h2>
+      <h2 className="section-title"><Icon name="book" size={20} />{t("pokedex.title")}</h2>
       <ErrorBanner message={dex.error ? errorMessage(dex.error) : null} />
       {dex.isLoading && <p className="muted">{t("pokedex.loading")}</p>}
       {dex.data && (
@@ -136,6 +137,7 @@ export function PokedexView({ saveId, meta }: { saveId: string; meta: Pick<Meta,
                   aria-pressed={view === option}
                   onClick={() => setView(option)}
                 >
+                  <Icon name={option === "cards" ? "grid" : "list"} size={15} />
                   {t(option === "cards" ? "pokedex.viewCards" : "pokedex.viewList")}
                 </button>
               ))}

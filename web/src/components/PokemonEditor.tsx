@@ -10,16 +10,17 @@ import { EvolutionFamily } from "./EvolutionFamily";
 import { Learnset } from "./Learnset";
 import { MoveSelector } from "./MoveSelector";
 import { SectionBox } from "./BattleDetail";
+import { Icon, type IconName } from "./Icon";
 import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, descriptionTitle, type PickerOption } from "./common";
 
 export type Tab = "main" | "stats" | "moves" | "origin" | "legality";
 
-const TABS: { id: Tab; label: MessageKey }[] = [
-  { id: "main", label: "editor.tab.main" },
-  { id: "stats", label: "editor.tab.stats" },
-  { id: "moves", label: "editor.tab.moves" },
-  { id: "origin", label: "editor.tab.origin" },
-  { id: "legality", label: "editor.tab.legality" },
+const TABS: { id: Tab; label: MessageKey; icon: IconName }[] = [
+  { id: "main", label: "editor.tab.main", icon: "info" },
+  { id: "stats", label: "editor.tab.stats", icon: "chart" },
+  { id: "moves", label: "editor.tab.moves", icon: "zap" },
+  { id: "origin", label: "editor.tab.origin", icon: "mapPin" },
+  { id: "legality", label: "editor.tab.legality", icon: "shield" },
 ];
 
 interface Props {
@@ -101,7 +102,7 @@ export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged }
             onChange={(species) => void run(() => api.update(saveId, loc, { species }))} />
         </label>
         <div className="editor-actions">
-          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy}>{t("editor.importPk")}</button>
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy}><Icon name="upload" />{t("editor.importPk")}</button>
           {hiddenFileInput}
         </div>
       </section>
@@ -131,7 +132,7 @@ export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged }
           </p>
           <p className="type-row">
             {pk.types.map((t) => <TypeBadge key={t.id} type={t.id} name={t.name} />)}
-            <span className={`legal-pill ${pk.legality.valid ? "ok" : "bad"}`}>{pk.legality.valid ? t("editor.legal") : t("editor.illegal")}</span>
+            <span className={`legal-pill ${pk.legality.valid ? "ok" : "bad"}`}><Icon name={pk.legality.valid ? "shield" : "alertCircle"} size={12} />{pk.legality.valid ? t("editor.legal") : t("editor.illegal")}</span>
           </p>
         </div>
         <HelpLink url={pk.helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name: summary.speciesName })} />
@@ -143,11 +144,12 @@ export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged }
         <nav className="tabs" role="tablist">
           {TABS.map((tabItem) => (
             <button key={tabItem.id} type="button" role="tab" aria-selected={tab === tabItem.id} className={tab === tabItem.id ? "active" : ""} onClick={() => onTabChange(tabItem.id)}>
+              <Icon name={tabItem.icon} size={15} />
               {t(tabItem.label)}
             </button>
           ))}
         </nav>
-        <button type="button" className="primary apply-top" disabled={applyDisabled} onClick={applyDraft}>{t("common.apply")}</button>
+        <button type="button" className="primary apply-top" disabled={applyDisabled} onClick={applyDraft}><Icon name="check" />{t("common.apply")}</button>
       </div>
 
       <div className="editor-body">
@@ -160,12 +162,13 @@ export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged }
 
       <footer className="editor-actions">
         <button type="button" className="primary" disabled={applyDisabled} onClick={applyDraft}>
+          <Icon name="check" />
           {t("common.apply")}
         </button>
-        <button type="button" disabled={!dirty || busy} onClick={() => setDraft({})}>{t("common.undo")}</button>
+        <button type="button" disabled={!dirty || busy} onClick={() => setDraft({})}><Icon name="undo" />{t("common.undo")}</button>
         <span className="spacer" />
-        <a className="button" href={api.exportUrl(saveId, loc)} download>{t("editor.export")}</a>
-        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>{t("editor.import")}</button>
+        <a className="button" href={api.exportUrl(saveId, loc)} download><Icon name="download" />{t("editor.export")}</a>
+        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}><Icon name="upload" />{t("editor.import")}</button>
         {hiddenFileInput}
         <button
           type="button"
@@ -175,6 +178,7 @@ export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged }
             if (window.confirm(t("editor.confirmDelete", { name: summary.speciesName }))) void run(() => api.remove(saveId, loc));
           }}
         >
+          <Icon name="trash" />
           {t("editor.delete")}
         </button>
       </footer>
@@ -351,8 +355,8 @@ function StatsTab({ pk, meta, draft, patch }: TabProps) {
         {t("stats.evUsed", { total: evTotal, max: meta.maxEvTotal })}{overTotal && t("stats.evOver")}
       </p>
       <div className="editor-actions">
-        <button type="button" onClick={() => patch({ ivs: ivs.map(() => meta.maxIv) })}>{t("stats.maxIvs")}</button>
-        <button type="button" onClick={() => patch({ evs: evs.map(() => 0) })}>{t("stats.zeroEvs")}</button>
+        <button type="button" onClick={() => patch({ ivs: ivs.map(() => meta.maxIv) })}><Icon name="chevronsUp" />{t("stats.maxIvs")}</button>
+        <button type="button" onClick={() => patch({ evs: evs.map(() => 0) })}><Icon name="rotate" />{t("stats.zeroEvs")}</button>
       </div>
       <p className="hint">{t("stats.hint")}</p>
     </div>

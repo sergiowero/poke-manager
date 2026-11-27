@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "../I18nProvider";
 import type { NamedOption } from "../types";
 import { TypeBadge } from "./common";
+import { Icon } from "./Icon";
 
 /**
  * Filter by type: a selector to add types one by one (those already chosen are not offered again),
@@ -55,7 +56,7 @@ export function TypeFilter({ types, selected, onChange, className }: {
         <option value="">{t("typeFilter.add")}</option>
         {offered.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
       </select>
-      <button type="button" className="type-filter-add" disabled={pendingId === null} onClick={add}>{t("typeFilter.addButton")}</button>
+      <button type="button" className="type-filter-add" disabled={pendingId === null} onClick={add}><Icon name="plus" size={14} />{t("typeFilter.addButton")}</button>
       {chosen.map((type) => (
         <button
           key={type.id}
@@ -70,7 +71,7 @@ export function TypeFilter({ types, selected, onChange, className }: {
         </button>
       ))}
       {chosen.length > 0 && (
-        <button type="button" className="type-filter-clear" onClick={() => remove([])}>{t("typeFilter.clear")}</button>
+        <button type="button" className="type-filter-clear" onClick={() => remove([])}><Icon name="x" size={14} />{t("typeFilter.clear")}</button>
       )}
     </div>
   );

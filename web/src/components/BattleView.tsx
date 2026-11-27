@@ -7,6 +7,7 @@ import { useT } from "../I18nProvider";
 import { BattleDetail } from "./BattleDetail";
 import { ErrorBanner, PokemonSprite } from "./common";
 import { TypeFilter } from "./TypeFilter";
+import { Icon } from "./Icon";
 
 interface Selection {
   species: number;
@@ -37,7 +38,7 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
   return (
     <div className="battle-layout">
       <section className="panel battle-search">
-        <h2>{t("battle.searchTitle")}</h2>
+        <h2 className="section-title"><Icon name="search" size={18} />{t("battle.searchTitle")}</h2>
         <input
           type="search"
           className="battle-query"
@@ -74,7 +75,7 @@ export function BattleView({ saveId, meta }: { saveId: string; meta: Meta }) {
       </section>
 
       <section className="panel battle-detail">
-        {!selection && <p className="muted">{t("battle.choose")}</p>}
+        {!selection && <div className="placeholder"><span className="placeholder-icon"><Icon name="swords" size={26} /></span><p>{t("battle.choose")}</p></div>}
         <ErrorBanner message={matchup.error ? errorMessage(matchup.error) : null} />
         {selection && !data && !matchup.error && <p className="muted">{t("battle.calculating")}</p>}
         {selection && data && (

@@ -7,7 +7,16 @@ import type { MessageKey } from "../i18n";
 import { errorNotice, type Notice } from "../message";
 import { importLabel, messagesReducer, noMessages, runBackup } from "../flows";
 import { filterSlots, headerState, pruneSelection, relabelSlots, removeSelected, toggleAll, toggleSelected, type Selection } from "../pouch";
+import { Icon, type IconName } from "./Icon";
 import { ErrorBanner, HelpLink, NoticeBanner, ItemSprite, Picker, descriptionTitle, type PickerOption } from "./common";
+
+/** A page title with its icon. */
+const PageTitle = ({ icon, children }: { icon: IconName; children: string }) => (
+  <div className="page-intro">
+    <span className="page-icon"><Icon name={icon} size={22} /></span>
+    <h1>{children}</h1>
+  </div>
+);
 
 const numberOr = (text: string, fallback: number) => {
   const value = Number.parseInt(text, 10);
@@ -26,16 +35,18 @@ export function GameList({ status, games, loading, onOpen, error }: {
   const { t, rich, locale } = useI18n();
   return (
     <div className="page narrow">
-      <h1>{t("games.title")}</h1>
+      <PageTitle icon="gamepad">{t("games.title")}</PageTitle>
       <ErrorBanner message={error} />
       {status && !status.azaharFound && (
         <div className="banner banner-warn">
-          {rich("games.noAzahar", { command: <code>--azahar-user &lt;dir&gt;</code> })}
+          <Icon name="alert" size={18} />
+          <span>{rich("games.noAzahar", { command: <code>--azahar-user &lt;dir&gt;</code> })}</span>
         </div>
       )}
       {status?.azaharRunning && (
         <div className="banner banner-warn">
-          {t("games.azaharRunning")}
+          <Icon name="alert" size={18} />
+          <span>{t("games.azaharRunning")}</span>
         </div>
       )}
       {loading && <p className="muted">{t("games.searching")}</p>}
@@ -45,6 +56,7 @@ export function GameList({ status, games, loading, onOpen, error }: {
       <ul className="game-list">
         {games?.map(({ game, dirty, backups }) => (
           <li key={game.id} className={`panel game-card${game.valid ? "" : " invalid"}`}>
+            <span className="game-avatar"><Icon name={game.valid ? "gamepad" : "alert"} size={24} /></span>
             <div>
               <h2>{game.gameName}</h2>
               {game.valid ? (
@@ -61,6 +73,7 @@ export function GameList({ status, games, loading, onOpen, error }: {
               <p className="muted small mono">{game.savePath}</p>
             </div>
             <button type="button" className="primary" disabled={!game.valid} onClick={() => onOpen(game.id)}>
+              <Icon name="play" size={14} />
               {t("games.open")}
             </button>
           </li>
@@ -103,7 +116,7 @@ export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: 
 
   return (
     <div className="page narrow">
-      <h1>{t("trainer.title")}</h1>
+      <PageTitle icon="user">{t("trainer.title")}</PageTitle>
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       <section className="panel form-grid">
         <label className="field">
@@ -141,9 +154,9 @@ export function TrainerView({ saveId, onChanged }: { saveId: string; onChanged: 
         <p className="hint wide">{t("trainer.hint")}</p>
       </section>
       <div className="editor-actions">
-        <button type="button" className="primary" disabled={!dirty} onClick={() => void apply()}>{t("common.apply")}</button>
-        <button type="button" disabled={!dirty} onClick={() => setDraft({})}>{t("common.undo")}</button>
-        {saved && <span className="muted">{t("trainer.applied")}</span>}
+        <button type="button" className="primary" disabled={!dirty} onClick={() => void apply()}><Icon name="check" />{t("common.apply")}</button>
+        <button type="button" disabled={!dirty} onClick={() => setDraft({})}><Icon name="undo" />{t("common.undo")}</button>
+        {saved && <span className="legal-pill ok"><Icon name="checkCircle" size={12} />{t("trainer.applied")}</span>}
       </div>
     </div>
   );
@@ -162,7 +175,7 @@ export function InventoryView({ saveId, onChanged }: { saveId: string; onChanged
 
   return (
     <div className="page">
-      <h1>{t("inventory.title")}</h1>
+      <PageTitle icon="backpack">{t("inventory.title")}</PageTitle>
       <nav className="tabs">
         {inventory.data.map((p) => (
           <button key={p.type} type="button" className={p.type === pouch.type ? "active" : ""} onClick={() => setActive(p.type)}>
@@ -247,10 +260,10 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
           onChange={(event) => setFilter(event.target.value)}
         />
         <span className="spacer" />
-        <button type="button" onClick={() => change(items.map((i) => ({ ...i, count: i.maxCount })))} disabled={items.length === 0}>{t("inventory.maxAll")}</button>
-        <button type="button" disabled={selected.size === 0} onClick={() => { change(removeSelected(items, selected)); clearSelection(); }}>{t("inventory.removeSelected", { count: selected.size })}</button>
-        <button type="button" disabled={!dirty} onClick={() => { setEdited(null); clearSelection(); }}>{t("common.undo")}</button>
-        <button type="button" className="primary" disabled={!dirty} onClick={() => void save()}>{t("common.apply")}</button>
+        <button type="button" onClick={() => change(items.map((i) => ({ ...i, count: i.maxCount })))} disabled={items.length === 0}><Icon name="chevronsUp" />{t("inventory.maxAll")}</button>
+        <button type="button" disabled={selected.size === 0} onClick={() => { change(removeSelected(items, selected)); clearSelection(); }}><Icon name="trash" />{t("inventory.removeSelected", { count: selected.size })}</button>
+        <button type="button" disabled={!dirty} onClick={() => { setEdited(null); clearSelection(); }}><Icon name="undo" />{t("common.undo")}</button>
+        <button type="button" className="primary" disabled={!dirty} onClick={() => void save()}><Icon name="check" />{t("common.apply")}</button>
       </div>
       {items.length === 0 ? (
         <p className="muted">{t("inventory.empty")}</p>
@@ -301,7 +314,7 @@ export function PouchEditor({ saveId, pouch, onSaved }: { saveId: string; pouch:
                 </td>
                 <td><HelpLink url={item.helpUrl} label={t("common.help")} title={t("common.dittobaseItem", { name: item.name })} description={item.description} /></td>
                 <td>
-                  <button type="button" className="link-button danger-text" onClick={() => { const rest = items.filter((it) => it.item !== item.item); change(rest); setTicked(pruneSelection(selected, rest)); }}>{t("inventory.remove")}</button>
+                  <button type="button" className="link-button danger-text" onClick={() => { const rest = items.filter((it) => it.item !== item.item); change(rest); setTicked(pruneSelection(selected, rest)); }}><Icon name="x" size={14} />{t("inventory.remove")}</button>
                 </td>
               </tr>
             ))}
@@ -375,7 +388,7 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
 
   return (
     <div className="page">
-      <h1>{t("backups.title")}</h1>
+      <PageTitle icon="archive">{t("backups.title")}</PageTitle>
       <ErrorBanner message={error} onDismiss={() => messages({ type: "dismissError" })} />
       <NoticeBanner kind="ok" message={notice} />
       <section className="panel pouch-toolbar">
@@ -385,6 +398,7 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
           className="primary"
           onClick={() => void run(() => api.createBackup(gameId, label), "backups.created").then((ok) => ok && setLabel(""))}
         >
+          <Icon name="plus" />
           {t("backups.createNow")}
         </button>
       </section>
@@ -405,7 +419,7 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
           value={importName}
           onChange={(event) => setImportName(event.target.value)}
         />
-        <button type="button" disabled={!file || importBusy} onClick={() => void importChosen()}>{t("backups.import")}</button>
+        <button type="button" disabled={!file || importBusy} onClick={() => void importChosen()}><Icon name="upload" />{t("backups.import")}</button>
       </section>
       {importBusy && <p className="hint" role="status">{t("backups.importing")}</p>}
       <p className="hint">{t("backups.importHint")}</p>
@@ -420,13 +434,13 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
             {backups.data.map((b) => (
               <tr key={b.id}>
                 <td>{new Date(b.createdUtc).toLocaleString(locale)}</td>
-                <td>{REASON_KEYS[b.reason] ? t(REASON_KEYS[b.reason]) : b.reason}</td>
+                <td><span className="reason-pill">{REASON_KEYS[b.reason] ? t(REASON_KEYS[b.reason]) : b.reason}</span></td>
                 <td>{b.trainerName || "—"}</td>
                 <td>{b.playTime || "—"}</td>
                 <td>{b.label ?? ""}</td>
                 <td className="row-actions">
-                  <button type="button" onClick={() => void restore(b.id)}>{t("backups.restore")}</button>
-                  <a className="button" href={api.exportBackupUrl(b.id)} download>{t("backups.export")}</a>
+                  <button type="button" onClick={() => void restore(b.id)}><Icon name="history" size={14} />{t("backups.restore")}</button>
+                  <a className="button" href={api.exportBackupUrl(b.id)} download><Icon name="download" size={14} />{t("backups.export")}</a>
                   <button
                     type="button"
                     className="link-button danger-text"
@@ -434,6 +448,7 @@ export function BackupsView({ gameId, onRestored, start = {} }: {
                       if (window.confirm(t("backups.confirmDelete"))) void run(() => api.deleteBackup(b.id));
                     }}
                   >
+                    <Icon name="trash" size={14} />
                     {t("backups.delete")}
                   </button>
                 </td>

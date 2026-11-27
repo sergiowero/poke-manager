@@ -7,6 +7,7 @@ import { categoryKey } from "../moveStats";
 import type { MoveCategory } from "../types";
 import { MoveRow } from "./MoveRow";
 import { TypeFilter } from "./TypeFilter";
+import { Icon } from "./Icon";
 
 interface Props {
   learnset: LearnsetData;
@@ -52,7 +53,7 @@ export function ReplaceChooser({ title, slotLabels, cancelLabel, onPick, onCance
         {slotLabels.map((label, i) => (
           <button type="button" key={i} onClick={() => onPick(i)}>{label}</button>
         ))}
-        <button type="button" className="link-button" onClick={onCancel}>{cancelLabel}</button>
+        <button type="button" className="link-button" onClick={onCancel}><Icon name="x" size={14} />{cancelLabel}</button>
       </div>
     </div>
   );
@@ -112,6 +113,7 @@ export function LearnsetFilterBar({ learnset, filter, t, onChange }: FilterBarPr
         ))}
         {selected.length > 0 && (
           <button type="button" className="learn-category-clear" onClick={clear}>
+            <Icon name="x" size={14} />
             {t("learnset.clearCategories")}
           </button>
         )}
