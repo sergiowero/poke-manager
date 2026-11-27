@@ -46,7 +46,7 @@ describe("the backups list", () => {
 
   test("AC-16: with no file chosen the Import button is disabled", () => {
     for (const html of [draw("es", list), draw("en", [])]) {
-      const button = html.match(/<button[^>]*>(?:Importar|Import)<\/button>/)?.[0];
+      const button = html.match(/<button[^>]*>(?:<svg.*?<\/svg>)?(?:Importar|Import)<\/button>/)?.[0];
       expect(button).toBeDefined();
       expect(button).toContain("disabled");
     }

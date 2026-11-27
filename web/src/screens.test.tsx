@@ -42,7 +42,7 @@ describe("the open game screen", () => {
   test("the navigation has a Pokédex tab between Boxes and Battle in both languages", () => {
     for (const language of ["es", "en"] as const) {
       const nav = openGame({})(language).match(/<nav class="views">(.*?)<\/nav>/)![1];
-      const tabs = [...nav.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => m[1]);
+      const tabs = [...nav.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => m[1].replace(/<svg.*?<\/svg>/g, ""));
       expect(tabs.slice(0, 3)).toEqual([language === "es" ? "Cajas" : "Boxes", "Pokédex", language === "es" ? "Combate" : "Battle"]);
     }
   });

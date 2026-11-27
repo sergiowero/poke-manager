@@ -5,6 +5,7 @@ import { noticeText, type Notice } from "../message";
 import { filterOptions, matchesTypes } from "../search";
 import type { NamedOption } from "../types";
 import { TypeFilter } from "./TypeFilter";
+import { Icon } from "./Icon";
 
 /** Image that falls back to a labelled placeholder, so nothing is ever shown as an empty hole. */
 export function Sprite({ src, label, size = 64, className = "" }: { src: string | null; label: string; size?: number; className?: string }) {
@@ -60,7 +61,8 @@ export function HelpLink({ url, label, title, description }: { url: string | nul
       title={linkTitle(description, title ?? t("common.dittobase"))}
       onClick={(event) => event.stopPropagation()}
     >
-      {label ?? t("common.help")} ↗
+      {label ?? t("common.help")}
+      <Icon name="external" size={12} />
     </a>
   );
 }
@@ -170,7 +172,7 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
         ) : (
           <span className="picker-placeholder">{placeholder ?? t("common.choose")}</span>
         )}
-        <span className="picker-caret">▾</span>
+        <span className="picker-caret"><Icon name="chevronDown" /></span>
       </button>
       {open && (
         <div className="picker-popover" onKeyDown={onPopoverKeyDown}>
@@ -235,9 +237,10 @@ export function NoticeBanner({ kind, message, onDismiss, children }: {
   if (!text) return null;
   return (
     <div className={kind === "error" ? "banner banner-error" : "banner banner-ok"} role={kind === "error" ? "alert" : undefined}>
+      <Icon name={kind === "error" ? "alertCircle" : "checkCircle"} size={18} />
       <span>{text}</span>
       {children}
-      {onDismiss && <button type="button" className="link-button" onClick={onDismiss}>{t("common.close")}</button>}
+      {onDismiss && <button type="button" className="link-button" onClick={onDismiss}><Icon name="x" size={14} />{t("common.close")}</button>}
     </div>
   );
 }

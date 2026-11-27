@@ -6,6 +6,7 @@ import { matchesTypes } from "../search";
 import { useT } from "../I18nProvider";
 import { GenderIcon, ItemSprite, PokemonSprite } from "./common";
 import { TypeFilter } from "./TypeFilter";
+import { Icon } from "./Icon";
 
 const DRAG_TYPE = "application/x-poke-manager-slot";
 
@@ -41,7 +42,7 @@ export function BoxView({ saveId, info, box, onBoxChange, selected, onSelect, on
       {types.length > 0 && <TypeFilter className="box-type-filter" types={types} selected={typeFilter} onChange={setTypeFilter} />}
       {party.data && party.data.length > 0 && (
         <section className="panel party-panel">
-          <h2>{t("box.party")}</h2>
+          <h2><Icon name="user" size={18} />{t("box.party")}</h2>
           <div className="party-grid">
             {party.data.map((pokemon) => (
               <SlotCell key={pokemon.loc.slot} pokemon={pokemon} selected={sameSlot(selected, pokemon.loc)} dimmed={isDimmedByTypes(pokemon, typeFilter)} onSelect={onSelect} onTransfer={onTransfer} />
@@ -52,7 +53,7 @@ export function BoxView({ saveId, info, box, onBoxChange, selected, onSelect, on
 
       <section className="panel box-panel">
         <header className="box-header">
-          <button type="button" className="icon-button" onClick={() => step(-1)} aria-label={t("box.prev")}>◀</button>
+          <button type="button" className="icon-button" onClick={() => step(-1)} aria-label={t("box.prev")}><Icon name="chevronLeft" size={18} /></button>
           <select value={box} onChange={(event) => onBoxChange(Number(event.target.value))} aria-label={t("box.label")}>
             {(boxes.data ?? [{ index: box, name: current.data?.name ?? t("box.default", { n: box + 1 }), count: 0 }]).map((b) => (
               <option key={b.index} value={b.index}>
@@ -60,7 +61,7 @@ export function BoxView({ saveId, info, box, onBoxChange, selected, onSelect, on
               </option>
             ))}
           </select>
-          <button type="button" className="icon-button" onClick={() => step(1)} aria-label={t("box.next")}>▶</button>
+          <button type="button" className="icon-button" onClick={() => step(1)} aria-label={t("box.next")}><Icon name="chevronRight" size={18} /></button>
         </header>
         <div className="box-grid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {current.data?.slots.map((pokemon) => (
@@ -117,7 +118,7 @@ function SlotCell({ pokemon, selected, dimmed, onSelect, onTransfer }: {
       onDrop={onDrop}
     >
       {pokemon.empty ? (
-        <span className="slot-plus">+</span>
+        <span className="slot-plus"><Icon name="plus" size={18} /></span>
       ) : (
         <>
           <span className="slot-art">
