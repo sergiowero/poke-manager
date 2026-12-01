@@ -749,7 +749,8 @@ footer.editor-actions { padding-top: 1rem; border-top: 1px solid var(--border); 
 .battle-results button .muted { margin-left: auto; font-variant-numeric: tabular-nums; }
 .battle-results button.active, .battle-results button.active:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
 .battle-target { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-.battle-target > a .sprite { background: var(--panel); border-radius: 50%; box-shadow: var(--shadow); padding: .2rem; }
+.battle-target > a .sprite { background: var(--panel); border-radius: 50%; box-shadow: var(--shadow); padding: .2rem; transition: transform .2s, box-shadow .2s; }
+.battle-target > a:hover .sprite, .battle-target > a:focus-visible .sprite { transform: scale(1.08); box-shadow: var(--shadow), 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
 .battle-target-info { flex: 1; min-width: 12rem; }
 a.battle-target-link { color: inherit; text-decoration: none; }
 a.battle-target-link:hover, a.battle-target-link:focus-visible { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
