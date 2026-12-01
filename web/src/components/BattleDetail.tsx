@@ -5,6 +5,7 @@ import type { MessageKey, Params } from "../i18n";
 import { damageText, estimateDamage } from "../damage";
 import { MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefenses, rankTeam } from "../matchup";
 import { AdvantagePill } from "./AdvantagePill";
+import { CopyNameButton } from "./CopyNameButton";
 import { DangerPill } from "./DangerPill";
 import { EvolutionFamily } from "./EvolutionFamily";
 import { PokemonSprite, TypeBadge, descriptionTitle } from "./common";
@@ -96,6 +97,7 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, 
                 {target.speciesName}
               </a>
               {target.formName && <span className="muted"> · {target.formName}</span>}
+              {" "}<CopyNameButton speciesName={target.speciesName} formName={target.formName} t={t} />
             </h2>
             <div className="battle-types">
               {target.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}
@@ -203,7 +205,8 @@ function RankingRow({ entry, target, t }: { entry: MatchupEntry; target: Matchup
       <span className={`tier-arrow tier-${entry.tier}`} role="img" aria-label={tierLabel} title={tierLabel}>{tier.arrow}</span>
       <PokemonSprite spriteKey={entry.spriteKey} label={entry.speciesName} size={48} />
       <div className="battle-row-main">
-        <strong>{name}</strong> <span className="muted small">{t("slot.level", { level: entry.level })}</span>
+        <strong>{name}</strong> <CopyNameButton speciesName={entry.speciesName} formName={entry.formName} t={t} />{" "}
+        <span className="muted small">{t("slot.level", { level: entry.level })}</span>
         <DangerPill defenseFactor={entry.defenseFactor} t={t} />
         <AdvantagePill bestMove={entry.bestMove} t={t} />
         <div className="battle-types">

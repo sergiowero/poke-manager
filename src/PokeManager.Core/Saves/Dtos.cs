@@ -281,6 +281,7 @@ public sealed record MatchupEntry(
     int Species,
     string SpeciesName,
     int Form,
+    string FormName,
     string Nickname,
     string SpriteKey,
     int Level,

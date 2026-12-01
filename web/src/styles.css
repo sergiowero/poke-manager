@@ -456,6 +456,13 @@ main { padding: 1.2rem; flex: 1; }
 .box-grid, .party-grid { display: grid; gap: .5rem; }
 .party-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
+/* The copy button is a sibling of the slot button (a button cannot nest another), laid over its top-right corner. */
+.slot-cell { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.slot-cell > .slot { flex: 1; }
+.slot-copy { position: absolute; top: 4px; right: 4px; opacity: .55; }
+.slot-cell:hover > .slot-copy, .slot-copy:focus-visible, .slot-copy[data-state="copied"], .slot-copy[data-state="failed"] { opacity: 1; }
+.slot.type-dim ~ .slot-copy:not(:focus-visible):not([data-state="copied"]):not([data-state="failed"]) { opacity: .3; }
+
 .slot {
   display: flex;
   flex-direction: column;
@@ -952,3 +959,9 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .theme-name { flex: 1; text-align: left; }
 .theme-default { font-size: .7rem; color: var(--muted); font-weight: 600; }
 .theme-check { color: var(--accent); }
+
+/* Copy-name button: a small icon button beside a Pokémon's name; its state is shown by the icon and the colour. */
+.copy-name { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; padding: .2rem; border-radius: var(--radius-sm); background: transparent; border: 1px solid transparent; color: var(--muted); cursor: pointer; line-height: 1; }
+.copy-name:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.copy-name[data-state="copied"], .copy-name[data-state="copied"]:hover:not(:disabled) { color: var(--ok); }
+.copy-name[data-state="failed"], .copy-name[data-state="failed"]:hover:not(:disabled) { color: var(--danger); }

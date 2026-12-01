@@ -6,6 +6,7 @@ import { matchesTypes } from "../search";
 import { useT } from "../I18nProvider";
 import { GenderIcon, ItemSprite, PokemonSprite } from "./common";
 import { TypeFilter } from "./TypeFilter";
+import { CopyNameButton } from "./CopyNameButton";
 import { Icon } from "./Icon";
 
 const DRAG_TYPE = "application/x-poke-manager-slot";
@@ -98,44 +99,47 @@ function SlotCell({ pokemon, selected, dimmed, onSelect, onTransfer }: {
   const label = pokemon.empty ? t("slot.empty") : t("slot.label", { name: pokemon.speciesName, level: pokemon.level });
 
   return (
-    <button
-      type="button"
-      className={classes}
-      aria-label={label}
-      aria-pressed={selected}
-      draggable={!pokemon.empty && !pokemon.locked}
-      onClick={() => onSelect(pokemon.loc)}
-      onDragStart={(event) => {
-        event.dataTransfer.setData(DRAG_TYPE, JSON.stringify(pokemon.loc));
-        event.dataTransfer.effectAllowed = "copyMove";
-      }}
-      onDragOver={(event) => {
-        if (pokemon.locked || !event.dataTransfer.types.includes(DRAG_TYPE)) return;
-        event.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={onDrop}
-    >
-      {pokemon.empty ? (
-        <span className="slot-plus"><Icon name="plus" size={18} /></span>
-      ) : (
-        <>
-          <span className="slot-art">
-            <PokemonSprite spriteKey={pokemon.spriteKey} label={pokemon.speciesName} size={64} />
-            {pokemon.itemSpriteKey && (
-              <span className="slot-item"><ItemSprite spriteKey={pokemon.itemSpriteKey} label={pokemon.heldItemName} size={22} /></span>
-            )}
-          </span>
-          <span className="slot-name">{pokemon.isEgg ? t("slot.egg") : pokemon.speciesName}</span>
-          {pokemon.isNicknamed && !pokemon.isEgg && <span className="slot-nick">“{pokemon.nickname}”</span>}
-          <span className="slot-meta">
-            {t("slot.level", { level: pokemon.level })} <GenderIcon gender={pokemon.gender} />
-            {pokemon.isShiny && <span className="shiny" title={t("slot.shiny")}>★</span>}
-            {!pokemon.legal && <span className="illegal" title={t("slot.illegal")}>!</span>}
-          </span>
-        </>
-      )}
-    </button>
+    <div className="slot-cell">
+      <button
+        type="button"
+        className={classes}
+        aria-label={label}
+        aria-pressed={selected}
+        draggable={!pokemon.empty && !pokemon.locked}
+        onClick={() => onSelect(pokemon.loc)}
+        onDragStart={(event) => {
+          event.dataTransfer.setData(DRAG_TYPE, JSON.stringify(pokemon.loc));
+          event.dataTransfer.effectAllowed = "copyMove";
+        }}
+        onDragOver={(event) => {
+          if (pokemon.locked || !event.dataTransfer.types.includes(DRAG_TYPE)) return;
+          event.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={onDrop}
+      >
+        {pokemon.empty ? (
+          <span className="slot-plus"><Icon name="plus" size={18} /></span>
+        ) : (
+          <>
+            <span className="slot-art">
+              <PokemonSprite spriteKey={pokemon.spriteKey} label={pokemon.speciesName} size={64} />
+              {pokemon.itemSpriteKey && (
+                <span className="slot-item"><ItemSprite spriteKey={pokemon.itemSpriteKey} label={pokemon.heldItemName} size={22} /></span>
+              )}
+            </span>
+            <span className="slot-name">{pokemon.isEgg ? t("slot.egg") : pokemon.speciesName}</span>
+            {pokemon.isNicknamed && !pokemon.isEgg && <span className="slot-nick">“{pokemon.nickname}”</span>}
+            <span className="slot-meta">
+              {t("slot.level", { level: pokemon.level })} <GenderIcon gender={pokemon.gender} />
+              {pokemon.isShiny && <span className="shiny" title={t("slot.shiny")}>★</span>}
+              {!pokemon.legal && <span className="illegal" title={t("slot.illegal")}>!</span>}
+            </span>
+          </>
+        )}
+      </button>
+      {!pokemon.empty && !pokemon.isEgg && <CopyNameButton className="slot-copy" speciesName={pokemon.speciesName} formName={pokemon.formName} t={t} />}
+    </div>
   );
 }

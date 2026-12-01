@@ -434,6 +434,8 @@ export interface MatchupEntry {
   species: number;
   speciesName: string;
   form: number;
+  /** Localized name of the form; empty for the default form. */
+  formName: string;
   nickname: string;
   spriteKey: string;
   level: number;

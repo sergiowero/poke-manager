@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -30,9 +30,9 @@ const partySquirtle = pokemon(1, "Squirtle", [WATER], {}, "party");
 
 const info = { boxCount: 1, boxSlotCount: 30, partyCount: 2, generation: 7 } as SaveInfo;
 
-const mount = () => {
+const mount = (content: { box?: PokemonSummary[] } = {}) => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
-  client.setQueryData(["box", "s1", 0], { index: 0, name: "Caja 1", slots: [charmander, squirtle, egg, empty] });
+  client.setQueryData(["box", "s1", 0], { index: 0, name: "Caja 1", slots: content.box ?? [charmander, squirtle, egg, empty] });
   client.setQueryData(["boxes", "s1"], [{ index: 0, name: "Caja 1", count: 3 }]);
   client.setQueryData(["party", "s1"], [partyCharmander, partySquirtle]);
   const selected: SlotRef[] = [];
@@ -116,5 +116,59 @@ describe("isDimmedByTypes", () => {
     expect(isDimmedByTypes(squirtle, [FIRE.id])).toBe(true);
     expect(isDimmedByTypes(egg, [FIRE.id])).toBe(true);
     expect(isDimmedByTypes(empty, [FIRE.id])).toBe(true);
+  });
+});
+
+describe("vista Cajas: copiar el nombre", () => {
+  const realNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  afterEach(() => {
+    if (realNavigator) Object.defineProperty(globalThis, "navigator", realNavigator);
+  });
+
+  const copyButtons = (view: ReturnType<typeof mount>) => view.container.querySelectorAll("button").filter((b) => b.matches("button.copy-name"));
+  const withClipboard = () => {
+    const written: string[] = [];
+    Object.defineProperty(globalThis, "navigator", {
+      value: { clipboard: { writeText: async (text: string) => { written.push(text); } } }, configurable: true, writable: true,
+    });
+    return written;
+  };
+
+  test("cada hueco ocupado que no es huevo tiene su botón (equipo y caja); el huevo y el hueco vacío no", () => {
+    const view = mount();
+
+    expect(view.slots()).toHaveLength(6);
+    expect(copyButtons(view).map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Copiar el nombre de Charmander", "Copiar el nombre de Squirtle", // equipo
+      "Copiar el nombre de Charmander", "Copiar el nombre de Squirtle", // caja (sin huevo ni hueco vacío)
+    ]);
+  });
+
+  test("en una forma alternativa el botón nombra la especie y la forma, no el mote", () => {
+    const view = mount({ box: [pokemon(0, "Vulpix", [FIRE], { formName: "Alola", nickname: "Copo", isNicknamed: true })] });
+
+    expect(copyButtons(view).map((b) => b.getAttribute("aria-label"))).toContain("Copiar el nombre de Vulpix · Alola");
+  });
+
+  test("el botón es hermano del botón del hueco, no un descendiente: un botón dentro de otro no es HTML válido", () => {
+    const view = mount();
+
+    for (const button of copyButtons(view)) {
+      expect(button.parentNode?.querySelectorAll("button.slot")).toHaveLength(1);
+      expect(view.slots().some((slot) => slot.contains(button))).toBe(false);
+    }
+  });
+
+  test("pulsarlo copia el nombre y no selecciona, mueve ni clona el hueco", async () => {
+    const written = withClipboard();
+    const view = mount();
+
+    act(() => click(view.container, copyButtons(view)[3]));
+    await act(async () => { await Promise.resolve(); });
+
+    expect(written).toEqual(["Squirtle"]);
+    expect(copyButtons(view)[3].getAttribute("data-state")).toBe("copied");
+    expect(view.selected).toEqual([]);
+    expect(view.transfers).toEqual([]);
   });
 });

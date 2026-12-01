@@ -200,7 +200,7 @@ public sealed partial class SaveSession
 
         var stats = pk.GetStats(info);
         var entry = new MatchupEntry(
-            slot, pk.Species, Name(_strings.specieslist, pk.Species), pk.Form, pk.Nickname,
+            slot, pk.Species, Name(_strings.specieslist, pk.Species), pk.Form, FormName(pk.Species, pk.Form), pk.Nickname,
             SpriteSources.PokemonKey(pk.Species, pk.Form, pk.IsShiny, false, _sav.Context),
             pk.CurrentLevel, [stats[0], stats[1], stats[2], stats[4], stats[5], stats[3]], types, best, result.OffenseScore, result.DefenseFactor, result.Score, result.Tier);
         return (entry, result.Score);

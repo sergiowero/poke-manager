@@ -237,6 +237,19 @@ public sealed class BattleTests : IDisposable
     }
 
     [Fact]
+    public void A_party_member_in_an_alternate_form_carries_its_form_name_and_a_default_form_carries_none()
+    {
+        var session = OpenUltraSun();
+        session.Update(SlotRef.InParty(0), new PokemonEdit { Species = Vulpix, Form = AlolanForm, Level = 50, Moves = [Tackle, 0, 0, 0] });
+        AddToParty(session, 1, Bulbasaur, [Tackle, 0, 0, 0]);
+
+        var ranking = session.GetMatchup(Charizard, 0, 50).Ranking;
+
+        Assert.False(string.IsNullOrEmpty(Assert.Single(ranking, r => r.Species == Vulpix).FormName));
+        Assert.Equal("", Assert.Single(ranking, r => r.Species == Bulbasaur).FormName);
+    }
+
+    [Fact]
     public void The_defensive_profile_of_a_dual_type_target_lists_its_weaknesses_resistances_and_immunities()
     {
         var defenses = OpenUltraSun().GetMatchup(Charizard, 0, 50).Target.Defenses;

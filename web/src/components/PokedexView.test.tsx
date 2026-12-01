@@ -420,6 +420,46 @@ describe("level and form selectors of the species page", () => {
     expect(router.entries).toEqual(["/pokedex", "/pokedex/722"]);
   });
 
+  describe("copy name", () => {
+    const realNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    afterEach(() => {
+      if (realNavigator) Object.defineProperty(globalThis, "navigator", realNavigator);
+    });
+    const withClipboard = () => {
+      const written: string[] = [];
+      Object.defineProperty(globalThis, "navigator", {
+        value: { clipboard: { writeText: async (text: string) => { written.push(text); } } }, configurable: true, writable: true,
+      });
+      return written;
+    };
+    const copyButton = (container: FakeNode) => detailPage(container).querySelector("section.dex-hero")!.querySelector("button.copy-name")!;
+
+    test("the hero has a copy button next to the name that copies the species alone for the default form", async () => {
+      const written = withClipboard();
+      const { container } = await openRowlet();
+
+      expect(copyButton(container).getAttribute("aria-label")).toBe("Copiar el nombre de Rowlet");
+      act(() => click(container, copyButton(container)));
+      await flush();
+
+      expect(written).toEqual(["Rowlet"]);
+      expect(copyButton(container).getAttribute("data-state")).toBe("copied");
+    });
+
+    test("with a form selected it copies 'Species · Form' of the form shown", async () => {
+      const written = withClipboard();
+      withMega = true;
+      const { container } = await openRowlet();
+      act(() => typeInto(formSelect(container)!, "1"));
+      await flush();
+
+      act(() => click(container, copyButton(container)));
+      await flush();
+
+      expect(written).toEqual(["Rowlet · Mega Rowlet"]);
+    });
+  });
+
   test("AC-8: the family member of the selected form is the highlighted one", async () => {
     withMega = true;
     familyOverride = [{ stage: 0, members: [
