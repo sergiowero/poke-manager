@@ -327,9 +327,9 @@ public sealed class ApiTests : IAsyncLifetime
         }
     }
 
-    private static async Task<Server> StartServer(FakeAzahar azahar)
+    private static async Task<Server> StartServer(FakeAzahar azahar, HttpMessageHandler? sprites = null)
     {
-        var app = ServerApp.Build(new ServerOptions { Port = 0, AzaharUserDir = azahar.UserDir, Paths = azahar.Paths, SpriteHttpHandler = new StubSprites() });
+        var app = ServerApp.Build(new ServerOptions { Port = 0, AzaharUserDir = azahar.UserDir, Paths = azahar.Paths, SpriteHttpHandler = sprites ?? new StubSprites() });
         await app.StartAsync();
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         return new Server(app, new HttpClient { BaseAddress = new Uri(address) });
@@ -366,6 +366,65 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/sprites/pokemon/missing.png")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/sprites/pokemon/..%2F..%2Fsecret")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/sprites/other/pikachu.png")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_form_without_its_own_sprite_falls_back_to_the_species_sprite_and_is_cached_under_the_requested_key()
+    {
+        var provider = new FormFallbackSprites(existing: ["gen5/foo.png", "gen5-shiny/foo.png"]);
+        await using var server = await StartServer(_azahar, provider);
+
+        var response = await server.Http.GetAsync("/api/sprites/pokemon/foo-bar.png");
+        var shiny = await server.Http.GetAsync("/api/sprites/pokemon/shiny/foo-bar.png");
+        var again = await server.Http.GetAsync("/api/sprites/pokemon/foo-bar.png");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/png", response.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(StubSprites.Png, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.OK, shiny.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.True(File.Exists(Path.Combine(_azahar.Paths.SpritesDir, "pokemon", "foo-bar.png")));
+        Assert.True(File.Exists(Path.Combine(_azahar.Paths.SpritesDir, "pokemon", "shiny", "foo-bar.png")));
+        Assert.Equal(
+        [
+            "https://play.pokemonshowdown.com/sprites/gen5/foo-bar.png",
+            "https://play.pokemonshowdown.com/sprites/gen5/foo.png",
+            "https://play.pokemonshowdown.com/sprites/gen5-shiny/foo-bar.png",
+            "https://play.pokemonshowdown.com/sprites/gen5-shiny/foo.png",
+        ], provider.Requested);
+    }
+
+    [Fact]
+    public async Task A_form_whose_species_sprite_is_also_missing_stays_a_404_and_the_miss_is_remembered()
+    {
+        var provider = new FormFallbackSprites(existing: []);
+        await using var server = await StartServer(_azahar, provider);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await server.Http.GetAsync("/api/sprites/pokemon/foo-bar.png")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await server.Http.GetAsync("/api/sprites/pokemon/foo-bar.png")).StatusCode);
+
+        Assert.Equal(
+        [
+            "https://play.pokemonshowdown.com/sprites/gen5/foo-bar.png",
+            "https://play.pokemonshowdown.com/sprites/gen5/foo.png",
+        ], provider.Requested);
+        Assert.False(File.Exists(Path.Combine(_azahar.Paths.SpritesDir, "pokemon", "foo-bar.png")));
+    }
+
+    private sealed class FormFallbackSprites(string[] existing) : HttpMessageHandler
+    {
+        public List<string> Requested { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!.ToString();
+            lock (Requested)
+                Requested.Add(url);
+            var path = url["https://play.pokemonshowdown.com/sprites/".Length..];
+            return Task.FromResult(existing.Contains(path)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(StubSprites.Png) }
+                : new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
     }
 
     [Fact]
