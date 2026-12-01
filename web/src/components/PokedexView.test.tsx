@@ -475,6 +475,35 @@ describe("level and form selectors of the species page", () => {
     expect(classes("section.dex-obtain-section")).not.toContain("battle-box-wide");
     expect(classes("section.dex-recommendation")).toContain("battle-box-wide");
   });
+
+  const cssRule = (selector: string) => {
+    const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+    return css.split("\n").find((line) => line.startsWith(`${selector} {`)) ?? "";
+  };
+
+  test("AC-1: the hero sprite animates its transform like the box slots and keeps its circle, shadow and padding", () => {
+    const hero = cssRule(".dex-hero > .sprite");
+    expect(hero).toContain("transition: transform .2s");
+    expect(hero).toContain("border-radius: 50%");
+    expect(hero).toContain("box-shadow: var(--shadow)");
+    expect(hero).toContain("padding: .35rem");
+    expect(hero).toContain("background: var(--panel)");
+  });
+
+  test("AC-2: hovering the hero sprite scales it to 1.08, the same as the box slots", () => {
+    expect(cssRule(".dex-hero > .sprite:hover")).toContain("transform: scale(1.08)");
+  });
+
+  test("AC-3: the box slots keep their transition and hover scale", () => {
+    expect(cssRule(".slot .sprite")).toContain("transition: transform .2s");
+    expect(cssRule(".slot:hover .sprite")).toContain("transform: scale(1.08)");
+  });
+
+  test("AC-4: the Pokémon sprite is a direct child of the hero", async () => {
+    const { container } = await openRowlet();
+    const sprite = detailPage(container).querySelector("section.dex-hero")!.childNodes.find((child) => child.matches(".sprite"));
+    expect(sprite).toBeDefined();
+  });
 });
 
 describe("weaknesses and strengths of the species page", () => {
