@@ -461,7 +461,7 @@ main { padding: 1.2rem; flex: 1; }
 .slot-cell > .slot { flex: 1; }
 .slot-copy { position: absolute; top: 4px; right: 4px; opacity: .55; }
 .slot-cell:hover > .slot-copy, .slot-copy:focus-visible, .slot-copy[data-state="copied"], .slot-copy[data-state="failed"] { opacity: 1; }
-.slot.type-dim ~ .slot-copy { opacity: .3; }
+.slot.type-dim ~ .slot-copy:not(:focus-visible):not([data-state="copied"]):not([data-state="failed"]) { opacity: .3; }
 
 .slot {
   display: flex;
