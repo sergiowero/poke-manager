@@ -411,7 +411,19 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.False(File.Exists(Path.Combine(_azahar.Paths.SpritesDir, "pokemon", "foo-bar.png")));
     }
 
-    private sealed class FormFallbackSprites(string[] existing) : HttpMessageHandler
+    [Fact]
+    public async Task A_transient_failure_on_a_form_sprite_does_not_fall_back_to_the_species_nor_cache_it()
+    {
+        var provider = new FormFallbackSprites(existing: ["gen5/foo.png"], failing: HttpStatusCode.TooManyRequests);
+        await using var server = await StartServer(_azahar, provider);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await server.Http.GetAsync("/api/sprites/pokemon/foo-bar.png")).StatusCode);
+
+        Assert.Equal(["https://play.pokemonshowdown.com/sprites/gen5/foo-bar.png"], provider.Requested);
+        Assert.False(File.Exists(Path.Combine(_azahar.Paths.SpritesDir, "pokemon", "foo-bar.png")));
+    }
+
+    private sealed class FormFallbackSprites(string[] existing, HttpStatusCode failing = HttpStatusCode.NotFound) : HttpMessageHandler
     {
         public List<string> Requested { get; } = [];
 
@@ -423,7 +435,7 @@ public sealed class ApiTests : IAsyncLifetime
             var path = url["https://play.pokemonshowdown.com/sprites/".Length..];
             return Task.FromResult(existing.Contains(path)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(StubSprites.Png) }
-                : new HttpResponseMessage(HttpStatusCode.NotFound));
+                : new HttpResponseMessage(path.EndsWith("-bar.png") ? failing : HttpStatusCode.NotFound));
         }
     }
 
