@@ -3,6 +3,7 @@ import { useT } from "../I18nProvider";
 import { formatNumber, levelRange } from "../pokedex";
 import type { ObtainMethod, PokedexDetail as Detail } from "../types";
 import { BattleControls, DefenseProfile } from "./BattleDetail";
+import { CopyNameButton } from "./CopyNameButton";
 import { EvolutionFamily } from "./EvolutionFamily";
 import { MoveCard } from "./MoveCard";
 import { PokemonSprite, TypeBadge } from "./common";
@@ -79,6 +80,7 @@ export function PokedexDetailPage({ detail, statNames, level, onLevelChange, onF
           <h2>
             {detail.name}
             {detail.formName && <span className="muted"> · {detail.formName}</span>}
+            {" "}<CopyNameButton speciesName={detail.name} formName={detail.formName} t={t} />
           </h2>
           <div className="dex-types">{detail.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}</div>
           <dl className="dex-facts">
