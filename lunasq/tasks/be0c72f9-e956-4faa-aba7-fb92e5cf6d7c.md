@@ -583,3 +583,832 @@ _transcript of session 0c0d8db2-f387-4fb5-90ee-6b4f96df7749 not found_
 
 </details>
 <!-- lunasq:run:end d7c9acb6-a0ae-4cdc-b755-2509c9a4e920 -->
+
+<!-- lunasq:run:start bd1fd909-b265-4378-9d6a-16e6ac3a9913 -->
+## Run bd1fd909-b265-4378-9d6a-16e6ac3a9913 · verify · iteration 0
+
+| Field | Value |
+| --- | --- |
+| Phase | verify |
+| Agent | claude |
+| Model | haiku |
+| Iteration | 0 |
+| Start | 2026-12-01T21:49:29.535Z |
+| End | 2026-12-01T21:51:05.478Z |
+| Result | success |
+| failure_reason | — |
+| Session | 202d6782-02c6-4ec3-a9fb-cadec564aa44 |
+
+### Verdict
+
+- Verdict: **pass**
+- Risk: low
+
+#### Criteria
+
+- AC-1 · pass · StatsTab.test.tsx 'tras las filas de estadisticas hay una fila Total...' passes (318 / 79); fails with 'no hay fila de totales' when the row is reverted to base.
+- AC-2 · pass · Test 'las celdas de IV y EV de la fila Total no tienen campo ni valor' passes; fails when the row is reverted.
+- AC-3 · pass · Test 'editar un IV o un EV sin aplicar no cambia los totales' passes; fails when the row is reverted.
+- AC-4 · pass · Test 'al cambiar de Pokemon o aplicar cambios...' passes (320 / 495 for the Pikachu-like data); fails when the row is reverted.
+- AC-5 · pass · Tests for es and en label 'Total' from stats.sum pass; fail with the locale keys and component reverted.
+
+#### Reviewers
+
+- `lunasq-security-reviewer` · skipped · The diff only renders static totals from existing pk.baseStats and pk.stats and adds a translation key; no external input, auth, secrets, paths or new dependencies.
+- `lunasq-ux-reviewer` · NO FINDINGS
+- `lunasq-ui-reviewer` · 3 findings
+  - [minor] web/src/components/PokemonEditor.tsx:363 · AC-1 · <td>{baseTotal}</td> has no spacer for the base-bar, so the base total is not aligned with the six base values above it.
+  - [minor] web/src/styles.css:592 · AC-1 · Separator uses --panel-3 background token rather than the border token used elsewhere; very faint in light theme.
+  - [minor] web/src/styles.css:588 · AC-1 · Existing th:first-child and td:last-child border-radius rules apply to .stats-sum-row, curving the 2px top border; set border-radius: 0 for the sum row cells.
+- `lunasq-code-reviewer` · 1 findings
+  - [minor] web/src/components/StatsTab.test.tsx:47 · AC-1 · Base total checked with expect(base.endsWith('318')).toBe(true) rather than an exact match; same weak form at line 69 for AC-4 ('320'). Passes with values like '1318' and gives a weak failure message.
+
+#### Must-fix
+
+None.
+
+#### Refuted findings
+
+None.
+
+### Test gate
+
+#### verdict_pass · green
+
+- Command: `dotnet test`
+- Tested commit: 335f7115c5c0a07be5ca87b1e7d622bf8dba6914
+- Exit code: 0
+- Duration: 8 s
+
+```
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PokeManager.Core -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/src/PokeManager.Core/bin/Debug/net10.0/PokeManager.Core.dll
+  PokeManager.Server -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/src/PokeManager.Server/bin/Debug/net10.0/PokeManager.Server.dll
+  PokeManager.Cli -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/src/PokeManager.Cli/bin/Debug/net10.0/poke-manager.dll
+  PokeManager.Tests -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/tests/PokeManager.Tests/bin/Debug/net10.0/PokeManager.Tests.dll
+Test run for /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/tests/PokeManager.Tests/bin/Debug/net10.0/PokeManager.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   493, Skipped:     0, Total:   493, Duration: 5 s - PokeManager.Tests.dll (net10.0)
+```
+
+#### delivery · green
+
+- Command: `dotnet test`
+- Tested commit: d47c330d850618723f86b1a77933c5b8a885f7db
+- Exit code: 0
+- Duration: 10 s
+
+```
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PokeManager.Core -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/src/PokeManager.Core/bin/Debug/net10.0/PokeManager.Core.dll
+  PokeManager.Server -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/src/PokeManager.Server/bin/Debug/net10.0/PokeManager.Server.dll
+  PokeManager.Cli -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/src/PokeManager.Cli/bin/Debug/net10.0/poke-manager.dll
+  PokeManager.Tests -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/tests/PokeManager.Tests/bin/Debug/net10.0/PokeManager.Tests.dll
+Test run for /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/tests/PokeManager.Tests/bin/Debug/net10.0/PokeManager.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   493, Skipped:     0, Total:   493, Duration: 6 s - PokeManager.Tests.dll (net10.0)
+```
+
+### Transcripts
+
+<details>
+<summary>Agent session</summary>
+
+**User** · 21:49:34
+
+Use the skill verify-task for LunasQ task be0c72f9-e956-4faa-aba7-fb92e5cf6d7c. Start by calling get_task_context from the lunasq MCP and finish with its exit tool.
+
+**Agent** · 21:49:36
+
+`Skill`
+```
+{"skill":"verify-task","args":"be0c72f9-e956-4faa-aba7-fb92e5cf6d7c"}
+```
+
+**User** · 21:49:36
+
+Result
+```
+Launching skill: verify-task
+```
+
+**Agent** · 21:49:36
+
+`ToolSearch`
+```
+{"query":"select:mcp__lunasq__get_task_context,mcp__lunasq__submit_verdict,mcp__lunasq__run_reviewer,mcp__lunasq__report_failure"}
+```
+
+**User** · 21:49:36
+
+Result
+```
+
+```
+
+**Agent** · 21:49:37
+
+`mcp__lunasq__get_task_context`
+```
+{}
+```
+
+**Agent** · 21:49:37
+
+`Bash`
+```
+git rev-parse HEAD && git status --porcelain && git branch --show-current
+```
+
+**User** · 21:49:38
+
+Result
+```
+{"task":{"id":"be0c72f9-e956-4faa-aba7-fb92e5cf6d7c","number":92,"goal":"mostrar el total de stats base y stats enla patnalla de los boxes","title":"Show base stat and stat totals in the box editor","tags":[],"state":"verification","subState":"running","verificationIteration":0,"branch":"lunasq/be0c72f9-e956-4faa-aba7-fb92e5cf6d7c","worktreePath":"/Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c","instructions":[]},"run":{"id":"bd1fd909-b265-4378-9d6a-16e6ac3a9913","phase":"verify","iteration":0},"project":{"name":"Poke Manager","repo":"sergiowero/poke-manager","baseBranch":"main","testCommand":"dotnet test"},"approvedSpec":{"version":1,"content":{"deliverable":"code","domainModel":{"boundedCon
+… 5461 characters omitted …
+specDeviations":[]}},"verificationHistory":[],"rework":null,"deliveryConflict":null,"previousAttempt":null,"questions":[],"checklist":[{"taskId":"T-1","title":"Test: Total row with base stat and stat sums in StatsTab","done":true},{"taskId":"T-2","title":"Calculate the totals and render the Total row in StatsTab of PokemonEditor.tsx","done":true},{"taskId":"T-3","title":"Test that IV/EV edits without applying do not alter the totals","done":true},{"taskId":"T-4","title":"Translation key for the row label in es.json and en.json (reuse or add stats.sum)","done":true},{"taskId":"T-5","title":"Style the total row (bold, top separator) in styles.css","done":true},{"taskId":"T-6","title":"Update the Pokémon editor row in README.md","done":true}]}
+```
+
+**User** · 21:49:38
+
+Result
+```
+335f7115c5c0a07be5ca87b1e7d622bf8dba6914
+lunasq/be0c72f9-e956-4faa-aba7-fb92e5cf6d7c
+```
+
+**Agent** · 21:49:40
+
+`Bash`
+```
+BASE=$(git merge-base origin/main HEAD) && echo "BASE=$BASE" && git log --oneline $BASE..HEAD && git diff --stat $BASE...HEAD && git diff --name-only $BASE...HEAD
+```
+
+**User** · 21:49:40
+
+Result
+```
+BASE=88522f500237d62856ac88fae7f00004a097342f
+335f711 feat(editor): total row with base stat and stat sums in the Stats tab
+ README.md                            |  2 +-
+ web/src/components/PokemonEditor.tsx | 11 +++++-
+ web/src/components/StatsTab.test.tsx | 76 ++++++++++++++++++++++++++++++++++++
+ web/src/locales/en.json              |  1 +
+ web/src/locales/es.json              |  1 +
+ web/src/styles.css                   |  1 +
+ 6 files changed, 90 insertions(+), 2 deletions(-)
+README.md
+web/src/components/PokemonEditor.tsx
+web/src/components/StatsTab.test.tsx
+web/src/locales/en.json
+web/src/locales/es.json
+web/src/styles.css
+```
+
+**Agent** · 21:49:41
+
+`Bash`
+```
+BASE=88522f500237d62856ac88fae7f00004a097342f && git diff $BASE...HEAD -- README.md web/src/components/PokemonEditor.tsx web/src/locales web/src/styles.css web/src/components/StatsTab.test.tsx
+```
+
+**User** · 21:49:41
+
+Result
+```
+diff --git a/README.md b/README.md
+index 96fd26a..053e6f7 100644
+--- a/README.md
++++ b/README.md
+@@ -33,7 +33,7 @@ Funciona en Windows, macOS y Linux.
+ | Área | Qué ofrece |
+ | --- | --- |
+ | **Cajas y equipo** | Cada hueco muestra sprite, nombre de especie, mote, nivel, género, objeto equipado y avisos de shiny o legalidad. Arrastrar mueve o intercambia; con Alt al soltar, clona. Cada hueco ocupado (que no sea un huevo) tiene un botón para **copiar el nombre** al portapapeles: la especie en el idioma activo más « · forma» si tiene una forma con nombre (nunca el mote); no selecciona ni mueve el hueco. |
+-| **Editor de Pokémon** | Especie, forma, mote, nivel, naturaleza, habilidad, objeto, género, shiny, amistad, familia evolutiva (en la pes
+… 8234 characters omitted …
+,7 @@ footer.editor-actions { padding-top: 1rem; border-top: 1px solid var(--border);
+ .stats-table thead th { font-size: .72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+ .stats-table input { width: 4.6rem; padding: .3rem .45rem; }
+ .stat-total { font-weight: 800; }
++.stats-table .stats-sum-row th, .stats-table .stats-sum-row td { font-weight: 800; border-top: 2px solid var(--panel-3); background: transparent; }
+ .stat-up { color: var(--ok); font-weight: 700; }
+ .stat-down { color: var(--danger); font-weight: 700; }
+ .base-bar { display: inline-block; width: 76px; height: 7px; background: var(--panel-3); border-radius: 999px; margin-right: .45rem; vertical-align: middle; overflow: hidden; }
+```
+
+**Agent** · 21:49:48
+
+`Agent`
+```
+{"subagent_type":"lunasq-code-reviewer","description":"Review code and tests of task diff","prompt":"You are reviewing LunasQ task be0c72f9 (\"Show base stat and stat totals in the box editor\") in th
+… 1455 characters omitted …
+test; the approver does that.\n\nReport one line per finding in the format: [<severity>] <file>[:<line>] · <criterion> · <evidence>, where severity is critical, major or minor; or write NO FINDINGS."}
+```
+
+**Agent** · 21:49:50
+
+`Agent`
+```
+{"subagent_type":"lunasq-ux-reviewer","description":"UX review of Stats tab total row","prompt":"You are reviewing LunasQ task be0c72f9 (\"Show base stat and stat totals in the box editor\") in the wo
+… 1142 characters omitted …
+ling (another reviewer does).\n\nReport one line per finding in the format: [<severity>] <file>[:<line>] · <criterion> · <evidence>, where severity is critical, major or minor; or write NO FINDINGS."}
+```
+
+**Agent** · 21:49:53
+
+`Agent`
+```
+{"subagent_type":"lunasq-ui-reviewer","description":"UI review of Total row styles and markup","prompt":"You are reviewing LunasQ task be0c72f9 (\"Show base stat and stat totals in the box editor\") i
+… 1094 characters omitted …
+unless the change affects it.\n\nReport one line per finding in the format: [<severity>] <file>[:<line>] · <criterion> · <evidence>, where severity is critical, major or minor; or write NO FINDINGS."}
+```
+
+**Agent** · 21:49:54
+
+`Bash`
+```
+(cd web && bun test src/components/StatsTab.test.tsx 2>&1 | tail -40); echo "--- dotnet"; dotnet test 2>&1 | tail -15
+```
+
+**User** · 21:49:54
+
+Result
+```
+Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: aaa224223b8b08e1b (internal ID - do not mention to user. Use SendMessage with to: 'aaa224223b8b08e1b', summary: '<5-10 word recap>' to continue this agent.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_file: /private/tmp/claude-501/-Users-sergio-sanchez--herdr-worktrees-poke-manager-lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/202d6782-02c6-4ec3-a9fb-cadec564aa44/tasks/aaa224223b8b08e1b.output
+Do NOT Read or tail this file via the shell tool — it is the full subagent JSONL transcript and reading it will overflow your context. If the user asks for progress, say the agent is still running; you'll get a completion notification.
+```
+
+**User** · 21:49:54
+
+Result
+```
+Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a72a8718a4913c2d0 (internal ID - do not mention to user. Use SendMessage with to: 'a72a8718a4913c2d0', summary: '<5-10 word recap>' to continue this agent.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_file: /private/tmp/claude-501/-Users-sergio-sanchez--herdr-worktrees-poke-manager-lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/202d6782-02c6-4ec3-a9fb-cadec564aa44/tasks/a72a8718a4913c2d0.output
+Do NOT Read or tail this file via the shell tool — it is the full subagent JSONL transcript and reading it will overflow your context. If the user asks for progress, say the agent is still running; you'll get a completion notification.
+```
+
+**User** · 21:49:54
+
+Result
+```
+Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a96df12ffc170df5d (internal ID - do not mention to user. Use SendMessage with to: 'a96df12ffc170df5d', summary: '<5-10 word recap>' to continue this agent.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_file: /private/tmp/claude-501/-Users-sergio-sanchez--herdr-worktrees-poke-manager-lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/202d6782-02c6-4ec3-a9fb-cadec564aa44/tasks/a96df12ffc170df5d.output
+Do NOT Read or tail this file via the shell tool — it is the full subagent JSONL transcript and reading it will overflow your context. If the user asks for progress, say the agent is still running; you'll get a completion notification.
+```
+
+**User** · 21:50:01
+
+Result
+```
+bun test v1.3.14 (0d9b296a)
+
+ 6 pass
+ 0 fail
+ 15 expect() calls
+Ran 6 tests across 1 file. [53.00ms]
+--- dotnet
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PokeManager.Core -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/src/PokeManager.Core/bin/Debug/net10.0/PokeManager.Core.dll
+  PokeManager.Server -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/src/PokeManager.Server/bin/Debug/net10.0/PokeManager.Server.dll
+  PokeManager.Cli -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/src/PokeManager.Cli/bin/Debug/net10.0/poke-manager.dll
+  PokeManager.Tests -> /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/tests/PokeManager.Tests/bin/Debug/net10.0/PokeManager.Tests.dll
+Test run for /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/tests/PokeManager.Tests/bin/Debug/net10.0/PokeManager.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   493, Skipped:     0, Total:   493, Duration: 6 s - PokeManager.Tests.dll (net10.0)
+```
+
+**Agent** · 21:50:03
+
+Tests are green so far (6/6 StatsTab, 493/493 dotnet). Three reviewers (code, UX, UI) are running. I'm holding the reversal test until they finish reading the worktree, then I'll run it and submit the verdict.
+
+**Agent** · 21:50:05
+
+UI reviewer returned NO FINDINGS. Still waiting on the code and UX reviewers before the reversal test.
+
+**User** · 21:50:05
+
+<task-notification>
+<task-id>a72a8718a4913c2d0</task-id>
+<tool-use-id>toolu_01RMiTgY9wgH7xhRAKmq9JBA</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-sergio-sanchez--herdr-worktrees-poke-manager-lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/202d6782-02c6-4ec3-a9fb-cadec564aa44/tasks/a72a8718a4913c2d0.output</output-file>
+<status>completed</status>
+<summary>Agent "UX review of Stats tab total row" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>This agent's report was delivered to you as a message from "a72a8718a4913c2d0" (its SubagentHandback call). Read it there; it is not repeated here.
+</result>
+<usage><subagent_tokens>11006</subagent_tokens><tool_uses>2</tool_uses><duration_ms>8912</duration_ms></usage>
+</task-notification>
+
+**Agent** · 21:50:10
+
+Correction: the NO FINDINGS I reported earlier came from the UX reviewer, not the UI reviewer. The UI reviewer (`a96df…`) is still running. The code reviewer returned one minor finding: the AC-1 and AC-4 tests use `endsWith` on the Base cell instead of an exact match. It is not blocking, so I'll record it as a minor finding. I'm waiting for the UI reviewer before running the reversal test.
+
+**User** · 21:50:11
+
+<task-notification>
+<task-id>aaa224223b8b08e1b</task-id>
+<tool-use-id>toolu_01PWi5uuLbzVz9wPdKKVKEii</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-sergio-sanchez--herdr-worktrees-poke-manager-lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/202d6782-02c6-4ec3-a9fb-cadec564aa44/tasks/aaa224223b8b08e1b.output</output-file>
+<status>completed</status>
+<summary>Agent "Review code and tests of task diff" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>This agent's report was delivered to you as a message from "aaa224223b8b08e1b" (its SubagentHandback call). Read it there; it is not repeated here.
+</result>
+<usage><subagent_tokens>13951</subagent_tokens><tool_uses>2</tool_uses><duration_ms>13915</duration_ms></usage>
+</task-notification>
+
+**User** · 21:50:11
+
+<task-notification>
+<task-id>a96df12ffc170df5d</task-id>
+<tool-use-id>toolu_01Jnrk222YEjL6zP38xDDTF2</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-sergio-sanchez--herdr-worktrees-poke-manager-lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/202d6782-02c6-4ec3-a9fb-cadec564aa44/tasks/a96df12ffc170df5d.output</output-file>
+<status>completed</status>
+<summary>Agent "UI review of Total row styles and markup" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>This agent's report was delivered to you as a message from "a96df12ffc170df5d" (its SubagentHandback call). Read it there; it is not repeated here.
+</result>
+<usage><subagent_tokens>11190</subagent_tokens><tool_uses>2</tool_uses><duration_ms>14714</duration_ms></usage>
+</task-notification>
+
+**Agent** · 21:50:17
+
+All three reviewers have reported: code (one minor), UX (no findings), UI (three minor). None is critical or major, so there is no must-fix from reviewers. Now the reversal test: I'll revert the production files, keep the test file and the export, run the StatsTab tests, then restore.
+
+**Agent** · 21:50:19
+
+`Bash`
+```
+BASE=88522f500237d62856ac88fae7f00004a097342f && git checkout $BASE -- web/src/components/PokemonEditor.tsx web/src/locales/en.json web/src/locales/es.json && sed -i '' 's/^function StatsTab(/export f
+… 160 characters omitted …
+ror:|Ran " | head -40; cd .. && git checkout HEAD -- web/src/components/PokemonEditor.tsx web/src/locales/en.json web/src/locales/es.json && git status --porcelain && echo "HEAD=$(git rev-parse HEAD)"
+```
+
+**User** · 21:50:19
+
+Result
+```
+error: expect(received).toHaveLength(expected)
+(fail) pestaña Estadísticas: fila de totales > tras las filas de estadísticas hay una fila Total con la suma de las estadísticas base y de las estadísticas [2.73ms]
+error: no hay fila de totales
+(fail) pestaña Estadísticas: fila de totales > las celdas de IV y EV de la fila Total no tienen campo ni valor [0.56ms]
+error: no hay fila de totales
+(fail) pestaña Estadísticas: fila de totales > editar un IV o un EV sin aplicar no cambia los totales [0.36ms]
+error: no hay fila de totales
+(fail) pestaña Estadísticas: fila de totales > al cambiar de Pokémon o aplicar cambios los totales reflejan los nuevos datos [0.29ms]
+error: expect(received).toBe(expected)
+(fail) pestaña Estadísticas: fila de totales > la etiqueta de la fila sale de la clave stats.sum en es [0.07ms]
+error: expect(received).toBe(expected)
+(fail) pestaña Estadísticas: fila de totales > la etiqueta de la fila sale de la clave stats.sum en en [0.02ms]
+ 0 pass
+ 6 fail
+Ran 6 tests across 1 file. [38.00ms]
+HEAD=335f7115c5c0a07be5ca87b1e7d622bf8dba6914
+```
+
+**Agent** · 21:50:23
+
+Reversal test failed all 6 StatsTab tests as expected. Worktree is clean and HEAD is unchanged. Submitting the pass verdict.
+
+**Agent** · 21:50:29
+
+`mcp__lunasq__submit_verdict`
+```
+{"handoff":{"schemaVersion":1,"taskId":"be0c72f9-e956-4faa-aba7-fb92e5cf6d7c","runId":"bd1fd909-b265-4378-9d6a-16e6ac3a9913","phase":"verification","result":"completed","summary":"All 5 criteria pass.
+… 2999 characters omitted …
+an an exact match; same weak form at line 69 for AC-4 ('320'). Passes with values like '1318' and gives a weak failure message.","criterionId":"AC-1"}]}},"mustFix":[],"refuted":[],"riskLabel":"low"}}}
+```
+
+**User** · 21:50:29
+
+Result (error)
+```
+{"error":"invalid_handoff","message":"the handoff does not meet the schema","issues":[{"path":"knownRisks[0]","message":"Invalid input: expected string, received object"}]}
+```
+
+**Agent** · 21:50:34
+
+`mcp__lunasq__submit_verdict`
+```
+{"handoff":{"schemaVersion":1,"taskId":"be0c72f9-e956-4faa-aba7-fb92e5cf6d7c","runId":"bd1fd909-b265-4378-9d6a-16e6ac3a9913","phase":"verification","result":"completed","summary":"All 5 criteria pass.
+… 2984 characters omitted …
+an an exact match; same weak form at line 69 for AC-4 ('320'). Passes with values like '1318' and gives a weak failure message.","criterionId":"AC-1"}]}},"mustFix":[],"refuted":[],"riskLabel":"low"}}}
+```
+
+**User** · 21:50:34
+
+Result (error)
+```
+{"error":"invalid_handoff","message":"the handoff does not meet the schema","issues":[{"path":"decisions[0]","message":"Invalid input: expected object, received string"}]}
+```
+
+**Agent** · 21:50:39
+
+`mcp__lunasq__submit_verdict`
+```
+{"handoff":{"schemaVersion":1,"taskId":"be0c72f9-e956-4faa-aba7-fb92e5cf6d7c","runId":"bd1fd909-b265-4378-9d6a-16e6ac3a9913","phase":"verification","result":"completed","summary":"All 5 criteria pass.
+… 2997 characters omitted …
+an an exact match; same weak form at line 69 for AC-4 ('320'). Passes with values like '1318' and gives a weak failure message.","criterionId":"AC-1"}]}},"mustFix":[],"refuted":[],"riskLabel":"low"}}}
+```
+
+**User** · 21:50:50
+
+Result
+```
+{"verdict":"pass"}
+```
+
+**Agent** · 21:50:52
+
+Verification passed for task be0c72f9 (#92, "Show base stat and stat totals in the box editor").
+
+- **Criteria:** AC-1 to AC-5 all pass, each with a StatsTab test.
+- **Suite:** `bun test` 6/6 and `dotnet test` 493/493, both green.
+- **Reversal test:** with the production files reverted, all 6 StatsTab tests failed on assertions or a missing row. I restored the worktree; it is clean and HEAD is unchanged.
+- **Reviewers:** no critical or major findings, so no must-fix. The code reviewer raised one minor note (the Base total checks use `endsWith` instead of an exact match). The UI reviewer raised three minor styling notes (no bar spacer under the Base total, a faint separator, border-radius on the sum row). The UX reviewer had no findings. Security was skipped because the diff adds no trust boundary.
+- **Risk label:** low.
+
+The first two submissions were rejected for handoff schema errors, which I fixed. The accepted one is the third.
+
+</details>
+
+<details>
+<summary>Subagent lunasq-code-reviewer (aaa224223b8b08e1b)</summary>
+
+**User** · 21:49:54
+
+You are reviewing LunasQ task be0c72f9 ("Show base stat and stat totals in the box editor") in the worktree /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c. Base commit: 88522f500237d62856ac88fae7f00004a097342f. HEAD: 335f7115c5c0a07be5ca87b1e7d622bf8dba6914. Get the diff with: git diff 88522f500237d62856ac88fae7f00004a097342f...HEAD (read-only; do not edit, commit or stash anything).
+
+Approved spec criteria:
+- AC-1: Stats tab of the Pokémon editor with baseStats [45,49,49,65,65,45] and stats [20,11,11,13,13,11] shows a Total row after the stat rows: 318 under Base, 79 under Total.
+- AC-2: IV and EV cells of the Total row contain no input and no value.
+- AC-3: changing an IV or EV without applying does not change the Total row totals.
+- AC-4: selecting another Pokémon or applying changes updates the Total row to the new data.
+- AC-5: row label comes from translation key present in es.json and en.json ("Total" in both).
+Invariants: base total = exact sum of baseStats; stat total = exact sum of pk.stats; totals do not change with unapplied IV/EV edits.
+Deliverable: code. Files: web/src/components/PokemonEditor.tsx, web/src/components/StatsTab.test.tsx, web/src/locales/{es,en}.json, web/src/styles.css, README.md.
+
+Check: production code quality and correctness against the criteria and invariants; test coherence (each criterion has a test exercising observable behavior, no trivial assertions, no weakened tests, invariants and edge cases covered). Do not run the reversal test; the approver does that.
+
+Report one line per finding in the format: [<severity>] <file>[:<line>] · <criterion> · <evidence>, where severity is critical, major or minor; or write NO FINDINGS.
+
+**Agent** · 21:49:56
+
+`Bash`
+```
+git diff 88522f500237d62856ac88fae7f00004a097342f...HEAD --stat && git diff 88522f500237d62856ac88fae7f00004a097342f...HEAD
+```
+
+**User** · 21:49:56
+
+Result
+```
+ README.md                            |  2 +-
+ web/src/components/PokemonEditor.tsx | 11 +++++-
+ web/src/components/StatsTab.test.tsx | 76 ++++++++++++++++++++++++++++++++++++
+ web/src/locales/en.json              |  1 +
+ web/src/locales/es.json              |  1 +
+ web/src/styles.css                   |  1 +
+ 6 files changed, 90 insertions(+), 2 deletions(-)
+diff --git a/README.md b/README.md
+index 96fd26a..053e6f7 100644
+--- a/README.md
++++ b/README.md
+@@ -33,7 +33,7 @@ Funciona en Windows, macOS y Linux.
+ | Área | Qué ofrece |
+ | --- | --- |
+ | **Cajas y equipo** | Cada hueco muestra sprite, nombre de especie, mote, nivel, género, objeto equipado y avisos de shiny o legalidad. Arrastrar mueve o intercambia; con Alt al soltar, clona. Cada
+… 8596 characters omitted …
+,7 @@ footer.editor-actions { padding-top: 1rem; border-top: 1px solid var(--border);
+ .stats-table thead th { font-size: .72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+ .stats-table input { width: 4.6rem; padding: .3rem .45rem; }
+ .stat-total { font-weight: 800; }
++.stats-table .stats-sum-row th, .stats-table .stats-sum-row td { font-weight: 800; border-top: 2px solid var(--panel-3); background: transparent; }
+ .stat-up { color: var(--ok); font-weight: 700; }
+ .stat-down { color: var(--danger); font-weight: 700; }
+ .base-bar { display: inline-block; width: 76px; height: 7px; background: var(--panel-3); border-radius: 999px; margin-right: .45rem; vertical-align: middle; overflow: hidden; }
+```
+
+**Agent** · 21:50:00
+
+`Bash`
+```
+sed -n 330,375p web/src/components/PokemonEditor.tsx; ls web/src/components/*.test.tsx; grep -rn "stats.sum\|stats.total" web/src --include=*.tsx | head
+```
+
+**User** · 21:50:01
+
+Result
+```
+    values.map((v, i) => (i === index ? Math.max(0, Math.min(max, value)) : v));
+
+  return (
+    <div>
+      <table className="stats-table">
+        <thead>
+          <tr><th>{t("stats.stat")}</th><th>{t("stats.base")}</th><th>IV</th><th>EV</th><th>{t("stats.total")}</th></tr>
+        </thead>
+        <tbody>
+          {meta.statNames.map((name, i) => (
+            <tr key={name}>
+              <th scope="row">
+                {name}
+                {nature?.up === i && <span className="stat-up" title={t("stats.natureUp")}> ▲</span>}
+                {nature?.down === i && <span className="stat-down" title={t("stats.natureDown")}> ▼</span>}
+              </th>
+              <td>
+                <span className="base-bar"><span style={{ width
+… 1756 characters omitted …
+web/src/components/CopyNameButton.test.tsx
+web/src/components/DangerPill.test.tsx
+web/src/components/descriptions.test.tsx
+web/src/components/EvolutionFamily.test.tsx
+web/src/components/Learnset.test.tsx
+web/src/components/MainTab.test.tsx
+web/src/components/MoveCard.test.tsx
+web/src/components/MoveRow.test.tsx
+web/src/components/MoveSelector.test.tsx
+web/src/components/MovesTab.test.tsx
+web/src/components/MoveStatsInfo.test.tsx
+web/src/components/Picker.test.tsx
+web/src/components/PokedexView.test.tsx
+web/src/components/PokemonEditor.test.tsx
+web/src/components/PouchEditor.test.tsx
+web/src/components/SettingsMenu.test.tsx
+web/src/components/StatsTab.test.tsx
+web/src/components/TypeFilter.test.tsx
+(eval):1: no matches found: --include=*.tsx
+```
+
+**Agent** · 21:50:07
+
+`SubagentHandback`
+```
+{"message":"[minor] /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/web/src/components/StatsTab.test.tsx:47 · AC-1 · The Base total check uses `expect(b
+… 133 characters omitted …
+ would work. As written, the test also passes with a wrong value such as \"1318\", and on failure it reports only a boolean mismatch. Line 69 (AC-4, `endsWith(\"320\")`) has the same weak assertion."}
+```
+
+**User** · 21:50:08
+
+Result
+```
+{"success":true,"message":"Report delivered to your caller."}
+```
+
+</details>
+
+<details>
+<summary>Subagent lunasq-ux-reviewer (a72a8718a4913c2d0)</summary>
+
+**User** · 21:49:54
+
+You are reviewing LunasQ task be0c72f9 ("Show base stat and stat totals in the box editor") in the worktree /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c. Base commit: 88522f500237d62856ac88fae7f00004a097342f. HEAD: 335f7115c5c0a07be5ca87b1e7d622bf8dba6914. Get the diff with: git diff 88522f500237d62856ac88fae7f00004a097342f...HEAD (read-only; do not edit, commit or stash anything).
+
+Approved spec criteria:
+- AC-1: Stats tab of the Pokémon editor shows a final Total row: 318 under Base, 79 under Total (for baseStats [45,49,49,65,65,45], stats [20,11,11,13,13,11]).
+- AC-2: IV and EV cells of the Total row contain no input and no value.
+- AC-3: IV/EV edits without applying do not change the totals.
+- AC-4: after switching Pokémon or applying changes, totals reflect the new data.
+- AC-5: row label is translated (es and en, "Total").
+Deliverable: code. The diff changes the Stats tab's visible content (new Total row, new visible label), so review user flow, states, visible texts and accessibility of that change only (e.g. whether the empty IV/EV cells and the row header are understandable to a screen reader, and whether the label and values are clear). Do not review styling (another reviewer does).
+
+Report one line per finding in the format: [<severity>] <file>[:<line>] · <criterion> · <evidence>, where severity is critical, major or minor; or write NO FINDINGS.
+
+**Agent** · 21:49:56
+
+`Bash`
+```
+git diff 88522f500237d62856ac88fae7f00004a097342f...HEAD --stat && git diff 88522f500237d62856ac88fae7f00004a097342f...HEAD -- . ':!*.test.*' ':!*evidence*'
+```
+
+**User** · 21:49:56
+
+Result
+```
+ README.md                            |  2 +-
+ web/src/components/PokemonEditor.tsx | 11 +++++-
+ web/src/components/StatsTab.test.tsx | 76 ++++++++++++++++++++++++++++++++++++
+ web/src/locales/en.json              |  1 +
+ web/src/locales/es.json              |  1 +
+ web/src/styles.css                   |  1 +
+ 6 files changed, 90 insertions(+), 2 deletions(-)
+diff --git a/README.md b/README.md
+index 96fd26a..053e6f7 100644
+--- a/README.md
++++ b/README.md
+@@ -33,7 +33,7 @@ Funciona en Windows, macOS y Linux.
+ | Área | Qué ofrece |
+ | --- | --- |
+ | **Cajas y equipo** | Cada hueco muestra sprite, nombre de especie, mote, nivel, género, objeto equipado y avisos de shiny o legalidad. Arrastrar mueve o intercambia; con Alt al soltar, clona. Cada
+… 5236 characters omitted …
+,7 @@ footer.editor-actions { padding-top: 1rem; border-top: 1px solid var(--border);
+ .stats-table thead th { font-size: .72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+ .stats-table input { width: 4.6rem; padding: .3rem .45rem; }
+ .stat-total { font-weight: 800; }
++.stats-table .stats-sum-row th, .stats-table .stats-sum-row td { font-weight: 800; border-top: 2px solid var(--panel-3); background: transparent; }
+ .stat-up { color: var(--ok); font-weight: 700; }
+ .stat-down { color: var(--danger); font-weight: 700; }
+ .base-bar { display: inline-block; width: 76px; height: 7px; background: var(--panel-3); border-radius: 999px; margin-right: .45rem; vertical-align: middle; overflow: hidden; }
+```
+
+**Agent** · 21:49:58
+
+`Read`
+```
+{"file_path":"/Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c/web/src/components/PokemonEditor.tsx","offset":330,"limit":45}
+```
+
+**User** · 21:49:58
+
+Result
+```
+330	    values.map((v, i) => (i === index ? Math.max(0, Math.min(max, value)) : v));
+331	
+332	  return (
+333	    <div>
+334	      <table className="stats-table">
+335	        <thead>
+336	          <tr><th>{t("stats.stat")}</th><th>{t("stats.base")}</th><th>IV</th><th>EV</th><th>{t("stats.total")}</th></tr>
+337	        </thead>
+338	        <tbody>
+339	          {meta.statNames.map((name, i) => (
+340	            <tr key={name}>
+341	              <th scope="row">
+342	                {name}
+343	                {nature?.up === i && <span className="stat-up" title={t("stats.natureUp")}> ▲</span>}
+344	                {nature?.down === i && <span className="stat-down" title={t("stats.natureDown")}> ▼</span>}
+345	              </th>
+346	              
+… 817 characters omitted …
+tat-total">{pk.stats[i]}</td>
+359	            </tr>
+360	          ))}
+361	          <tr className="stats-sum-row">
+362	            <th scope="row">{t("stats.sum")}</th>
+363	            <td>{baseTotal}</td>
+364	            <td />
+365	            <td />
+366	            <td className="stat-total">{statsTotal}</td>
+367	          </tr>
+368	        </tbody>
+369	      </table>
+370	      <p className={overTotal ? "ev-total over" : "ev-total"}>
+371	        {t("stats.evUsed", { total: evTotal, max: meta.maxEvTotal })}{overTotal && t("stats.evOver")}
+372	      </p>
+373	      <div className="editor-actions">
+374	        <button type="button" onClick={() => patch({ ivs: ivs.map(() => meta.maxIv) })}><Icon name="chevronsUp" />{t("stats.maxIvs")}</button>
+```
+
+**Agent** · 21:50:02
+
+`SubagentHandback`
+```
+{"message":"NO FINDINGS"}
+```
+
+**User** · 21:50:03
+
+Result
+```
+{"success":true,"message":"Report delivered to your caller."}
+```
+
+</details>
+
+<details>
+<summary>Subagent lunasq-ui-reviewer (a96df12ffc170df5d)</summary>
+
+**User** · 21:49:54
+
+You are reviewing LunasQ task be0c72f9 ("Show base stat and stat totals in the box editor") in the worktree /Users/sergio.sanchez/.herdr/worktrees/poke-manager/lunasq-be0c72f9-e956-4faa-aba7-fb92e5cf6d7c. Base commit: 88522f500237d62856ac88fae7f00004a097342f. HEAD: 335f7115c5c0a07be5ca87b1e7d622bf8dba6914. Get the diff with: git diff 88522f500237d62856ac88fae7f00004a097342f...HEAD (read-only; do not edit, commit or stash anything).
+
+Spec (visual part): the Stats tab of the Pokémon editor gets a final Total row, with the base stat total under Base and the stat total under Total; the IV and EV cells are empty and not editable. Spec task T-5: style the total row (bold, top separator) in web/src/styles.css.
+
+Review only the markup change in web/src/components/PokemonEditor.tsx (the new <tr className="stats-sum-row"> in StatsTab) and the new CSS rule in web/src/styles.css (.stats-table .stats-sum-row ...). Check visual consistency with the existing .stats-table rules and CSS variables (--panel-3, etc.), component usage (th scope, td, class names consistent with the table), and that the row is consistent with the existing stat rows. Responsive behavior is not in scope unless the change affects it.
+
+Report one line per finding in the format: [<severity>] <file>[:<line>] · <criterion> · <evidence>, where severity is critical, major or minor; or write NO FINDINGS.
+
+**Agent** · 21:49:56
+
+`Bash`
+```
+git diff 88522f500237d62856ac88fae7f00004a097342f...HEAD -- web/src/components/PokemonEditor.tsx web/src/styles.css; rg -n "stats-table|stats-sum|--panel|--border|--line" web/src/styles.css | head -60
+```
+
+**User** · 21:49:56
+
+Result
+```
+diff --git a/web/src/components/PokemonEditor.tsx b/web/src/components/PokemonEditor.tsx
+index 60b5741..dd74f2a 100644
+--- a/web/src/components/PokemonEditor.tsx
++++ b/web/src/components/PokemonEditor.tsx
+@@ -316,13 +316,15 @@ export function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy
+   );
+ }
+ 
+-function StatsTab({ pk, meta, draft, patch }: TabProps) {
++export function StatsTab({ pk, meta, draft, patch }: TabProps) {
+   const t = useT();
+   const ivs = draft.ivs ?? pk.ivs;
+   const evs = draft.evs ?? pk.evs;
+   const evTotal = evs.reduce((sum, v) => sum + v, 0);
+   const overTotal = evTotal > meta.maxEvTotal;
+   const nature = meta.natures.find((n) => n.id === (draft.nature ?? pk.nature));
++  const baseTotal = pk.base
+… 2610 characters omitted …
+1a1d24;
+158:    --panel-2: #20242c;
+159:    --panel-3: #272b35;
+160:    --border: #2b2f3a;
+161:    --border-strong: #3a3f4d;
+172:    --panel: #121c2e;
+173:    --panel-2: #172237;
+174:    --panel-3: #1d2a42;
+175:    --border: #22314a;
+176:    --border-strong: #2f4262;
+187:    --panel: #13201e;
+188:    --panel-2: #182725;
+189:    --panel-3: #1e302d;
+190:    --border: #22332f;
+191:    --border-strong: #30463f;
+202:    --panel: #141e17;
+203:    --panel-2: #19251c;
+204:    --panel-3: #1f2e23;
+205:    --border: #243327;
+206:    --border-strong: #334836;
+217:    --panel: #1d1916;
+218:    --panel-2: #241f1b;
+219:    --panel-3: #2c2621;
+220:    --border: #332b25;
+221:    --border-strong: #463b33;
+232:    --panel: #1c1917;
+233:    --panel-2: #221f1d;
+```
+
+**Agent** · 21:49:59
+
+`Bash`
+```
+sed -n 580,592p web/src/styles.css; sed -n 330,362p web/src/components/PokemonEditor.tsx; rg -n "stats.sum" web/src | head
+```
+
+**User** · 21:49:59
+
+Result
+```
+.legal-pill.ok { background: var(--ok-bg); color: var(--ok-text); }
+.legal-pill.bad { background: var(--error-bg); color: var(--error-text); }
+.legality-report { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: .9rem; white-space: pre-wrap; font-size: .85rem; max-height: 320px; overflow: auto; font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+
+.stats-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.stats-table th, .stats-table td { padding: .32rem .45rem; text-align: left; }
+.stats-table tbody tr:nth-child(odd) td, .stats-table tbody tr:nth-child(odd) th { background: var(--panel-2); }
+.stats-table tbody tr td:first-child, .stats-table tbody tr th:first-ch
+… 2226 characters omitted …
+); background: transparent; }
+web/src/locales/es.json:119:  "stats.sum": "Total",
+web/src/locales/en.json:119:  "stats.sum": "Total",
+web/src/components/PokemonEditor.tsx:361:          <tr className="stats-sum-row">
+web/src/components/PokemonEditor.tsx:362:            <th scope="row">{t("stats.sum")}</th>
+web/src/components/StatsTab.test.tsx:32:  const match = html.match(/<tr class="stats-sum-row">.*?<\/tr>/);
+web/src/components/StatsTab.test.tsx:44:    expect(rows[6]).toContain("stats-sum-row");
+web/src/components/StatsTab.test.tsx:72:  test.each(["es", "en"] as const)("la etiqueta de la fila sale de la clave stats.sum en %s", (language) => {
+web/src/components/StatsTab.test.tsx:73:    expect(catalogs[language]["stats.sum"]).toBe("Total");
+```
+
+**Agent** · 21:50:08
+
+`SubagentHandback`
+```
+{"message":"[minor] web/src/components/PokemonEditor.tsx:363 · AC-1 · `<td>{baseTotal}</td>` has no spacer for the `.base-bar` (76px wide plus .45rem margin) that comes before every Base value in the 
+… 762 characters omitted …
+`.stats-sum-row`. This curves the ends of the new 2px top border down at the left of the label cell and the right of the Total cell. The new rule should set `border-radius: 0` for the sum row cells."}
+```
+
+**User** · 21:50:08
+
+Result
+```
+{"success":true,"message":"Report delivered to your caller."}
+```
+
+</details>
+<!-- lunasq:run:end bd1fd909-b265-4378-9d6a-16e6ac3a9913 -->
