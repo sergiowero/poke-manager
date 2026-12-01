@@ -589,6 +589,7 @@ footer.editor-actions { padding-top: 1rem; border-top: 1px solid var(--border); 
 .stats-table thead th { font-size: .72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .stats-table input { width: 4.6rem; padding: .3rem .45rem; }
 .stat-total { font-weight: 800; }
+.stats-table .stats-sum-row th, .stats-table .stats-sum-row td { font-weight: 800; border-top: 2px solid var(--panel-3); background: transparent; }
 .stat-up { color: var(--ok); font-weight: 700; }
 .stat-down { color: var(--danger); font-weight: 700; }
 .base-bar { display: inline-block; width: 76px; height: 7px; background: var(--panel-3); border-radius: 999px; margin-right: .45rem; vertical-align: middle; overflow: hidden; }

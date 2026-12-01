@@ -116,6 +116,7 @@
   "stats.stat": "Estadística",
   "stats.base": "Base",
   "stats.total": "Total",
+  "stats.sum": "Total",
   "stats.natureUp": "Subida por la naturaleza",
   "stats.natureDown": "Bajada por la naturaleza",
   "stats.iv": "IV de {name}",

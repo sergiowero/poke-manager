@@ -116,6 +116,7 @@
   "stats.stat": "Stat",
   "stats.base": "Base",
   "stats.total": "Total",
+  "stats.sum": "Total",
   "stats.natureUp": "Raised by the nature",
   "stats.natureDown": "Lowered by the nature",
   "stats.iv": "{name} IV",
