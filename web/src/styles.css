@@ -962,6 +962,6 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 
 /* Copy-name button: a small icon button beside a Pokémon's name; its state is shown by the icon and the colour. */
 .copy-name { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; padding: .2rem; border-radius: var(--radius-sm); background: transparent; border: 1px solid transparent; color: var(--muted); cursor: pointer; line-height: 1; }
-.copy-name:hover { color: var(--accent); background: var(--accent-soft); }
-.copy-name[data-state="copied"] { color: var(--ok); }
-.copy-name[data-state="failed"] { color: var(--danger); }
+.copy-name:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.copy-name[data-state="copied"], .copy-name[data-state="copied"]:hover:not(:disabled) { color: var(--ok); }
+.copy-name[data-state="failed"], .copy-name[data-state="failed"]:hover:not(:disabled) { color: var(--danger); }
