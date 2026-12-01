@@ -316,13 +316,15 @@ export function MainTab({ pk, meta, draft, patch, applyNow, speciesOptions, busy
   );
 }
 
-function StatsTab({ pk, meta, draft, patch }: TabProps) {
+export function StatsTab({ pk, meta, draft, patch }: TabProps) {
   const t = useT();
   const ivs = draft.ivs ?? pk.ivs;
   const evs = draft.evs ?? pk.evs;
   const evTotal = evs.reduce((sum, v) => sum + v, 0);
   const overTotal = evTotal > meta.maxEvTotal;
   const nature = meta.natures.find((n) => n.id === (draft.nature ?? pk.nature));
+  const baseTotal = pk.baseStats.reduce((sum, v) => sum + v, 0);
+  const statsTotal = pk.stats.reduce((sum, v) => sum + v, 0);
 
   const setAt = (values: number[], index: number, value: number, max: number) =>
     values.map((v, i) => (i === index ? Math.max(0, Math.min(max, value)) : v));
@@ -356,6 +358,13 @@ function StatsTab({ pk, meta, draft, patch }: TabProps) {
               <td className="stat-total">{pk.stats[i]}</td>
             </tr>
           ))}
+          <tr className="stats-sum-row">
+            <th scope="row">{t("stats.sum")}</th>
+            <td>{baseTotal}</td>
+            <td />
+            <td />
+            <td className="stat-total">{statsTotal}</td>
+          </tr>
         </tbody>
       </table>
       <p className={overTotal ? "ev-total over" : "ev-total"}>
