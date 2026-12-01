@@ -952,3 +952,9 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .theme-name { flex: 1; text-align: left; }
 .theme-default { font-size: .7rem; color: var(--muted); font-weight: 600; }
 .theme-check { color: var(--accent); }
+
+/* Copy-name button: a small icon button beside a Pokémon's name; its state is shown by the icon and the colour. */
+.copy-name { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; padding: .2rem; border-radius: var(--radius-sm); background: transparent; border: 1px solid transparent; color: var(--muted); cursor: pointer; line-height: 1; }
+.copy-name:hover { color: var(--accent); background: var(--accent-soft); }
+.copy-name[data-state="copied"] { color: var(--ok); }
+.copy-name[data-state="failed"] { color: var(--danger); }
