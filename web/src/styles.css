@@ -844,7 +844,8 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 /* Hero: sprite, identity and the level/form controls on one band. */
 .dex-hero { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap; padding: 1.2rem 1.4rem;
   background: linear-gradient(120deg, var(--accent-soft) 0%, var(--panel-2) 55%); }
-.dex-hero > .sprite { flex: none; background: var(--panel); border-radius: 50%; box-shadow: var(--shadow); padding: .35rem; }
+.dex-hero > .sprite { flex: none; background: var(--panel); border-radius: 50%; box-shadow: var(--shadow); padding: .35rem; transition: transform .2s; }
+.dex-hero > .sprite:hover { transform: scale(1.08); }
 .dex-hero-main { flex: 1 1 16rem; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; }
 .dex-hero-number { color: var(--muted); font-weight: 800; font-size: .85rem; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 .dex-hero h2 { margin: 0; font-size: 1.75rem; line-height: 1.15; }
