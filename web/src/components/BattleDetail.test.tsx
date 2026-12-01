@@ -325,6 +325,46 @@ describe("battle detail styles", () => {
   test("the controls container is a column", () => {
     expect(rule(".battle-controls")).toContain("flex-direction: column");
   });
+
+  const hoverSelector = ".battle-target > a:hover .sprite, .battle-target > a:focus-visible .sprite";
+
+  test("AC-1: the target sprite keeps its resting look and animates transform and box-shadow", () => {
+    const resting = rule(".battle-target > a .sprite");
+    expect(resting).toContain("background: var(--panel)");
+    expect(resting).toContain("border-radius: 50%");
+    expect(resting).toContain("box-shadow: var(--shadow)");
+    expect(resting).toContain("padding: .2rem");
+    expect(resting).toMatch(/transition:[^;]*transform \.2s/);
+    expect(resting).toMatch(/transition:[^;]*box-shadow/);
+  });
+
+  test("AC-2: hovering the target sprite link scales the sprite like a box slot", () => {
+    expect(rule(".slot:hover .sprite")).toContain("transform: scale(1.08)");
+    expect(rule(hoverSelector)).toContain("transform: scale(1.08)");
+  });
+
+  test("AC-3: the hover ring uses the accent color of the box slot hover border and keeps the shadow", () => {
+    expect(rule(".slot:hover:not(:disabled)")).toContain("color-mix(in srgb, var(--accent) 35%, transparent)");
+    const hover = rule(hoverSelector);
+    expect(hover).toContain("color-mix(in srgb, var(--accent) 35%, transparent)");
+    expect(hover).toContain("var(--shadow)");
+  });
+
+  test("AC-4: keyboard focus on the sprite link gets the same effect as hover", () => {
+    expect(rule(hoverSelector)).toContain(".battle-target > a:focus-visible .sprite");
+  });
+
+  test("AC-5: the box slot hover effect is unchanged", () => {
+    expect(rule(".slot .sprite")).toContain("transition: transform .2s");
+    expect(rule(".slot:hover .sprite")).toContain("transform: scale(1.08)");
+  });
+
+  test("AC-6: the target sprite is rendered inside a.battle-target-link within .battle-target", () => {
+    const html = renderToStaticMarkup(
+      BattleDetail({ data: matchup, statNames, level: 50, onLevelChange: () => {}, onSelect: () => {}, gameId: "g1", t }),
+    );
+    expect(html).toMatch(/<div class="battle-target"><a class="battle-target-link"[^>]*><[^>]*sprite/);
+  });
 });
 
 
