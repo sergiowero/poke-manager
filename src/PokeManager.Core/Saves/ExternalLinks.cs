@@ -114,14 +114,50 @@ public static class SpriteSources
             return "unknown";
 
         var id = Slugs.Compact(strings.specieslist[species]);
-        if (form != 0)
+        if (form != 0 && !UsesBaseSprite(species))
         {
             var formName = ShowdownParsing.GetStringFromForm(form, strings, species, context);
             var formId = Slugs.Compact(formName);
             if (formId.Length > 0)
                 id = $"{id}-{formId}";
+            if (FormAliases.TryGetValue(id, out var alias))
+                id = alias;
         }
         return shiny ? $"shiny/{id}" : id;
+    }
+
+    /// <summary>Species whose every form (Scatterbug/Spewpa patterns, Mothim cloaks) shares the base sprite on Showdown.</summary>
+    private static bool UsesBaseSprite(ushort species) => species is 664 or 665 or 414;
+
+    /// <summary>Generated keys with no file on Showdown, mapped to the key Showdown does have for that form.</summary>
+    private static readonly Dictionary<string, string> FormAliases = new(StringComparer.Ordinal)
+    {
+        ["gumshoos-totem"] = "gumshoos",
+        ["vikavolt-totem"] = "vikavolt",
+        ["ribombee-totem"] = "ribombee",
+        ["araquanid-totem"] = "araquanid",
+        ["lurantis-totem"] = "lurantis",
+        ["salazzle-totem"] = "salazzle",
+        ["togedemaru-totem"] = "togedemaru",
+        ["kommoo-totem"] = "kommoo",
+        ["raticate-alolatotem"] = "raticate-alola",
+        ["marowak-alolatotem"] = "marowak-alola",
+        ["mimikyu-totem"] = "mimikyu",
+        ["genesect-water"] = "genesect-douse",
+        ["genesect-electric"] = "genesect-shock",
+        ["genesect-fire"] = "genesect-burn",
+        ["genesect-ice"] = "genesect-chill",
+        ["xerneas-active"] = "xerneas",
+        ["vivillon-meadow"] = "vivillon",
+        ["minior-red"] = "minior",
+    };
+
+    /// <summary>The key of the species without its form ("shiny/foo-bar" gives "shiny/foo"), or null when the key has no form.</summary>
+    public static string? BaseSpeciesKey(string key)
+    {
+        var prefixLength = key.StartsWith("shiny/", StringComparison.Ordinal) ? "shiny/".Length : 0;
+        var dash = key.IndexOf('-', prefixLength);
+        return dash > prefixLength ? key[..dash] : null;
     }
 
     public static string PokemonUrl(string key) => key.StartsWith("shiny/", StringComparison.Ordinal)

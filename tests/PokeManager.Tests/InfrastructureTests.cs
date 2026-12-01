@@ -313,6 +313,139 @@ public sealed class LinkAndConfigTests
     }
 
     [Theory]
+    [InlineData(664, 0, "scatterbug")]
+    [InlineData(664, 6, "scatterbug")]
+    [InlineData(664, 19, "scatterbug")]
+    [InlineData(665, 0, "spewpa")]
+    [InlineData(665, 1, "spewpa")]
+    [InlineData(665, 19, "spewpa")]
+    public void Scatterbug_and_spewpa_of_any_pattern_use_the_base_sprite(ushort species, byte form, string key)
+    {
+        foreach (var context in new[] { EntityContext.Gen6, EntityContext.Gen7 })
+        {
+            Assert.Equal(key, SpriteSources.PokemonKey(species, form, false, false, context));
+            Assert.Equal($"shiny/{key}", SpriteSources.PokemonKey(species, form, true, false, context));
+        }
+    }
+
+    [Theory]
+    [InlineData(1, "mothim")] // sandy cloak
+    [InlineData(2, "mothim")] // trash cloak
+    public void Mothim_of_any_cloak_uses_the_base_sprite(byte form, string key)
+    {
+        Assert.Equal(key, SpriteSources.PokemonKey(414, form, false, false, EntityContext.Gen7));
+        Assert.Equal($"shiny/{key}", SpriteSources.PokemonKey(414, form, true, false, EntityContext.Gen7));
+    }
+
+    [Theory]
+    [InlineData(735, 1, "gumshoos")]
+    [InlineData(738, 1, "vikavolt")]
+    [InlineData(743, 1, "ribombee")]
+    [InlineData(752, 1, "araquanid")]
+    [InlineData(754, 1, "lurantis")]
+    [InlineData(758, 1, "salazzle")]
+    [InlineData(777, 1, "togedemaru")]
+    [InlineData(784, 1, "kommoo")]
+    [InlineData(20, 2, "raticate-alola")]
+    [InlineData(105, 2, "marowak-alola")]
+    [InlineData(778, 2, "mimikyu")] // totem, disguised
+    [InlineData(778, 3, "mimikyu-busted")] // totem, busted
+    public void Totem_forms_use_the_sprite_of_their_regular_form(ushort species, byte form, string key)
+    {
+        Assert.Equal(key, SpriteSources.PokemonKey(species, form, false, false, EntityContext.Gen7));
+        Assert.Equal($"shiny/{key}", SpriteSources.PokemonKey(species, form, true, false, EntityContext.Gen7));
+    }
+
+    [Theory]
+    [InlineData(1, "genesect-douse")]
+    [InlineData(2, "genesect-shock")]
+    [InlineData(3, "genesect-burn")]
+    [InlineData(4, "genesect-chill")]
+    public void Genesect_with_a_drive_uses_the_showdown_drive_sprite(byte form, string key)
+    {
+        Assert.Equal(key, SpriteSources.PokemonKey(649, form, false, false, EntityContext.Gen6));
+        Assert.Equal($"shiny/{key}", SpriteSources.PokemonKey(649, form, true, false, EntityContext.Gen7));
+    }
+
+    [Theory]
+    [InlineData(716, 1, "xerneas")] // active
+    [InlineData(666, 6, "vivillon")] // meadow
+    [InlineData(774, 7, "minior")] // red core
+    public void Default_looking_forms_use_the_species_sprite(ushort species, byte form, string key)
+    {
+        Assert.Equal(key, SpriteSources.PokemonKey(species, form, false, false, EntityContext.Gen7));
+        Assert.Equal($"shiny/{key}", SpriteSources.PokemonKey(species, form, true, false, EntityContext.Gen7));
+    }
+
+    [Theory]
+    [InlineData(25, 0, false, false, "pikachu")]
+    [InlineData(122, 0, false, false, "mrmime")]
+    [InlineData(6, 1, false, false, "charizard-megax")]
+    [InlineData(6, 2, true, false, "shiny/charizard-megay")]
+    [InlineData(37, 1, false, false, "vulpix-alola")]
+    [InlineData(666, 1, false, false, "vivillon-polar")]
+    [InlineData(666, 19, true, false, "shiny/vivillon-pokeball")]
+    [InlineData(774, 1, false, false, "minior-meteor")]
+    [InlineData(774, 11, false, false, "minior-blue")]
+    [InlineData(20, 1, false, false, "raticate-alola")]
+    [InlineData(778, 1, false, false, "mimikyu-busted")]
+    [InlineData(649, 0, false, false, "genesect")]
+    [InlineData(716, 0, false, false, "xerneas")]
+    [InlineData(664, 1, false, true, "egg")]
+    [InlineData(0, 0, false, false, "unknown")]
+    public void Sprite_keys_that_already_worked_do_not_change(ushort species, byte form, bool shiny, bool egg, string key)
+    {
+        Assert.Equal(key, SpriteSources.PokemonKey(species, form, shiny, egg, EntityContext.Gen7));
+    }
+
+    /// <summary>Keys of Gen 6/7 forms that had no file in Showdown's gen5 sprites (checked against the live site).</summary>
+    private static readonly string[] KnownMissingSpriteKeys =
+    [
+        "araquanid-totem", "genesect-electric", "genesect-fire", "genesect-ice", "genesect-water", "gumshoos-totem",
+        "kommoo-totem", "lurantis-totem", "marowak-alolatotem", "mimikyu-totem", "minior-red", "mothim-sandy",
+        "mothim-trash", "raticate-alolatotem", "ribombee-totem", "salazzle-totem", "togedemaru-totem", "vikavolt-totem",
+        "vivillon-meadow", "xerneas-active",
+        "scatterbug-archipelago", "scatterbug-continental", "scatterbug-elegant", "scatterbug-fancy", "scatterbug-garden",
+        "scatterbug-highplains", "scatterbug-jungle", "scatterbug-marine", "scatterbug-meadow", "scatterbug-modern",
+        "scatterbug-monsoon", "scatterbug-ocean", "scatterbug-pokeball", "scatterbug-polar", "scatterbug-river",
+        "scatterbug-sandstorm", "scatterbug-savanna", "scatterbug-sun", "scatterbug-tundra",
+        "spewpa-archipelago", "spewpa-continental", "spewpa-elegant", "spewpa-fancy", "spewpa-garden",
+        "spewpa-highplains", "spewpa-jungle", "spewpa-marine", "spewpa-meadow", "spewpa-modern",
+        "spewpa-monsoon", "spewpa-ocean", "spewpa-pokeball", "spewpa-polar", "spewpa-river",
+        "spewpa-sandstorm", "spewpa-savanna", "spewpa-sun", "spewpa-tundra",
+    ];
+
+    [Fact]
+    public void No_gen6_or_gen7_species_or_form_produces_a_sprite_key_known_to_be_missing()
+    {
+        Assert.Equal(58, KnownMissingSpriteKeys.Length);
+        var pattern = new System.Text.RegularExpressions.Regex("^[a-z0-9-]+(/[a-z0-9-]+)?$");
+        var missing = new HashSet<string>(KnownMissingSpriteKeys);
+        var offenders = new List<string>();
+
+        foreach (var (table, context) in new (IPersonalTable, EntityContext)[]
+                 { (PersonalTable.AO, EntityContext.Gen6), (PersonalTable.USUM, EntityContext.Gen7) })
+        {
+            for (ushort species = 1; species <= table.MaxSpeciesID; species++)
+            {
+                var forms = Math.Max((int)table.GetFormEntry(species, 0).FormCount, 1);
+                for (byte form = 0; form < forms; form++)
+                {
+                    foreach (var shiny in new[] { false, true })
+                    {
+                        var key = SpriteSources.PokemonKey(species, form, shiny, false, context);
+                        var file = shiny ? key["shiny/".Length..] : key;
+                        if (missing.Contains(file) || !pattern.IsMatch(key) || (shiny && !key.StartsWith("shiny/", StringComparison.Ordinal)))
+                            offenders.Add($"{species}/{form}/{context} -> {key}");
+                    }
+                }
+            }
+        }
+
+        Assert.Empty(offenders);
+    }
+
+    [Theory]
     [InlineData(1, "master-ball")]
     [InlineData(234, "leftovers")]
     [InlineData(328, "tm-normal")] // TM01

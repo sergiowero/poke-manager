@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Text.RegularExpressions;
 using PokeManager.Core;
 using System.Text.Json;
@@ -188,14 +189,15 @@ public sealed partial class SpriteCache(ServerOptions options)
         {
             if (File.Exists(file))
                 return file;
-            var url = kind == "pokemon" ? SpriteSources.PokemonUrl(key) : SpriteSources.ItemUrl(key);
-            using var response = await _http.GetAsync(url, cancel);
-            if (!response.IsSuccessStatusCode)
+            var (bytes, status) = await DownloadAsync(kind == "pokemon" ? SpriteSources.PokemonUrl(key) : SpriteSources.ItemUrl(key), cancel);
+            // Only a definitive 404 means "this form has no sprite"; a 429/5xx says nothing about the form, so it must not be cached as the species.
+            if (bytes is null && status == HttpStatusCode.NotFound && kind == "pokemon" && SpriteSources.BaseSpeciesKey(key) is { } baseKey)
+                (bytes, _) = await DownloadAsync(SpriteSources.PokemonUrl(baseKey), cancel);
+            if (bytes is null)
             {
                 _misses[cacheKey] = DateTime.UtcNow;
                 return null;
             }
-            var bytes = await response.Content.ReadAsByteArrayAsync(cancel);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             var temp = file + ".tmp";
             await File.WriteAllBytesAsync(temp, bytes, cancel);
@@ -211,5 +213,11 @@ public sealed partial class SpriteCache(ServerOptions options)
         {
             gate.Release();
         }
+    }
+
+    private async Task<(byte[]? Bytes, HttpStatusCode Status)> DownloadAsync(string url, CancellationToken cancel)
+    {
+        using var response = await _http.GetAsync(url, cancel);
+        return (response.IsSuccessStatusCode ? await response.Content.ReadAsByteArrayAsync(cancel) : null, response.StatusCode);
     }
 }
