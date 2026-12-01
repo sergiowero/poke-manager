@@ -456,6 +456,13 @@ main { padding: 1.2rem; flex: 1; }
 .box-grid, .party-grid { display: grid; gap: .5rem; }
 .party-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
+/* The copy button is a sibling of the slot button (a button cannot nest another), laid over its top-right corner. */
+.slot-cell { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.slot-cell > .slot { flex: 1; }
+.slot-copy { position: absolute; top: 4px; right: 4px; opacity: .55; }
+.slot-cell:hover > .slot-copy, .slot-copy:focus-visible, .slot-copy[data-state="copied"], .slot-copy[data-state="failed"] { opacity: 1; }
+.slot.type-dim ~ .slot-copy { opacity: .3; }
+
 .slot {
   display: flex;
   flex-direction: column;
