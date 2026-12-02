@@ -45,6 +45,39 @@ const TIER_ORDER: Record<MatchupTier, number> = { favorable: 0, neutral: 1, unfa
 export const rankTeam = (ranking: MatchupEntry[]): MatchupEntry[] =>
   [...ranking].sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || b.score - a.score || a.slot - b.slot);
 
+/** A party member evaluated against both rivals of a double battle. */
+export interface CombinedEntry {
+  slot: number;
+  /** Tier against both rivals together. */
+  tier: MatchupTier;
+  /** Sum of the scores against each rival. */
+  score: number;
+  first: MatchupEntry;
+  second: MatchupEntry;
+}
+
+const TIER_VALUE: Record<MatchupTier, number> = { favorable: 1, neutral: 0, unfavorable: -1 };
+
+/** Favorable + neutral stays favorable, favorable + unfavorable cancels out to neutral, neutral + unfavorable is unfavorable. */
+const combineTiers = (a: MatchupTier, b: MatchupTier): MatchupTier => {
+  const sum = TIER_VALUE[a] + TIER_VALUE[b];
+  return sum > 0 ? "favorable" : sum < 0 ? "unfavorable" : "neutral";
+};
+
+/**
+ * The party against both rivals, one entry per slot present in both matchups, ordered best to worst:
+ * combined tier first, then higher summed score, then lower slot. Returns a new array.
+ */
+export function combineRankings(first: MatchupEntry[], second: MatchupEntry[]): CombinedEntry[] {
+  const bySlot = new Map(second.map((entry) => [entry.slot, entry]));
+  const combined: CombinedEntry[] = [];
+  for (const a of first) {
+    const b = bySlot.get(a.slot);
+    if (b) combined.push({ slot: a.slot, tier: combineTiers(a.tier, b.tier), score: a.score + b.score, first: a, second: b });
+  }
+  return combined.sort((x, y) => TIER_ORDER[x.tier] - TIER_ORDER[y.tier] || y.score - x.score || x.slot - y.slot);
+}
+
 /** "×2", "×0.5", "×0" */
 export const formatEffectiveness = (value: number) => `×${value}`;
 

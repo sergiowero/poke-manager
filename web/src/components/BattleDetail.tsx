@@ -3,7 +3,8 @@ import type { FormOption, Matchup, MatchupEntry, MatchupTarget, TypeMultiplier }
 import type { DefenseGroup } from "../matchup";
 import type { MessageKey, Params } from "../i18n";
 import { damageText, estimateDamage } from "../damage";
-import { MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, formatEffectiveness, groupDefenses, rankTeam } from "../matchup";
+import type { CombinedEntry } from "../matchup";
+import { MAX_LEVEL, MIN_LEVEL, TIERS, clampLevel, combineRankings, formatEffectiveness, groupDefenses, rankTeam } from "../matchup";
 import { AdvantagePill } from "./AdvantagePill";
 import { CopyNameButton } from "./CopyNameButton";
 import { DangerPill } from "./DangerPill";
@@ -79,69 +80,77 @@ interface BattleDetailProps {
   t: T;
 }
 
-/** Detail of the selected species: every section sits in its own box, two per row, the ranking last across the full width. */
-export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, gameId, t }: BattleDetailProps) {
+/** The four boxes of one rival (data with level/form controls, weaknesses and strengths, stats, evolution family). */
+function rivalBoxes({ data, statNames, level, onLevelChange, onSelect, gameId, t }: RivalProps & { statNames: string[]; gameId: string; t: T }): ReactNode[] {
   const { target } = data;
   const entryUrl = pokedexEntryUrl(target.species, gameId);
   const entryLabel = t("battle.openPokedex", { name: target.speciesName });
+  return [
+    <SectionBox key="data" label={t("battle.sectionData")}>
+      <div className="battle-target">
+        <a className="battle-target-link" href={entryUrl} target="_blank" rel="noopener noreferrer" aria-label={entryLabel} title={entryLabel}>
+          <PokemonSprite spriteKey={target.spriteKey} label={target.speciesName} size={112} />
+        </a>
+        <div className="battle-target-info">
+          <h2>
+            <a className="battle-target-link" href={entryUrl} target="_blank" rel="noopener noreferrer" aria-label={entryLabel} title={entryLabel}>
+              {target.speciesName}
+            </a>
+            {target.formName && <span className="muted"> · {target.formName}</span>}
+            {" "}<CopyNameButton speciesName={target.speciesName} formName={target.formName} t={t} />
+          </h2>
+          <div className="battle-types">
+            {target.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}
+          </div>
+          <BattleControls
+            level={level}
+            forms={target.forms}
+            form={target.form}
+            onLevelChange={onLevelChange}
+            onFormChange={(form) => onSelect(target.species, form)}
+            t={t}
+          />
+        </div>
+      </div>
+    </SectionBox>,
+
+    <SectionBox key="defenses" label={t("battle.sectionDefenses")}>
+      <DefenseProfile defenses={target.defenses} t={t} />
+    </SectionBox>,
+
+    <SectionBox key="stats" label={t("battle.sectionStats")}>
+      <h3>{t("battle.sectionStats")}</h3>
+      <div className="battle-stats-scroll"><table className="battle-stats">
+        <thead>
+          <tr><th>{t("battle.statsStat")}</th><th>{t("battle.statsBase")}</th><th>{t("battle.statsMin", { level: target.level })}</th><th>{t("battle.statsMax")}</th></tr>
+        </thead>
+        <tbody>
+          {statNames.map((name, index) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              <td>{target.baseStats[index]}</td>
+              <td>{target.statRanges[index].min}</td>
+              <td>{target.statRanges[index].max}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+      <p className="muted small">{t("battle.rangeHint")}</p>
+    </SectionBox>,
+
+    <SectionBox key="family" label={t("battle.family")}>
+      <h3>{t("battle.family")}</h3>
+      <EvolutionFamily family={target.family} current={target} label={t("battle.family")} t={t} onSelect={onSelect} />
+    </SectionBox>,
+  ];
+}
+
+/** Detail of the selected species: every section sits in its own box, two per row, the ranking last across the full width. */
+export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, gameId, t }: BattleDetailProps) {
+  const { target } = data;
   return (
     <div className="battle-sections">
-      <SectionBox label={t("battle.sectionData")}>
-        <div className="battle-target">
-          <a className="battle-target-link" href={entryUrl} target="_blank" rel="noopener noreferrer" aria-label={entryLabel} title={entryLabel}>
-            <PokemonSprite spriteKey={target.spriteKey} label={target.speciesName} size={112} />
-          </a>
-          <div className="battle-target-info">
-            <h2>
-              <a className="battle-target-link" href={entryUrl} target="_blank" rel="noopener noreferrer" aria-label={entryLabel} title={entryLabel}>
-                {target.speciesName}
-              </a>
-              {target.formName && <span className="muted"> · {target.formName}</span>}
-              {" "}<CopyNameButton speciesName={target.speciesName} formName={target.formName} t={t} />
-            </h2>
-            <div className="battle-types">
-              {target.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}
-            </div>
-            <BattleControls
-              level={level}
-              forms={target.forms}
-              form={target.form}
-              onLevelChange={onLevelChange}
-              onFormChange={(form) => onSelect(target.species, form)}
-              t={t}
-            />
-          </div>
-        </div>
-      </SectionBox>
-
-      <SectionBox label={t("battle.sectionDefenses")}>
-        <DefenseProfile defenses={target.defenses} t={t} />
-      </SectionBox>
-
-      <SectionBox label={t("battle.sectionStats")}>
-        <h3>{t("battle.sectionStats")}</h3>
-        <div className="battle-stats-scroll"><table className="battle-stats">
-          <thead>
-            <tr><th>{t("battle.statsStat")}</th><th>{t("battle.statsBase")}</th><th>{t("battle.statsMin", { level: target.level })}</th><th>{t("battle.statsMax")}</th></tr>
-          </thead>
-          <tbody>
-            {statNames.map((name, index) => (
-              <tr key={name}>
-                <th scope="row">{name}</th>
-                <td>{target.baseStats[index]}</td>
-                <td>{target.statRanges[index].min}</td>
-                <td>{target.statRanges[index].max}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
-        <p className="muted small">{t("battle.rangeHint")}</p>
-      </SectionBox>
-
-      <SectionBox label={t("battle.family")}>
-        <h3>{t("battle.family")}</h3>
-        <EvolutionFamily family={target.family} current={target} label={t("battle.family")} t={t} onSelect={onSelect} />
-      </SectionBox>
+      {rivalBoxes({ data, statNames, level, onLevelChange, onSelect, gameId, t })}
 
       <SectionBox label={t("battle.best")} wide>
         <h3>{t("battle.best")}</h3>
@@ -150,6 +159,57 @@ export function BattleDetail({ data, statNames, level, onLevelChange, onSelect, 
         ) : (
           <ol className="battle-ranking">
             {rankTeam(data.ranking).map((entry) => <RankingRow key={entry.slot} entry={entry} target={target} t={t} />)}
+          </ol>
+        )}
+      </SectionBox>
+    </div>
+  );
+}
+
+/** One rival of a double battle: its matchup, its own level and what clicking a family member or changing the form does. */
+export interface RivalProps {
+  data: Matchup;
+  level: number;
+  onLevelChange: (level: number) => void;
+  onSelect: (species: number, form: number) => void;
+}
+
+interface DoubleBattleDetailProps {
+  rivals: [RivalProps, RivalProps];
+  statNames: string[];
+  gameId: string;
+  t: T;
+}
+
+/** Detail of a double battle: one column of sections per rival and one ranking of the party against both across the full width. */
+export function DoubleBattleDetail({ rivals, statNames, gameId, t }: DoubleBattleDetailProps) {
+  const labels = [t("battle.rival1"), t("battle.rival2")];
+  const [first, second] = rivals;
+  const combined = combineRankings(first.data.ranking, second.data.ranking);
+  return (
+    <div className="battle-double">
+      <div className="battle-rivals">
+        {rivals.map((rival, index) => (
+          <div
+            key={index}
+            className="battle-rival"
+            role="group"
+            aria-label={t("battle.rivalNamed", { rival: labels[index], name: rival.data.target.speciesName })}
+          >
+            {rivalBoxes({ ...rival, statNames, gameId, t })}
+          </div>
+        ))}
+      </div>
+
+      <SectionBox label={t("battle.best")} wide>
+        <h3>{t("battle.best")}</h3>
+        {first.data.ranking.length === 0 ? (
+          <p className="muted">{t("battle.noParty")}</p>
+        ) : (
+          <ol className="battle-ranking">
+            {combined.map((entry) => (
+              <CombinedRankingRow key={entry.slot} entry={entry} targets={[first.data.target, second.data.target]} labels={labels} t={t} />
+            ))}
           </ol>
         )}
       </SectionBox>
@@ -190,22 +250,48 @@ function DefenseSection({ title, groups, t }: { title: string; groups: DefenseGr
   );
 }
 
-function RankingRow({ entry, target, t }: { entry: MatchupEntry; target: MatchupTarget; t: T }) {
-  const tier = TIERS[entry.tier];
-  const tierLabel = t(tier.labelKey);
+function memberName(entry: MatchupEntry) {
+  return entry.nickname && entry.nickname !== entry.speciesName ? `${entry.nickname} (${entry.speciesName})` : entry.speciesName;
+}
+
+/** Best move of a member against a target: name, type, stats, effectiveness/STAB and estimated damage. */
+function BestMove({ entry, target, t }: { entry: MatchupEntry; target: MatchupTarget; t: T }) {
   const damage = entry.bestMove
     ? estimateDamage({
       level: entry.level, stats: entry.stats, move: entry.bestMove, defense: target.statRanges,
       stab: entry.bestMove.stab, effectiveness: entry.bestMove.effectiveness,
     })
     : null;
-  const name = entry.nickname && entry.nickname !== entry.speciesName ? `${entry.nickname} (${entry.speciesName})` : entry.speciesName;
+  return (
+    <div className="battle-row-move">
+      {entry.bestMove ? (
+        <>
+          <span title={descriptionTitle(entry.bestMove.description)}>{entry.bestMove.name}</span>
+          <TypeBadge type={entry.bestMove.type} name={entry.bestMove.typeName} />
+          <MoveStatsCells category={entry.bestMove.category} power={entry.bestMove.power} accuracy={entry.bestMove.accuracy} t={t} />
+          <span className="muted small">
+            {formatEffectiveness(entry.bestMove.effectiveness)}{entry.bestMove.stab ? " · STAB" : ""}
+          </span>
+          <span className="move-damage" title={t("battle.damageHint", { species: target.speciesName, level: target.level })}>
+            {`${damageText(damage)} ${t("moves.damageUnit")}`}
+          </span>
+        </>
+      ) : (
+        <span className="muted small">{t("battle.noDamage")}</span>
+      )}
+    </div>
+  );
+}
+
+function RankingRow({ entry, target, t }: { entry: MatchupEntry; target: MatchupTarget; t: T }) {
+  const tier = TIERS[entry.tier];
+  const tierLabel = t(tier.labelKey);
   return (
     <li className={`battle-row tier-${entry.tier}`}>
       <span className={`tier-arrow tier-${entry.tier}`} role="img" aria-label={tierLabel} title={tierLabel}>{tier.arrow}</span>
       <PokemonSprite spriteKey={entry.spriteKey} label={entry.speciesName} size={48} />
       <div className="battle-row-main">
-        <strong>{name}</strong> <CopyNameButton speciesName={entry.speciesName} formName={entry.formName} t={t} />{" "}
+        <strong>{memberName(entry)}</strong> <CopyNameButton speciesName={entry.speciesName} formName={entry.formName} t={t} />{" "}
         <span className="muted small">{t("slot.level", { level: entry.level })}</span>
         <DangerPill defenseFactor={entry.defenseFactor} t={t} />
         <AdvantagePill bestMove={entry.bestMove} t={t} />
@@ -213,22 +299,41 @@ function RankingRow({ entry, target, t }: { entry: MatchupEntry; target: Matchup
           {entry.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}
         </div>
       </div>
-      <div className="battle-row-move">
-        {entry.bestMove ? (
-          <>
-            <span title={descriptionTitle(entry.bestMove.description)}>{entry.bestMove.name}</span>
-            <TypeBadge type={entry.bestMove.type} name={entry.bestMove.typeName} />
-            <MoveStatsCells category={entry.bestMove.category} power={entry.bestMove.power} accuracy={entry.bestMove.accuracy} t={t} />
-            <span className="muted small">
-              {formatEffectiveness(entry.bestMove.effectiveness)}{entry.bestMove.stab ? " · STAB" : ""}
-            </span>
-            <span className="move-damage" title={t("battle.damageHint", { species: target.speciesName, level: target.level })}>
-              {`${damageText(damage)} ${t("moves.damageUnit")}`}
-            </span>
-          </>
-        ) : (
-          <span className="muted small">{t("battle.noDamage")}</span>
-        )}
+      <BestMove entry={entry} target={target} t={t} />
+    </li>
+  );
+}
+
+/** A party member against both rivals: the combined tier, then per rival its pills and best move. */
+function CombinedRankingRow({ entry, targets, labels, t }: { entry: CombinedEntry; targets: [MatchupTarget, MatchupTarget]; labels: string[]; t: T }) {
+  const tier = TIERS[entry.tier];
+  const tierLabel = t(tier.labelKey);
+  const { first } = entry;
+  return (
+    <li className={`battle-row battle-row-double tier-${entry.tier}`}>
+      <span className={`tier-arrow tier-${entry.tier}`} role="img" aria-label={tierLabel} title={tierLabel}>{tier.arrow}</span>
+      <PokemonSprite spriteKey={first.spriteKey} label={first.speciesName} size={48} />
+      <div className="battle-row-main">
+        <strong>{memberName(first)}</strong> <CopyNameButton speciesName={first.speciesName} formName={first.formName} t={t} />{" "}
+        <span className="muted small">{t("slot.level", { level: first.level })}</span>
+        <div className="battle-types">
+          {first.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}
+        </div>
+      </div>
+      <div className="battle-row-rivals">
+        {[first, entry.second].map((against, index) => {
+          const label = t("battle.rivalNamed", { rival: labels[index], name: targets[index].speciesName });
+          return (
+            <div key={index} className="battle-row-rival" role="group" aria-label={label}>
+              <div className="battle-row-rival-head">
+                <span className="muted small">{label}</span>
+                <DangerPill defenseFactor={against.defenseFactor} t={t} />
+                <AdvantagePill bestMove={against.bestMove} t={t} />
+              </div>
+              <BestMove entry={against} target={targets[index]} t={t} />
+            </div>
+          );
+        })}
       </div>
     </li>
   );

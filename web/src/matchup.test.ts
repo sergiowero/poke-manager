@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { translate } from "./i18n";
 import type { MatchupEntry } from "./types";
-import { advantagePill, clampLevel, dangerPill, groupDefenses, isSameMember, rankTeam, searchSpecies, TIERS } from "./matchup";
+import { advantagePill, clampLevel, combineRankings, dangerPill, groupDefenses, isSameMember, rankTeam, searchSpecies, TIERS } from "./matchup";
 
 const species = [
   { id: 25, name: "Pikachu" },
@@ -178,5 +178,59 @@ describe("species search with a type filter", () => {
   test("without types an empty query still lists nothing and the name search is unchanged", () => {
     expect(searchSpecies(list, "", 40, [])).toEqual([]);
     expect(searchSpecies(list, "dra", 40, []).map((s) => s.id)).toEqual([147, 148]);
+  });
+});
+
+const scored = (slot: number, tier: MatchupEntry["tier"], score: number) => ({ slot, tier, score }) as MatchupEntry;
+
+describe("combined ranking for double battles", () => {
+  test("AC-1: favorable against one rival and neutral against the other is favorable and ranks before neutral against both", () => {
+    const first = [scored(0, "neutral", 100), scored(1, "favorable", 100)];
+    const second = [scored(0, "neutral", 100), scored(1, "neutral", 100)];
+    const combined = combineRankings(first, second);
+    expect(combined.map((c) => [c.slot, c.tier])).toEqual([[1, "favorable"], [0, "neutral"]]);
+  });
+
+  test("AC-2: favorable against one rival and unfavorable against the other is neutral", () => {
+    expect(combineRankings([scored(0, "favorable", 1)], [scored(0, "unfavorable", 1)])[0].tier).toBe("neutral");
+    expect(combineRankings([scored(0, "unfavorable", 1)], [scored(0, "favorable", 1)])[0].tier).toBe("neutral");
+  });
+
+  test("AC-3: neutral against one rival and unfavorable against the other is unfavorable", () => {
+    expect(combineRankings([scored(0, "neutral", 1)], [scored(0, "unfavorable", 1)])[0].tier).toBe("unfavorable");
+    expect(combineRankings([scored(0, "unfavorable", 1)], [scored(0, "neutral", 1)])[0].tier).toBe("unfavorable");
+  });
+
+  test("two rivals on the same side keep that tier", () => {
+    expect(combineRankings([scored(0, "favorable", 1)], [scored(0, "favorable", 1)])[0].tier).toBe("favorable");
+    expect(combineRankings([scored(0, "unfavorable", 1)], [scored(0, "unfavorable", 1)])[0].tier).toBe("unfavorable");
+    expect(combineRankings([scored(0, "neutral", 1)], [scored(0, "neutral", 1)])[0].tier).toBe("neutral");
+  });
+
+  test("AC-4: within a tier the higher sum of both scores comes first and a tie goes to the lower slot", () => {
+    const first = [scored(0, "neutral", 50), scored(1, "neutral", 80), scored(2, "neutral", 60)];
+    const second = [scored(0, "neutral", 50), scored(1, "neutral", 80), scored(2, "neutral", 60)];
+    expect(combineRankings(first, second).map((c) => c.slot)).toEqual([1, 2, 0]);
+    const tied = combineRankings([scored(3, "neutral", 40), scored(2, "neutral", 30)], [scored(3, "neutral", 40), scored(2, "neutral", 50)]);
+    expect(tied.map((c) => [c.slot, c.score])).toEqual([[2, 80], [3, 80]]);
+  });
+
+  test("AC-5: one entry per party slot, each carrying the entry against rival 1 and against rival 2", () => {
+    const first = [scored(4, "neutral", 1), scored(0, "favorable", 2), scored(2, "unfavorable", 3)];
+    const second = [scored(2, "favorable", 4), scored(4, "neutral", 5), scored(0, "neutral", 6)];
+    const combined = combineRankings(first, second);
+    expect(combined).toHaveLength(3);
+    expect(new Set(combined.map((c) => c.slot)).size).toBe(3);
+    for (const c of combined) {
+      expect(c.first).toBe(first.find((e) => e.slot === c.slot)!);
+      expect(c.second).toBe(second.find((e) => e.slot === c.slot)!);
+    }
+  });
+
+  test("an empty party gives an empty ranking and the inputs are not mutated", () => {
+    expect(combineRankings([], [])).toEqual([]);
+    const first = [scored(1, "neutral", 1), scored(0, "neutral", 1)];
+    combineRankings(first, [scored(1, "neutral", 1), scored(0, "neutral", 1)]);
+    expect(first.map((e) => e.slot)).toEqual([1, 0]);
   });
 });
