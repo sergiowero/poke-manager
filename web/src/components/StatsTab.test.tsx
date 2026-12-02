@@ -74,3 +74,28 @@ describe("pestaña Estadísticas: fila de totales", () => {
     expect(cells(totalRow(draw(bulbasaur, {}, language)))[0]).toBe("Total");
   });
 });
+
+describe("pestaña Estadísticas: color de las barras base", () => {
+  const fills = (html: string) => [...html.matchAll(/<span class="base-bar"><span class="([^"]*)" style="width:([\d.]+)%"/g)].map((m) => ({ tier: m[1], width: Number(m[2]) }));
+
+  test("cada barra base lleva la clase de su nivel según su valor", () => {
+    const pk = { ...bulbasaur, baseStats: [45, 80, 100, 130, 59, 120] } as PokemonDetail;
+    expect(fills(draw(pk)).map((f) => f.tier)).toEqual(["dex-stat-low", "dex-stat-mid", "dex-stat-high", "dex-stat-top", "dex-stat-low", "dex-stat-top"]);
+  });
+
+  test("una estadística base por encima de 180 llena la barra al 100% con el nivel más alto", () => {
+    const pk = { ...bulbasaur, baseStats: [255, 49, 49, 65, 65, 45] } as PokemonDetail;
+    expect(fills(draw(pk))[0]).toEqual({ tier: "dex-stat-top", width: 100 });
+  });
+
+  test("al cambiar de especie el color se deriva de los nuevos valores", () => {
+    const pikachu = { ...bulbasaur, baseStats: [35, 55, 40, 50, 50, 90] } as PokemonDetail;
+    expect(fills(draw(bulbasaur)).map((f) => f.tier)).not.toEqual(fills(draw(pikachu)).map((f) => f.tier));
+    expect(fills(draw(pikachu))[5].tier).toBe("dex-stat-high");
+  });
+
+  test("la hoja de estilos hace que el color del nivel gane al color de acento de .base-bar", async () => {
+    const css = await Bun.file(new URL("../styles.css", import.meta.url)).text();
+    for (const tier of ["low", "mid", "high", "top"]) expect(css).toMatch(new RegExp(`\\.base-bar span\\.dex-stat-${tier}\\s*\\{\\s*background:`));
+  });
+});

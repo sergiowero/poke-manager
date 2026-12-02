@@ -879,10 +879,10 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .dex-stat-value { font-weight: 750; min-width: 2rem; }
 .dex-stat-bar { flex: 1; min-width: 5rem; }
 .dex-stat-fill { display: block; height: .55rem; border-radius: 999px; min-width: .3rem; }
-.dex-stat-low { background: #ef4444; }
-.dex-stat-mid { background: #f59e0b; }
-.dex-stat-high { background: #22c55e; }
-.dex-stat-top { background: #06b6d4; }
+.dex-stat-low, .base-bar span.dex-stat-low { background: #ef4444; }
+.dex-stat-mid, .base-bar span.dex-stat-mid { background: #f59e0b; }
+.dex-stat-high, .base-bar span.dex-stat-high { background: #22c55e; }
+.dex-stat-top, .base-bar span.dex-stat-top { background: #06b6d4; }
 .dex-stats-table tfoot th, .dex-stats-table tfoot td { border-bottom: none; padding-top: .45rem; }
 
 /* Evolution family: stages side by side on the full-width band. */
