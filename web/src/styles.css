@@ -796,7 +796,21 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .battle-defense-group dd { margin: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
 .danger-pill { display: inline-block; margin-left: .4rem; border-radius: 999px; padding: .06rem .55rem; font-size: .7rem; font-weight: 750; color: var(--error-text); background: var(--error-bg); border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent); vertical-align: middle; }
 .advantage-pill { display: inline-block; margin-left: .4rem; border-radius: 999px; padding: .06rem .55rem; font-size: .7rem; font-weight: 750; color: var(--ok-text); background: var(--ok-bg); border: 1px solid color-mix(in srgb, var(--ok) 55%, transparent); vertical-align: middle; }
-@media (max-width: 800px) { .battle-layout { grid-template-columns: 1fr; } .battle-sections { grid-template-columns: 1fr; } .battle-search { position: static; } }
+.battle-slots { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .6rem; }
+.battle-slot-wrap { display: flex; gap: .3rem; align-items: stretch; }
+.battle-slot { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: .55rem; text-align: left; box-shadow: none; padding: .25rem .5rem; }
+.battle-slot strong { flex: none; min-width: 3.4rem; }
+.battle-slot.active, .battle-slot.active:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
+.battle-slot-clear { flex: none; box-shadow: none; padding: .25rem .6rem; }
+.battle-double { display: flex; flex-direction: column; gap: 1rem; }
+.battle-rivals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.battle-rival { min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
+.battle-row-double { align-items: flex-start; }
+.battle-row-rivals { flex: 2; min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+.battle-row-rival { display: flex; flex-direction: column; gap: .2rem; }
+.battle-row-rival-head { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.battle-row-double .battle-row-move { justify-content: flex-start; }
+@media (max-width: 800px) { .battle-layout { grid-template-columns: 1fr; } .battle-sections { grid-template-columns: 1fr; } .battle-search { position: static; } .battle-rivals { grid-template-columns: 1fr; } .battle-row-double { flex-wrap: wrap; } .battle-row-rivals { flex-basis: 100%; } }
 .pouch-filter { width: 220px; max-width: 100%; }
 
 .type-filter { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }

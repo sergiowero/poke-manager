@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { catalogs, translate } from "../i18n";
 import type { MessageKey, Params } from "../i18n";
 import type { Matchup, MatchupEntry } from "../types";
-import { BattleControls, BattleDetail } from "./BattleDetail";
+import { BattleControls, BattleDetail, DoubleBattleDetail } from "./BattleDetail";
 import { EvolutionFamily } from "./EvolutionFamily";
 
 const t = (key: MessageKey, params?: Params) => translate("es", key, params);
@@ -437,5 +437,79 @@ describe("enlace a la entrada de la Pokédex", () => {
         expect(anchor.props.title).toBe(label);
       }
     }
+  });
+});
+
+describe("double battle detail", () => {
+  const other = {
+    ...matchup,
+    target: { ...matchup.target, species: 59, speciesName: "Arcanine", form: 0, formName: "", forms: [{ form: 0, name: "Normal" }] },
+  } as Matchup;
+  const mon = (slot: number, name: string, tier: MatchupEntry["tier"], score: number, moveName: string, effectiveness: number, defenseFactor: number) =>
+    ({
+      slot, species: 25, speciesName: name, form: 0, formName: "", nickname: "", spriteKey: "unknown", level: 50,
+      stats: [100, 100, 100, 100, 100, 100], types: [], offenseScore: 1, defenseFactor, score, tier,
+      bestMove: { move: 1, name: moveName, type: 1, typeName: "Normal", category: 2, power: 50, accuracy: 90, stab: false, effectiveness, score: 1 },
+    }) as MatchupEntry;
+  const noop = () => {};
+  const draw = (first: Matchup, second: Matchup) =>
+    renderToStaticMarkup(
+      <DoubleBattleDetail
+        rivals={[
+          { data: first, level: 50, onLevelChange: noop, onSelect: noop },
+          { data: second, level: 50, onLevelChange: noop, onSelect: noop },
+        ]}
+        statNames={statNames} gameId="g1" t={t}
+      />,
+    );
+
+  test("each rival gets a labelled column with the four sections and the full-width ranking comes after both", () => {
+    const html = draw(matchup, other);
+    expect(html).toContain('aria-label="Rival 1: Vulpix"');
+    expect(html).toContain('aria-label="Rival 2: Arcanine"');
+    const columns = html.split('<div class="battle-rival"').slice(1);
+    expect(columns).toHaveLength(2);
+    for (const column of columns) {
+      for (const label of ["Datos del Pokémon", "Debilidades y fortalezas", "Estadísticas", "Familia evolutiva"]) expect(column).toContain(`aria-label="${label}"`);
+    }
+    expect(columns[0]).toContain("Vulpix");
+    expect(columns[0]).not.toContain("Arcanine");
+    expect(html.indexOf('battle-box battle-box-wide')).toBeGreaterThan(html.lastIndexOf("Familia evolutiva"));
+    expect(html.match(/battle-box-wide/g)).toHaveLength(1);
+  });
+
+  test("rows follow the combined ranking and show the best move, pills and damage per rival, labelled with its name", () => {
+    const first = { ...matchup, ranking: [mon(0, "Mon0", "neutral", 10, "Surf0", 1, 1), mon(1, "Mon1", "favorable", 5, "Rayo1", 2, 2)] } as Matchup;
+    const second = { ...other, ranking: [mon(0, "Mon0", "neutral", 10, "Surf0b", 1, 1), mon(1, "Mon1", "neutral", 5, "Rayo1b", 1, 1)] } as Matchup;
+    const html = draw(first, second);
+    const list = html.slice(html.indexOf('class="battle-ranking"'));
+    const rows = list.split('<li class="battle-row').slice(1);
+    expect(rows.map((row) => /Mon\d/.exec(row)?.[0])).toEqual(["Mon1", "Mon0"]);
+    expect(rows[0]).toContain("tier-favorable");
+    expect(rows[0]).toContain("Rayo1");
+    expect(rows[0]).toContain("Rayo1b");
+    expect(rows[0]).toContain('aria-label="Rival 1: Vulpix"');
+    expect(rows[0]).toContain('aria-label="Rival 2: Arcanine"');
+    expect(rows[0]).toContain("danger-pill");
+    expect(rows[0]).toContain("advantage-pill");
+    expect(rows[1]).not.toContain("danger-pill");
+    expect(rows[1]).toContain("tier-neutral");
+  });
+
+  test("AC-12: with an empty party the ranking says there are no Pokémon", () => {
+    const html = draw(matchup, other);
+    expect(html).toContain("No tienes Pokémon en el equipo");
+    expect(html).not.toContain("battle-ranking");
+  });
+});
+
+describe("AC-13: texts of the rival slots and double battle", () => {
+  const keys = ["battle.rivals", "battle.rival1", "battle.rival2", "battle.rivalEmpty", "battle.rival2Add", "battle.rival2Clear", "battle.rivalHint", "battle.rivalNamed"];
+  test("every new key exists and is non-empty in English and Spanish", () => {
+    for (const language of Object.keys(catalogs) as (keyof typeof catalogs)[]) {
+      for (const key of keys) expect(catalogs[language][key], `${language}:${key}`).toBeTruthy();
+    }
+    expect(translate("en", "battle.rivalNamed", { rival: "Rival 2", name: "Arcanine" })).toBe("Rival 2: Arcanine");
+    expect(translate("es", "battle.rival2Clear")).not.toBe(translate("en", "battle.rival2Clear"));
   });
 });
