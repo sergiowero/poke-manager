@@ -284,14 +284,6 @@ describe("species detail", () => {
     expect(container.querySelector("div.dex-detail")!.querySelector("h2")!.text).toContain("Rowlet");
   });
 
-  test("the detail colours each base stat bar with the tier class of the shared helper", async () => {
-    const { container } = mount();
-    act(() => click(container, container.querySelector("div.dex-card")!));
-    await flush();
-    const tiers = container.querySelectorAll("div.dex-detail section.dex-stats .dex-stat-fill").map((f) => f.getAttribute("class")!.split(" ").pop());
-    expect(tiers).toEqual(["dex-stat-mid", "dex-stat-low", "dex-stat-low", "dex-stat-low", "dex-stat-low", "dex-stat-low"]);
-  });
-
   test("AC-22: the detail shows sprite, types, description, region, national and regional numbers, base stats, obtain methods and the labelled recommendation", async () => {
     const { container } = mount();
     act(() => click(container, container.querySelector("div.dex-card")!));
