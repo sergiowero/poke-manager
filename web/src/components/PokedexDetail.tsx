@@ -1,6 +1,7 @@
 import type { MessageKey, Params } from "../i18n";
 import { useT } from "../I18nProvider";
 import { formatNumber, levelRange } from "../pokedex";
+import { MAX_BAR, statTier } from "../statTier";
 import type { ObtainMethod, PokedexDetail as Detail } from "../types";
 import { BattleControls, DefenseProfile } from "./BattleDetail";
 import { CopyNameButton } from "./CopyNameButton";
@@ -38,17 +39,6 @@ function Method({ method }: { method: ObtainMethod }) {
       )}
     </li>
   );
-}
-
-/** The base stat a bar fills completely; few species go past it, and those just show a full bar. */
-const MAX_BAR = 180;
-
-/** A colour band for a base stat, from weak to outstanding. */
-function statTier(value: number): string {
-  if (value < 60) return "dex-stat-low";
-  if (value < 90) return "dex-stat-mid";
-  if (value < 120) return "dex-stat-high";
-  return "dex-stat-top";
 }
 
 /** The page of one species: data, base stats, how to get it and the suggested build. Read-only. */

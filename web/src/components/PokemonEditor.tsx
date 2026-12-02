@@ -7,6 +7,7 @@ import { pokedexEntryUrl } from "../routes";
 import { errorNotice, type Notice } from "../message";
 import type { MessageKey, Params } from "../i18n";
 import { REFERENCE_DEFENSES, DEFAULT_REFERENCE_DEFENSE, damageText, estimateDamage } from "../damage";
+import { MAX_BAR, statTier } from "../statTier";
 import { EvolutionFamily } from "./EvolutionFamily";
 import { Learnset } from "./Learnset";
 import { MoveSelector } from "./MoveSelector";
@@ -344,7 +345,7 @@ export function StatsTab({ pk, meta, draft, patch }: TabProps) {
                 {nature?.down === i && <span className="stat-down" title={t("stats.natureDown")}> ▼</span>}
               </th>
               <td>
-                <span className="base-bar"><span style={{ width: `${Math.min(100, (pk.baseStats[i] / 180) * 100)}%` }} /></span>
+                <span className="base-bar"><span className={statTier(pk.baseStats[i])} style={{ width: `${Math.min(100, (pk.baseStats[i] / MAX_BAR) * 100)}%` }} /></span>
                 {pk.baseStats[i]}
               </td>
               <td>
