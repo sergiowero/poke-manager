@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LanguageSelect, useT } from "../I18nProvider";
 import type { MessageKey } from "../i18n";
+import { DEFAULT_SPRITE_STYLE, SPRITE_STYLES, setSpriteStyle, useSpriteStyle, type SpriteStyle } from "../spriteStyle";
 import { DEFAULT_THEME, THEMES, applyTheme, loadTheme, saveTheme, type ThemeId } from "../theme";
 import { Icon } from "./Icon";
 
@@ -31,11 +32,34 @@ export function ThemePicker({ theme, onChange }: { theme: ThemeId; onChange: (th
   );
 }
 
-/** Gear button in the top bar with the page's preferences: language and colour theme. */
+/** How Pokémon are drawn in lists and boxes: one radio per style; choosing one applies to the whole page and is remembered. */
+export function SpriteStylePicker({ style, onChange }: { style: SpriteStyle; onChange: (style: SpriteStyle) => void }) {
+  const t = useT();
+  return (
+    <div className="segmented sprite-style-list" role="radiogroup" aria-label={t("settings.sprites")}>
+      {SPRITE_STYLES.map((option) => (
+        <button
+          key={option}
+          type="button"
+          role="radio"
+          aria-checked={style === option}
+          title={option === DEFAULT_SPRITE_STYLE ? t("settings.default") : undefined}
+          className={`sprite-style-option${style === option ? " active" : ""}`}
+          onClick={() => onChange(option)}
+        >
+          {t(`sprites.${option}` as MessageKey)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Gear button in the top bar with the page's preferences: language, colour theme and sprite style. */
 export function SettingsMenu() {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeId>(loadTheme);
+  const spriteStyle = useSpriteStyle();
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
@@ -81,6 +105,8 @@ export function SettingsMenu() {
           <LanguageSelect />
           <h3><Icon name="palette" size={14} />{t("settings.theme")}</h3>
           <ThemePicker theme={theme} onChange={choose} />
+          <h3><Icon name="sparkles" size={14} />{t("settings.sprites")}</h3>
+          <SpriteStylePicker style={spriteStyle} onChange={(next) => setSpriteStyle(next)} />
         </div>
       )}
     </div>

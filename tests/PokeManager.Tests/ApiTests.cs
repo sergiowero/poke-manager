@@ -423,7 +423,65 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.False(File.Exists(Path.Combine(_azahar.Paths.SpritesDir, "pokemon", "foo-bar.png")));
     }
 
-    private sealed class FormFallbackSprites(string[] existing, HttpStatusCode failing = HttpStatusCode.NotFound) : HttpMessageHandler
+    [Fact]
+    public async Task An_hd_sprite_is_the_home_render_cached_apart_from_the_pixel_sprite()
+    {
+        var provider = new FormFallbackSprites(existing: ["home/foo.png", "home-shiny/foo.png", "gen5/foo.png"]);
+        await using var server = await StartServer(_azahar, provider);
+
+        var hd = await server.Http.GetAsync("/api/sprites/pokemon-hd/foo.png");
+        var shiny = await server.Http.GetAsync("/api/sprites/pokemon-hd/shiny/foo.png");
+        var again = await server.Http.GetAsync("/api/sprites/pokemon-hd/foo.png");
+        var pixel = await server.Http.GetAsync("/api/sprites/pokemon/foo.png");
+
+        Assert.Equal(HttpStatusCode.OK, hd.StatusCode);
+        Assert.Equal("image/png", hd.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(HttpStatusCode.OK, shiny.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, pixel.StatusCode);
+        Assert.True(File.Exists(Path.Combine(_azahar.Paths.SpritesDir, "pokemon-hd", "foo.png")));
+        Assert.True(File.Exists(Path.Combine(_azahar.Paths.SpritesDir, "pokemon-hd", "shiny", "foo.png")));
+        Assert.Equal(
+        [
+            "https://play.pokemonshowdown.com/sprites/home/foo.png",
+            "https://play.pokemonshowdown.com/sprites/home-shiny/foo.png",
+            "https://play.pokemonshowdown.com/sprites/gen5/foo.png",
+        ], provider.Requested);
+    }
+
+    [Fact]
+    public async Task An_hd_sprite_missing_from_home_falls_back_to_the_pixel_sprite_of_the_form_then_of_the_species()
+    {
+        var provider = new FormFallbackSprites(existing: ["gen5/foo.png", "gen5/egg.png"]);
+        await using var server = await StartServer(_azahar, provider);
+
+        Assert.Equal(HttpStatusCode.OK, (await server.Http.GetAsync("/api/sprites/pokemon-hd/egg.png")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await server.Http.GetAsync("/api/sprites/pokemon-hd/foo-bar.png")).StatusCode);
+
+        Assert.Equal(
+        [
+            "https://play.pokemonshowdown.com/sprites/home/egg.png",
+            "https://play.pokemonshowdown.com/sprites/gen5/egg.png",
+            "https://play.pokemonshowdown.com/sprites/home/foo-bar.png",
+            "https://play.pokemonshowdown.com/sprites/gen5/foo-bar.png",
+            "https://play.pokemonshowdown.com/sprites/gen5/foo.png",
+        ], provider.Requested);
+        Assert.True(File.Exists(Path.Combine(_azahar.Paths.SpritesDir, "pokemon-hd", "foo-bar.png")));
+    }
+
+    [Fact]
+    public async Task A_transient_failure_on_an_hd_sprite_does_not_fall_back_nor_cache_it()
+    {
+        var provider = new FormFallbackSprites(existing: ["gen5/foo-bar.png"], failing: HttpStatusCode.ServiceUnavailable, failingPrefix: "home/");
+        await using var server = await StartServer(_azahar, provider);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await server.Http.GetAsync("/api/sprites/pokemon-hd/foo-bar.png")).StatusCode);
+
+        Assert.Equal(["https://play.pokemonshowdown.com/sprites/home/foo-bar.png"], provider.Requested);
+        Assert.False(File.Exists(Path.Combine(_azahar.Paths.SpritesDir, "pokemon-hd", "foo-bar.png")));
+    }
+
+    private sealed class FormFallbackSprites(string[] existing, HttpStatusCode failing = HttpStatusCode.NotFound, string? failingPrefix = null) : HttpMessageHandler
     {
         public List<string> Requested { get; } = [];
 
@@ -435,7 +493,7 @@ public sealed class ApiTests : IAsyncLifetime
             var path = url["https://play.pokemonshowdown.com/sprites/".Length..];
             return Task.FromResult(existing.Contains(path)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(StubSprites.Png) }
-                : new HttpResponseMessage(path.EndsWith("-bar.png") ? failing : HttpStatusCode.NotFound));
+                : new HttpResponseMessage(path.EndsWith("-bar.png") && (failingPrefix is null || path.StartsWith(failingPrefix)) ? failing : HttpStatusCode.NotFound));
         }
     }
 

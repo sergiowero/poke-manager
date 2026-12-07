@@ -3,7 +3,7 @@ import { useT } from "../I18nProvider";
 import type { MessageKey } from "../i18n";
 import { entryNumber, formatNumber, summaryKinds, type DexMode } from "../pokedex";
 import type { PokedexEntry } from "../types";
-import { PokemonSprite, TypeBadge } from "./common";
+import { PokemonSprite, TypeBadge, haloClass } from "./common";
 
 export type ViewMode = "cards" | "list";
 
@@ -58,7 +58,7 @@ export function PokedexList({ entries, mode, view, onOpen }: {
       <ul className="dex-cards">
         {entries.map((entry) => (
           <li key={entry.species}>
-            <div className={`dex-card${entry.caught ? " dex-caught-entry" : " dex-missing"}`} aria-label={labelOf(t, entry)} {...opener(() => onOpen(entry.species))}>
+            <div className={`dex-card${entry.caught ? " dex-caught-entry" : " dex-missing"} ${haloClass(entry.types)}`.trim()} aria-label={labelOf(t, entry)} {...opener(() => onOpen(entry.species))}>
               <span className="dex-number">{formatNumber(entryNumber(entry, mode))}</span>
               <PokemonSprite spriteKey={entry.spriteKey} label={entry.name} size={72} />
               <span className="dex-name">{entry.name}</span>

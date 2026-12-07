@@ -9,6 +9,9 @@ describe("nivel de una estadística base", () => {
     [90, "dex-stat-high"],
     [119, "dex-stat-high"],
     [120, "dex-stat-top"],
+    [149, "dex-stat-top"],
+    [150, "dex-stat-elite"],
+    [255, "dex-stat-elite"],
   ])("el valor %d es del nivel %s", (value, tier) => {
     expect(statTier(value)).toBe(tier);
   });

@@ -147,3 +147,8 @@ export function dropOn(target: FakeNode, data: Record<string, string>, altKey = 
 export function chooseFile(input: FakeNode, file: File | null) {
   handlersOf(input).onChange?.({ target: { files: file ? [file] : [] }, currentTarget: input });
 }
+
+/** Makes an image fail to load: runs its onError, as a browser does on a 404. */
+export function failToLoad(image: FakeNode) {
+  handlersOf(image).onError?.({ target: image, currentTarget: image });
+}

@@ -13,7 +13,7 @@ import { Learnset } from "./Learnset";
 import { MoveSelector } from "./MoveSelector";
 import { SectionBox } from "./BattleDetail";
 import { Icon, type IconName } from "./Icon";
-import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, descriptionTitle, type PickerOption } from "./common";
+import { ErrorBanner, GenderIcon, HelpLink, ItemSprite, Picker, PokemonSprite, TypeBadge, descriptionTitle, haloClass, type PickerOption } from "./common";
 
 export type Tab = "main" | "stats" | "moves" | "origin" | "legality";
 
@@ -124,9 +124,9 @@ export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged, 
 
   return (
     <section className="panel editor">
-      <header className="editor-header">
+      <header className={`editor-header ${haloClass(pk.types)}`.trim()}>
         <PokedexLink species={summary.species} name={summary.speciesName} saveId={saveId} enabled={!summary.isEgg} onOpen={onOpenPokedex}>
-          <PokemonSprite spriteKey={summary.spriteKey} label={summary.speciesName} size={96} />
+          <PokemonSprite spriteKey={summary.spriteKey} label={summary.speciesName} size={96} hd />
         </PokedexLink>
         <div className="editor-title">
           <h2>
@@ -351,10 +351,16 @@ export function StatsTab({ pk, meta, draft, patch }: TabProps) {
               <td>
                 <input type="number" min={0} max={meta.maxIv} value={ivs[i]} aria-label={t("stats.iv", { name })}
                   onChange={(event) => patch({ ivs: setAt(ivs, i, numberOr(event.target.value, 0), meta.maxIv) })} />
+                <span className={ivs[i] >= meta.maxIv ? "value-bar iv-bar perfect" : "value-bar iv-bar"} aria-hidden="true">
+                  <span style={{ width: `${Math.min(100, (ivs[i] / meta.maxIv) * 100)}%` }} />
+                </span>
               </td>
               <td>
                 <input type="number" min={0} max={meta.maxEv} step={4} value={evs[i]} aria-label={t("stats.ev", { name })}
                   onChange={(event) => patch({ evs: setAt(evs, i, numberOr(event.target.value, 0), meta.maxEv) })} />
+                <span className="value-bar ev-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.min(100, (evs[i] / meta.maxEv) * 100)}%` }} />
+                </span>
               </td>
               <td className="stat-total">{pk.stats[i]}</td>
             </tr>

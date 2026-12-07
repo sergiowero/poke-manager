@@ -182,7 +182,7 @@ function AppScreen({ start }: { start: AppStart }) {
     <div className="app">
       <header className="topbar">
         <Brand />
-        <button type="button" className="game-chip" onClick={close} title={t("app.changeGame")}>
+        <button type="button" className={`game-chip version-${info.data.version}`} onClick={close} title={t("app.changeGame")}>
           <span className="chip-icon"><Icon name="gamepad" size={15} /></span>
           {info.data.gameName} · {info.data.trainerName} ▾
         </button>

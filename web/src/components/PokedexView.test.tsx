@@ -412,7 +412,7 @@ describe("level and form selectors of the species page", () => {
     expect(calls.at(-1)).toEqual({ species: 722, form: 1, level: 50 });
     const page = detailPage(container);
     expect(page.querySelector("h2")!.text).toContain("Rowlet · Mega Rowlet");
-    expect(page.querySelector("section.dex-hero")!.querySelector("img")!.attributes.src).toBe("/api/sprites/pokemon/mega.png");
+    expect(page.querySelector("section.dex-hero")!.querySelector("img")!.attributes.src).toBe("/api/sprites/pokemon-hd/mega.png");
     expect(page.querySelector("div.dex-types")!.querySelectorAll(".type-badge").map((b) => b.text)).toEqual(["Hada"]);
     expect(cells(container)[0]![0]).toBe("78");
     expect(page.querySelector("p.dex-description")!.text).toBe(description);

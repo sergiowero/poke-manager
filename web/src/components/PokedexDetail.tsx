@@ -7,7 +7,9 @@ import { BattleControls, DefenseProfile } from "./BattleDetail";
 import { CopyNameButton } from "./CopyNameButton";
 import { EvolutionFamily } from "./EvolutionFamily";
 import { MoveCard } from "./MoveCard";
-import { PokemonSprite, TypeBadge } from "./common";
+import { PokemonSprite, TypeBadge, haloClass } from "./common";
+import { StatRadar } from "./StatRadar";
+import { WeaknessChips } from "./WeaknessChips";
 
 type T = (key: MessageKey, params?: Params) => string;
 
@@ -59,12 +61,16 @@ export function PokedexDetailPage({ detail, statNames, level, onLevelChange, onF
   const { recommendation } = detail;
   const stat = (index: number) => statNames[index] ?? String(index);
   const total = detail.baseStats.reduce((sum, value) => sum + value, 0);
+  const radarLabel = t("pokedex.radarLabel", {
+    stats: detail.baseStats.map((value, index) => `${stat(index)} ${value}`).join(", "),
+    total,
+  });
   return (
     <div className="dex-detail">
       <button type="button" className="dex-back" onClick={onBack}>{t("pokedex.back")}</button>
 
-      <section className="battle-box battle-box-wide dex-hero" aria-label={t("pokedex.sectionData")}>
-        <PokemonSprite spriteKey={detail.spriteKey} label={detail.name} size={128} />
+      <section className={`battle-box battle-box-wide dex-hero ${haloClass(detail.types)}`.trim()} aria-label={t("pokedex.sectionData")}>
+        <PokemonSprite spriteKey={detail.spriteKey} label={detail.name} size={152} hd />
         <div className="dex-hero-main">
           <span className="dex-hero-number">{formatNumber(detail.nationalNumber)}</span>
           <h2>
@@ -83,6 +89,10 @@ export function PokedexDetailPage({ detail, statNames, level, onLevelChange, onF
               <dd className="dex-national">{formatNumber(detail.nationalNumber)}</dd>
             </div>
           </dl>
+          <WeaknessChips defenses={detail.defenses} t={t} />
+        </div>
+        <div className="dex-hero-radar">
+          <StatRadar values={detail.baseStats} names={statNames} totalLabel={t("pokedex.total")} label={radarLabel} />
         </div>
         <div className="dex-hero-controls">
           <BattleControls level={level} forms={detail.forms} form={detail.form} onLevelChange={onLevelChange} onFormChange={onFormChange} t={t} />
@@ -128,7 +138,7 @@ export function PokedexDetailPage({ detail, statNames, level, onLevelChange, onF
                   <th scope="row">{stat(index)}</th>
                   <td className="dex-stat-base">
                     <div className="dex-stat-cell">
-                      <span className="dex-stat-value">{value}</span>
+                      <span className={`dex-stat-value ${statTier(value)}`}>{value}</span>
                       <span className="dex-stat-bar" aria-hidden="true">
                         <span className={`dex-stat-fill ${statTier(value)}`} style={{ width: `${Math.min(100, (value / MAX_BAR) * 100)}%` }} />
                       </span>
@@ -140,7 +150,7 @@ export function PokedexDetailPage({ detail, statNames, level, onLevelChange, onF
               ))}
             </tbody>
             <tfoot>
-              <tr><th scope="row">{t("pokedex.total")}</th><td className="dex-stat-base"><span className="dex-stat-value">{total}</span></td><td colSpan={2} /></tr>
+              <tr><th scope="row">{t("pokedex.total")}</th><td className="dex-stat-base"><span className="dex-stat-value dex-stat-total">{total}</span></td><td colSpan={2} /></tr>
             </tfoot>
           </table></div>
           <p className="muted small">{t("battle.rangeHint")}</p>
@@ -175,9 +185,18 @@ export function PokedexDetailPage({ detail, statNames, level, onLevelChange, onF
           </div>
           <div className="dex-build-item">
             <span className="dex-build-label">{t("pokedex.evs")}</span>
-            <p className="dex-evs">
+            <p className="dex-evs visually-hidden">
               {recommendation.evs.map((ev, index) => (ev > 0 ? `${ev} ${stat(index)}` : null)).filter(Boolean).join(" / ")}
             </p>
+            <div className="dex-ev-bars" aria-hidden="true">
+              {recommendation.evs.map((ev, index) => ev > 0 && (
+                <div key={index} className="dex-ev-row">
+                  <span className="dex-ev-name">{stat(index)}</span>
+                  <span className="dex-ev-bar"><span style={{ width: `${Math.min(100, (ev / 252) * 100)}%` }} /></span>
+                  <span className="dex-ev-value">{ev}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
         <h4>{t("pokedex.moves")}</h4>

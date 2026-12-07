@@ -22,7 +22,7 @@ const draw = () =>
 describe("página de especie del Pokédex: barras de estadísticas base", () => {
   test("cada barra usa la clase de nivel del ayudante compartido y no pasa del 100%", () => {
     const fills = [...draw().matchAll(/class="dex-stat-fill (dex-stat-\w+)" style="width:([\d.]+)%"/g)].map((m) => ({ tier: m[1], width: Number(m[2]) }));
-    expect(fills.map((f) => f.tier)).toEqual(["dex-stat-low", "dex-stat-mid", "dex-stat-high", "dex-stat-top", "dex-stat-low", "dex-stat-top"]);
+    expect(fills.map((f) => f.tier)).toEqual(["dex-stat-low", "dex-stat-mid", "dex-stat-high", "dex-stat-top", "dex-stat-low", "dex-stat-elite"]);
     expect(fills[5]!.width).toBe(100);
   });
 });

@@ -16,10 +16,10 @@ const withI18n = (language: "es" | "en", node: React.ReactNode) => (
 );
 
 describe("theme picker", () => {
-  test("lists the six themes by name, marks the chosen one and the default", () => {
+  test("lists the seven themes by name, marks the chosen one and the default", () => {
     const html = renderToStaticMarkup(withI18n("es", <ThemePicker theme="ocean" onChange={() => {}} />));
-    for (const name of ["Poké Ball", "Azul Pokédex", "Océano", "Hoja", "Fuego", "Grafito"]) expect(html).toContain(name);
-    expect(html.match(/role="radio"/g)).toHaveLength(6);
+    for (const name of ["Vitrina", "Poké Ball", "Azul Pokédex", "Océano", "Hoja", "Fuego", "Grafito"]) expect(html).toContain(name);
+    expect(html.match(/role="radio"/g)).toHaveLength(7);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
     expect(html).toMatch(/aria-checked="true"[^>]*theme-ocean/);
     expect(html).toContain("Predeterminado");
@@ -45,6 +45,6 @@ describe("settings menu", () => {
     expect(popover.text).toContain("Idioma");
     expect(popover.text).toContain("Tema de color");
     expect(popover.querySelector("select")).not.toBeNull();
-    expect(popover.querySelectorAll("button.theme-option")).toHaveLength(6);
+    expect(popover.querySelectorAll("button.theme-option")).toHaveLength(7);
   });
 });

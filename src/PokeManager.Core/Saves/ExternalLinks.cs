@@ -160,9 +160,16 @@ public static class SpriteSources
         return dash > prefixLength ? key[..dash] : null;
     }
 
-    public static string PokemonUrl(string key) => key.StartsWith("shiny/", StringComparison.Ordinal)
-        ? $"{Showdown}/gen5-shiny/{key["shiny/".Length..]}.png"
-        : $"{Showdown}/gen5/{key}.png";
+    /// <summary>
+    /// Where a Pokémon sprite is downloaded from: the Gen 5 pixel sprite, or with <paramref name="hd"/> the Pokémon HOME
+    /// render (192×192), which Showdown serves under the same keys.
+    /// </summary>
+    public static string PokemonUrl(string key, bool hd = false)
+    {
+        var shiny = key.StartsWith("shiny/", StringComparison.Ordinal);
+        var folder = (hd ? "home" : "gen5") + (shiny ? "-shiny" : "");
+        return $"{Showdown}/{folder}/{(shiny ? key["shiny/".Length..] : key)}.png";
+    }
 
     /// <summary>File-name-safe key for an item icon, e.g. "master-ball", "tm-normal" or "normalium-z--bag".</summary>
     public static string ItemKey(int item)

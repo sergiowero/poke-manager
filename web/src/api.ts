@@ -102,7 +102,9 @@ export const api = {
       "POST", `/api/backups/import?titleId=${encodeURIComponent(titleId)}&label=${encodeURIComponent(label)}`, undefined, file),
 };
 
-export const pokemonSprite = (key: string) => `/api/sprites/pokemon/${key}.png`;
+/** A Pokémon sprite: the Gen 5 pixel sprite, or with `hd` the Pokémon HOME render (the server falls back to Gen 5 when HOME has none). */
+export const pokemonSprite = (key: string, options: { hd?: boolean } = {}) =>
+  `/api/sprites/${options.hd ? "pokemon-hd" : "pokemon"}/${key}.png`;
 export const itemSprite = (key: string) => `/api/sprites/items/${key}.png`;
 
 export const sameSlot = (a: SlotRef | null, b: SlotRef | null) =>

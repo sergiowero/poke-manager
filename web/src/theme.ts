@@ -1,5 +1,6 @@
 /** The colour themes of the page. The choice belongs to this browser (not to the save), so it lives in localStorage. */
 export const THEMES = [
+  { id: "vitrina", swatch: ["#e8c268", "#151a2e", "#060810"] },
   { id: "pokeball", swatch: ["#dc2626", "#fee2e2", "#1a1d24"] },
   { id: "pokedex", swatch: ["#2563eb", "#dbeafe", "#facc15"] },
   { id: "ocean", swatch: ["#0d9488", "#ccfbf1", "#13201e"] },
@@ -9,7 +10,7 @@ export const THEMES = [
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
-export const DEFAULT_THEME: ThemeId = "pokeball";
+export const DEFAULT_THEME: ThemeId = "vitrina";
 export const THEME_STORAGE_KEY = "poke-manager.theme";
 
 export const isTheme = (value: unknown): value is ThemeId => THEMES.some((theme) => theme.id === value);
