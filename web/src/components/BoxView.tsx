@@ -4,7 +4,7 @@ import { api, sameSlot } from "../api";
 import type { NamedOption, PokemonSummary, SaveInfo, SlotRef } from "../types";
 import { matchesTypes } from "../search";
 import { useT } from "../I18nProvider";
-import { GenderIcon, ItemSprite, PokemonSprite } from "./common";
+import { GenderIcon, ItemSprite, PokemonSprite, haloClass } from "./common";
 import { TypeFilter } from "./TypeFilter";
 import { CopyNameButton } from "./CopyNameButton";
 import { Icon } from "./Icon";
@@ -95,7 +95,7 @@ function SlotCell({ pokemon, selected, dimmed, onSelect, onTransfer }: {
     if (!sameSlot(from, pokemon.loc)) onTransfer(from, pokemon.loc, event.altKey);
   };
 
-  const classes = ["slot", pokemon.empty ? "empty" : "", selected ? "selected" : "", over ? "drop-target" : "", pokemon.locked ? "locked" : "", dimmed ? "type-dim" : ""].join(" ");
+  const classes = ["slot", pokemon.empty ? "empty" : "", selected ? "selected" : "", over ? "drop-target" : "", pokemon.locked ? "locked" : "", dimmed ? "type-dim" : "", pokemon.empty ? "" : haloClass(pokemon.types)].join(" ");
   const label = pokemon.empty ? t("slot.empty") : t("slot.label", { name: pokemon.speciesName, level: pokemon.level });
 
   return (

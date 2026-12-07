@@ -111,9 +111,9 @@ Tamaño relativo: S (≤1 día), M (2–3 días), L (≥4 días).
 - [x] Recomendación: tarjeta "build" (rol, naturaleza en chip, EVs como barras, movimientos en tabla).
 
 ### F4 · Cajas y editor (M)
-- [ ] Huecos oscuros con halo sutil del tipo al pasar el ratón, seleccionado con aro dorado, objeto equipado en esquina.
-- [ ] Cabecera del editor como mini-hero (sprite HD, chips, legalidad).
-- [ ] Pestaña Stats: IV/EV como barras por nivel, total en mono; Movimientos y Learnset con la tabla de la referencia.
+- [x] Huecos oscuros con halo sutil del tipo al pasar el ratón, seleccionado con aro dorado, objeto equipado en esquina.
+- [x] Cabecera del editor como mini-hero (sprite HD, chips, legalidad).
+- [x] Pestaña Stats: IV/EV como barras por nivel, total en mono; Movimientos y Learnset con la tabla de la referencia.
 
 ### F5 · Ranking de Combate (M)
 - [ ] Filas tipo tabla: sprite, nombre, veredicto (▲►▼ en pastilla), mejor movimiento con categoría, daño como barra mín–máx.
