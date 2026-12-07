@@ -97,9 +97,9 @@ Tamaño relativo: S (≤1 día), M (2–3 días), L (≥4 días).
 - [x] Tests: `SpriteCache` con `SpriteHttpHandler` falso (HD ok, HD 404 → gen5), y del selector.
 
 ### F2 · Marco de la app (S)
-- [ ] Topbar cristal oscuro, `game-chip` con el color de la versión, `.views` como pestañas subrayadas con indicador dorado.
-- [ ] Botón "Guardar partida" dorado (`button.primary`), banners con superficie `void-3` y borde de color.
-- [ ] Lista de partidas: tarjeta por juego con banda del color de la versión (X azul, Y rojo, ROZA…).
+- [x] Topbar cristal oscuro, `game-chip` con el color de la versión, `.views` como pestañas subrayadas con indicador dorado.
+- [x] Botón "Guardar partida" dorado (`button.primary`), banners con superficie `void-3` y borde de color.
+- [x] Lista de partidas: tarjeta por juego con banda del color de la versión (X azul, Y rojo, ROZA…).
 
 ### F3 · Ficha del Pokédex y objetivo de Combate (L)
 - [ ] Hero: sprite HD con halo del color del primer tipo, nombre en Archivo 30px, número, chips de tipo, controles de nivel y forma en el borde derecho.

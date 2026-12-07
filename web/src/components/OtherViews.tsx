@@ -55,7 +55,7 @@ export function GameList({ status, games, loading, onOpen, error }: {
       )}
       <ul className="game-list">
         {games?.map(({ game, dirty, backups }) => (
-          <li key={game.id} className={`panel game-card${game.valid ? "" : " invalid"}`}>
+          <li key={game.id} className={`panel game-card version-${game.version}${game.valid ? "" : " invalid"}`}>
             <span className="game-avatar"><Icon name={game.valid ? "gamepad" : "alert"} size={24} /></span>
             <div>
               <h2>{game.gameName}</h2>
