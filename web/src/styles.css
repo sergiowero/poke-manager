@@ -942,12 +942,29 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .battle-stats-scroll { overflow-x: auto; }
 .battle-stats th, .battle-stats td { text-align: left; padding: .3rem .45rem; border-bottom: 1px solid var(--border); overflow-wrap: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .battle-stats thead th { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.battle-ranking { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
-.battle-row { display: flex; align-items: center; gap: .7rem; padding: .45rem .7rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel); transition: border-color .15s; }
+/* Ranking: one table-like row per party member — verdict, sprite, name, best move and its damage. A grid, so the name
+   column never shrinks below a readable width (it used to collapse to one letter per line around 800 px); judged on
+   the list's own width, the move moves to a line of its own when there is no room for both. */
+.battle-ranking { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; container-type: inline-size; }
+.battle-row { display: grid; grid-template-columns: auto auto minmax(11rem, 1fr) minmax(0, 1.6fr); align-items: center; gap: .4rem .8rem; padding: .5rem .8rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel); transition: border-color .15s; overflow-wrap: normal; }
 .battle-row:hover { border-color: var(--border-strong); }
-.battle-row-main { flex: 1; min-width: 0; }
-.battle-row-move { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
-.tier-arrow { font-size: 1.4rem; width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; line-height: 1; flex: none; }
+.battle-row.tier-favorable { box-shadow: inset 3px 0 0 var(--ok); }
+.battle-row.tier-neutral { box-shadow: inset 3px 0 0 var(--warn); }
+.battle-row.tier-unfavorable { box-shadow: inset 3px 0 0 var(--danger); }
+.battle-row-main { min-width: 0; }
+.battle-row-main > strong { font-family: var(--font-display); font-weight: 700; }
+.battle-row-move { display: flex; align-items: center; gap: .4rem .6rem; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.tier-arrow { font-size: 1rem; width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; line-height: 1; flex: none; border: 1px solid currentColor; }
+/* Damage against the rival's HP (DamageMeter). */
+.damage-meter { position: relative; display: inline-block; width: 5.5rem; height: .45rem; border-radius: 999px; background: var(--track); overflow: hidden; flex: none; }
+.damage-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+.damage-meter-high { background: color-mix(in srgb, var(--danger) 40%, transparent); }
+.damage-meter-low { background: var(--danger); }
+.damage-meter.ko { box-shadow: 0 0 0 1px var(--danger); }
+@container (max-width: 46rem) {
+  .battle-row { grid-template-columns: auto auto minmax(0, 1fr); }
+  .battle-row-move, .battle-row-rivals { grid-column: 1 / -1; justify-content: flex-start; }
+}
 .tier-arrow.tier-favorable { color: var(--ok); background: var(--ok-bg); }
 .tier-arrow.tier-neutral { color: var(--warn); background: var(--warn-bg); }
 .tier-arrow.tier-unfavorable { color: var(--danger); background: var(--error-bg); }
@@ -969,8 +986,8 @@ div.battle-family-member { border: 1px solid var(--border); border-radius: var(-
 .battle-double { display: flex; flex-direction: column; gap: 1rem; }
 .battle-rivals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .battle-rival { min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
-.battle-row-double { align-items: flex-start; }
-.battle-row-rivals { flex: 2; min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+.battle-row-double { align-items: start; }
+.battle-row-rivals { min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
 .battle-row-rival { display: flex; flex-direction: column; gap: .2rem; }
 .battle-row-rival-head { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 .battle-row-double .battle-row-move { justify-content: flex-start; }

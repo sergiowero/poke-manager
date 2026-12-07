@@ -116,8 +116,8 @@ Tamaño relativo: S (≤1 día), M (2–3 días), L (≥4 días).
 - [x] Pestaña Stats: IV/EV como barras por nivel, total en mono; Movimientos y Learnset con la tabla de la referencia.
 
 ### F5 · Ranking de Combate (M)
-- [ ] Filas tipo tabla: sprite, nombre, veredicto (▲►▼ en pastilla), mejor movimiento con categoría, daño como barra mín–máx.
-- [ ] Corregir el fallo actual: con ~800 px de ancho la columna del nombre se comprime a una letra y el texto sale en vertical (`.battle-row-main` sin ancho mínimo).
+- [x] Filas tipo tabla: sprite, nombre, veredicto (▲►▼ en pastilla), mejor movimiento con categoría, daño como barra mín–máx.
+- [x] Corregir el fallo actual: con ~800 px de ancho la columna del nombre se comprime a una letra y el texto sale en vertical (`.battle-row-main` sin ancho mínimo).
 
 ### F6 · Resto de vistas (S)
 - [ ] Lista/tarjetas del Pokédex, Entrenador, Mochila y Backups con los mismos tokens y tablas.

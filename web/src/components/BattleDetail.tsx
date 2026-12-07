@@ -285,11 +285,34 @@ function BestMove({ entry, target, t }: { entry: MatchupEntry; target: MatchupTa
           <span className="move-damage" title={t("battle.damageHint", { species: target.speciesName, level: target.level })}>
             {`${damageText(damage)} ${t("moves.damageUnit")}`}
           </span>
+          <DamageMeter damage={damage} hp={target.statRanges[0]} species={target.speciesName} t={t} />
         </>
       ) : (
         <span className="muted small">{t("battle.noDamage")}</span>
       )}
     </div>
+  );
+}
+
+/**
+ * The estimated damage drawn against the rival's HP: the solid part is the least it can do against the bulkiest
+ * rival (minimum damage over maximum HP), the light part the most against the frailest one (maximum over minimum HP).
+ * A full bar means it can knock the rival out in one hit.
+ */
+export function DamageMeter({ damage, hp, species, t }: {
+  damage: { min: number; max: number } | null;
+  hp: { min: number; max: number } | undefined;
+  species: string;
+  t: T;
+}) {
+  if (!damage || !hp || hp.max <= 0 || hp.min <= 0) return null;
+  const low = Math.min(100, Math.round((damage.min / hp.max) * 100));
+  const high = Math.min(100, Math.round((damage.max / hp.min) * 100));
+  return (
+    <span className={high >= 100 ? "damage-meter ko" : "damage-meter"} aria-hidden="true" title={t("battle.damageShare", { min: low, max: high, species })}>
+      <span className="damage-meter-high" style={{ width: `${high}%` }} />
+      <span className="damage-meter-low" style={{ width: `${low}%` }} />
+    </span>
   );
 }
 
