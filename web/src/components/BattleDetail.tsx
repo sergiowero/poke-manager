@@ -89,7 +89,7 @@ function rivalBoxes({ data, statNames, level, onLevelChange, onSelect, gameId, t
     <SectionBox key="data" label={t("battle.sectionData")}>
       <div className="battle-target">
         <a className="battle-target-link" href={entryUrl} target="_blank" rel="noopener noreferrer" aria-label={entryLabel} title={entryLabel}>
-          <PokemonSprite spriteKey={target.spriteKey} label={target.speciesName} size={112} />
+          <PokemonSprite spriteKey={target.spriteKey} label={target.speciesName} size={112} hd />
         </a>
         <div className="battle-target-info">
           <h2>

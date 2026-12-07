@@ -64,7 +64,7 @@ export function PokedexDetailPage({ detail, statNames, level, onLevelChange, onF
       <button type="button" className="dex-back" onClick={onBack}>{t("pokedex.back")}</button>
 
       <section className="battle-box battle-box-wide dex-hero" aria-label={t("pokedex.sectionData")}>
-        <PokemonSprite spriteKey={detail.spriteKey} label={detail.name} size={128} />
+        <PokemonSprite spriteKey={detail.spriteKey} label={detail.name} size={128} hd />
         <div className="dex-hero-main">
           <span className="dex-hero-number">{formatNumber(detail.nationalNumber)}</span>
           <h2>

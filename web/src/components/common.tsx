@@ -4,15 +4,26 @@ import { useI18n, useT } from "../I18nProvider";
 import { noticeText, type Notice } from "../message";
 import { filterOptions, matchesTypes } from "../search";
 import type { NamedOption } from "../types";
+import { useSpriteStyle } from "../spriteStyle";
 import { TypeFilter } from "./TypeFilter";
 import { Icon } from "./Icon";
 
-/** Image that falls back to a labelled placeholder, so nothing is ever shown as an empty hole. */
-export function Sprite({ src, label, size = 64, className = "" }: { src: string | null; label: string; size?: number; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
+/**
+ * Image that falls back to a labelled placeholder, so nothing is ever shown as an empty hole. With `fallback`, an
+ * image that fails to load is first replaced by that one (with its own class), and only then by the placeholder.
+ */
+export function Sprite({ src, label, size = 64, className = "", fallback }: {
+  src: string | null;
+  label: string;
+  size?: number;
+  className?: string;
+  fallback?: { src: string; className?: string };
+}) {
+  const [stage, setStage] = useState<"main" | "fallback" | "failed">("main");
+  useEffect(() => setStage("main"), [src, fallback?.src]);
 
-  if (!src || failed) {
+  const current = stage === "main" ? src : stage === "fallback" ? fallback?.src ?? null : null;
+  if (!current) {
     return (
       <span className={`sprite sprite-missing ${className}`} style={{ width: size, height: size }} title={label}>
         {label.slice(0, 3) || "?"}
@@ -21,22 +32,30 @@ export function Sprite({ src, label, size = 64, className = "" }: { src: string 
   }
   return (
     <img
-      className={`sprite ${className}`}
-      src={src}
+      className={`sprite ${stage === "fallback" ? fallback?.className ?? className : className}`}
+      src={current}
       alt={label}
       title={label}
       width={size}
       height={size}
       loading="lazy"
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={() => setStage((now) => (now === "main" && fallback ? "fallback" : "failed"))}
     />
   );
 }
 
-export const PokemonSprite = ({ spriteKey, label, size }: { spriteKey: string; label: string; size?: number }) => (
-  <Sprite src={spriteKey === "unknown" ? null : pokemonSprite(spriteKey)} label={label} size={size} className="pixel" />
-);
+/**
+ * A Pokémon in the style chosen in Settings (HD render or pixel sprite). `hd` forces the HD render, for large
+ * portraits; if it cannot be loaded the pixel sprite is shown instead.
+ */
+export function PokemonSprite({ spriteKey, label, size, hd }: { spriteKey: string; label: string; size?: number; hd?: boolean }) {
+  const style = useSpriteStyle();
+  if (spriteKey === "unknown") return <Sprite src={null} label={label} size={size} className="pixel" />;
+  return hd ?? style === "hd"
+    ? <Sprite src={pokemonSprite(spriteKey, { hd: true })} label={label} size={size} className="hd" fallback={{ src: pokemonSprite(spriteKey), className: "pixel" }} />
+    : <Sprite src={pokemonSprite(spriteKey)} label={label} size={size} className="pixel" />;
+}
 
 export const ItemSprite = ({ spriteKey, label, size = 28 }: { spriteKey: string | null; label: string; size?: number }) => (
   <Sprite src={!spriteKey || spriteKey === "unknown" ? null : itemSprite(spriteKey)} label={label} size={size} className="pixel" />

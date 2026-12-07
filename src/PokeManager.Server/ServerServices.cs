@@ -167,12 +167,16 @@ public sealed partial class SpriteCache(ServerOptions options)
     [GeneratedRegex("^[a-z0-9-]+(/[a-z0-9-]+)?$")]
     private static partial Regex KeyPattern();
 
-    /// <summary>Returns the cached file for a sprite, downloading it when missing. Null when it is not available.</summary>
+    /// <summary>
+    /// Returns the cached file for a sprite, downloading it when missing. Null when it is not available.
+    /// Kinds: "pokemon" (Gen 5 pixel sprite), "pokemon-hd" (Pokémon HOME render, or the Gen 5 sprite when HOME has
+    /// no such image) and "items".
+    /// </summary>
     public async Task<string?> GetAsync(string kind, string key, CancellationToken cancel)
     {
         if (key.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
             key = key[..^4];
-        if (kind is not ("pokemon" or "items") || !KeyPattern().IsMatch(key) || key == "unknown")
+        if (kind is not ("pokemon" or "pokemon-hd" or "items") || !KeyPattern().IsMatch(key) || key == "unknown")
             return null;
 
         var file = Path.Combine(options.Paths.SpritesDir, kind, key.Replace('/', Path.DirectorySeparatorChar) + ".png");
@@ -189,10 +193,9 @@ public sealed partial class SpriteCache(ServerOptions options)
         {
             if (File.Exists(file))
                 return file;
-            var (bytes, status) = await DownloadAsync(kind == "pokemon" ? SpriteSources.PokemonUrl(key) : SpriteSources.ItemUrl(key), cancel);
-            // Only a definitive 404 means "this form has no sprite"; a 429/5xx says nothing about the form, so it must not be cached as the species.
-            if (bytes is null && status == HttpStatusCode.NotFound && kind == "pokemon" && SpriteSources.BaseSpeciesKey(key) is { } baseKey)
-                (bytes, _) = await DownloadAsync(SpriteSources.PokemonUrl(baseKey), cancel);
+            var (bytes, status) = kind == "items"
+                ? await DownloadAsync(SpriteSources.ItemUrl(key), cancel)
+                : await DownloadPokemonAsync(key, hd: kind == "pokemon-hd", cancel);
             if (bytes is null)
             {
                 _misses[cacheKey] = DateTime.UtcNow;
@@ -213,6 +216,25 @@ public sealed partial class SpriteCache(ServerOptions options)
         {
             gate.Release();
         }
+    }
+
+    /// <summary>
+    /// A Pokémon sprite: with <paramref name="hd"/> the HOME render first, then the Gen 5 sprite of the same key, then
+    /// the Gen 5 sprite of the species. Only a definitive 404 moves on to the next source; a 429/5xx says nothing
+    /// about the image, so it must not be cached as another one.
+    /// </summary>
+    private async Task<(byte[]? Bytes, HttpStatusCode Status)> DownloadPokemonAsync(string key, bool hd, CancellationToken cancel)
+    {
+        if (hd)
+        {
+            var home = await DownloadAsync(SpriteSources.PokemonUrl(key, hd: true), cancel);
+            if (home.Bytes is not null || home.Status != HttpStatusCode.NotFound)
+                return home;
+        }
+        var result = await DownloadAsync(SpriteSources.PokemonUrl(key), cancel);
+        if (result.Bytes is null && result.Status == HttpStatusCode.NotFound && SpriteSources.BaseSpeciesKey(key) is { } baseKey)
+            result = await DownloadAsync(SpriteSources.PokemonUrl(baseKey), cancel);
+        return result;
     }
 
     private async Task<(byte[]? Bytes, HttpStatusCode Status)> DownloadAsync(string url, CancellationToken cancel)
