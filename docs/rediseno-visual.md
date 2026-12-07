@@ -1,6 +1,6 @@
 # Rediseño visual de Poke Manager — propuesta
 
-Estado: **en implementación** (rama `claude/pok-manager-design-overhaul-0e7312`).
+Estado: **implementado** F0–F7 (rama `claude/pok-manager-design-overhaul-0e7312`, commits locales, sin PR).
 Referencia analizada: ficha de Aegislash X/Y en RankedBoost (`rankedboost.com/pokemon/aegislash/x-y/`), revisada el 2026-12-06.
 
 ## Objetivo y reglas
@@ -123,8 +123,9 @@ Tamaño relativo: S (≤1 día), M (2–3 días), L (≥4 días).
 - [x] Lista/tarjetas del Pokédex, Entrenador, Mochila y Backups con los mismos tokens y tablas.
 
 ### F7 · Verificación (S)
-- [ ] `bun test`, `bun run build`, `dotnet test`.
-- [ ] Revisión visual en claro/oscuro a 400, 800 y 1280 px de las vistas de cada fase.
+- [x] `bun test`, `bun run build`, `dotnet test` (496 tests .NET en verde; en web, 0 fallos estables en 3 ejecuciones).
+- [x] Revisión visual en claro/oscuro a 400, 800 y 1280 px de las vistas de cada fase. Corregido de paso: la tabla de
+  la Mochila desbordaba la página a 400 px (ahora hace scroll propio) y la celda del objeto no alineaba el borde de la fila.
 
 ## Riesgos
 
