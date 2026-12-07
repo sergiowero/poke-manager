@@ -102,13 +102,13 @@ Tamaño relativo: S (≤1 día), M (2–3 días), L (≥4 días).
 - [x] Lista de partidas: tarjeta por juego con banda del color de la versión (X azul, Y rojo, ROZA…).
 
 ### F3 · Ficha del Pokédex y objetivo de Combate (L)
-- [ ] Hero: sprite HD con halo del color del primer tipo, nombre en Archivo 30px, número, chips de tipo, controles de nivel y forma en el borde derecho.
-- [ ] Componente nuevo `StatRadar` (SVG puro, sin librerías) con el total en el centro, junto al hero.
-- [ ] Filas de stat: pastilla con el valor base coloreada por nivel, barra y rango mín–máx en mono (mismo `dex-stat-fill`).
-- [ ] Debilidades: fila de chips "Débil a ×2 / Inmune ×0" en el hero + matriz completa en su sección.
-- [ ] `EvolutionFamily`: horizontal con círculos, método en cápsula entre miembros, actual con aro dorado (vertical en móvil).
-- [ ] Cómo conseguirla: tarjetas por método con lugar, niveles y chip del método.
-- [ ] Recomendación: tarjeta "build" (rol, naturaleza en chip, EVs como barras, movimientos en tabla).
+- [x] Hero: sprite HD con halo del color del primer tipo, nombre en Archivo 30px, número, chips de tipo, controles de nivel y forma en el borde derecho.
+- [x] Componente nuevo `StatRadar` (SVG puro, sin librerías) con el total en el centro, junto al hero.
+- [x] Filas de stat: pastilla con el valor base coloreada por nivel, barra y rango mín–máx en mono (mismo `dex-stat-fill`).
+- [x] Debilidades: fila de chips "Débil a ×2 / Inmune ×0" en el hero + matriz completa en su sección.
+- [x] `EvolutionFamily`: horizontal con círculos, método en cápsula entre miembros, actual con aro dorado (vertical en móvil).
+- [x] Cómo conseguirla: tarjetas por método con lugar, niveles y chip del método.
+- [x] Recomendación: tarjeta "build" (rol, naturaleza en chip, EVs como barras, movimientos en tabla).
 
 ### F4 · Cajas y editor (M)
 - [ ] Huecos oscuros con halo sutil del tipo al pasar el ratón, seleccionado con aro dorado, objeto equipado en esquina.

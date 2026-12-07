@@ -9,16 +9,25 @@ import { AdvantagePill } from "./AdvantagePill";
 import { CopyNameButton } from "./CopyNameButton";
 import { DangerPill } from "./DangerPill";
 import { EvolutionFamily } from "./EvolutionFamily";
-import { PokemonSprite, TypeBadge, descriptionTitle } from "./common";
+import { PokemonSprite, TypeBadge, descriptionTitle, haloClass } from "./common";
+import { statTier } from "../statTier";
+import { WeaknessChips } from "./WeaknessChips";
 import { MoveStatsCells } from "./MoveStatsInfo";
 import { pokedexEntryUrl } from "../routes";
 
 type T = (key: MessageKey, params?: Params) => string;
 
 /** Visually separated card grouping one section of the Combate detail. */
-export function SectionBox({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
+export function SectionBox({ label, wide = false, className, children }: {
+  label: string;
+  wide?: boolean;
+  /** Extra classes, e.g. the hero look of the target's data box. */
+  className?: string;
+  children: ReactNode;
+}) {
+  const classes = ["battle-box", wide && "battle-box-wide", className].filter(Boolean).join(" ");
   return (
-    <section className={wide ? "battle-box battle-box-wide" : "battle-box"} aria-label={label}>
+    <section className={classes} aria-label={label}>
       {children}
     </section>
   );
@@ -86,7 +95,7 @@ function rivalBoxes({ data, statNames, level, onLevelChange, onSelect, gameId, t
   const entryUrl = pokedexEntryUrl(target.species, gameId);
   const entryLabel = t("battle.openPokedex", { name: target.speciesName });
   return [
-    <SectionBox key="data" label={t("battle.sectionData")}>
+    <SectionBox key="data" label={t("battle.sectionData")} className={`battle-target-box ${haloClass(target.types)}`.trim()}>
       <div className="battle-target">
         <a className="battle-target-link" href={entryUrl} target="_blank" rel="noopener noreferrer" aria-label={entryLabel} title={entryLabel}>
           <PokemonSprite spriteKey={target.spriteKey} label={target.speciesName} size={112} hd />
@@ -102,6 +111,7 @@ function rivalBoxes({ data, statNames, level, onLevelChange, onSelect, gameId, t
           <div className="battle-types">
             {target.types.map((type) => <TypeBadge key={type.id} type={type.id} name={type.name} />)}
           </div>
+          <WeaknessChips defenses={target.defenses} t={t} />
           <BattleControls
             level={level}
             forms={target.forms}
@@ -128,7 +138,7 @@ function rivalBoxes({ data, statNames, level, onLevelChange, onSelect, gameId, t
           {statNames.map((name, index) => (
             <tr key={name}>
               <th scope="row">{name}</th>
-              <td>{target.baseStats[index]}</td>
+              <td><span className={`dex-stat-value ${statTier(target.baseStats[index] ?? 0)}`}>{target.baseStats[index]}</span></td>
               <td>{target.statRanges[index].min}</td>
               <td>{target.statRanges[index].max}</td>
             </tr>

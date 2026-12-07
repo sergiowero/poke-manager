@@ -232,6 +232,9 @@ export function Picker({ options, value, onChange, placeholder, disabled, ariaLa
   );
 }
 
+/** The class that gives the halo behind a hero sprite the colour of the Pokémon's first type (empty without types). */
+export const haloClass = (types: { id: number }[]): string => (types[0] ? `halo-${types[0].id}` : "");
+
 export function TypeBadge({ type, name }: { type: number; name: string }) {
   if (!name) return null;
   return <span className={`type-badge type-${type}`}>{name}</span>;
