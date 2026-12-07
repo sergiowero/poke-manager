@@ -85,7 +85,7 @@ describe("pestaña Estadísticas: color de las barras base", () => {
 
   test("una estadística base por encima de 180 llena la barra al 100% con el nivel más alto", () => {
     const pk = { ...bulbasaur, baseStats: [255, 49, 49, 65, 65, 45] } as PokemonDetail;
-    expect(fills(draw(pk))[0]).toEqual({ tier: "dex-stat-top", width: 100 });
+    expect(fills(draw(pk))[0]).toEqual({ tier: "dex-stat-elite", width: 100 });
   });
 
   test("al cambiar de especie el color se deriva de los nuevos valores", () => {

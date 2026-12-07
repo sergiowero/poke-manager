@@ -35,6 +35,7 @@
   "settings.language": "Language",
   "settings.theme": "Color theme",
   "settings.default": "Default",
+  "theme.vitrina": "Showcase",
   "theme.pokeball": "Poké Ball",
   "theme.pokedex": "Pokédex blue",
   "theme.ocean": "Ocean",

@@ -7,15 +7,19 @@ const memory = (initial: Record<string, string> = {}) => {
 };
 
 describe("colour themes", () => {
-  test("there are six themes and Poké Ball is the default", () => {
-    expect(THEMES.map((theme) => theme.id)).toEqual(["pokeball", "pokedex", "ocean", "leaf", "fire", "graphite"]);
-    expect(DEFAULT_THEME).toBe("pokeball");
+  test("there are seven themes and Vitrina is the default", () => {
+    expect(THEMES.map((theme) => theme.id)).toEqual(["vitrina", "pokeball", "pokedex", "ocean", "leaf", "fire", "graphite"]);
+    expect(DEFAULT_THEME).toBe("vitrina");
   });
 
   test("with nothing stored, or an unknown value, the default theme is used", () => {
-    expect(loadTheme(memory())).toBe("pokeball");
-    expect(loadTheme(memory({ [THEME_STORAGE_KEY]: "purple" }))).toBe("pokeball");
-    expect(loadTheme(null)).toBe("pokeball");
+    expect(loadTheme(memory())).toBe("vitrina");
+    expect(loadTheme(memory({ [THEME_STORAGE_KEY]: "purple" }))).toBe("vitrina");
+    expect(loadTheme(null)).toBe("vitrina");
+  });
+
+  test("a theme saved before Vitrina existed is still the one loaded", () => {
+    expect(loadTheme(memory({ [THEME_STORAGE_KEY]: "pokeball" }))).toBe("pokeball");
   });
 
   test("a saved theme is the one loaded next time", () => {
@@ -27,7 +31,7 @@ describe("colour themes", () => {
 
   test("blocked storage never breaks loading or saving", () => {
     const blocked = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
-    expect(loadTheme(blocked)).toBe("pokeball");
+    expect(loadTheme(blocked)).toBe("vitrina");
     expect(() => saveTheme("fire", blocked)).not.toThrow();
   });
 
