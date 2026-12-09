@@ -93,7 +93,7 @@ Tamaño relativo: S (≤1 día), M (2–3 días), L (≥4 días).
 - [x] `SpriteSources.PokemonUrl(key, hd)`: `home/` y `home-shiny/` de Showdown; reutiliza el mismo fallback a la especie base ante 404.
 - [x] `SpriteCache`: nuevo `kind` `pokemon-hd` (carpeta propia en `AppPaths.SpritesDir`); si HOME no tiene el sprite (huevo, formas raras), cae al gen5.
 - [x] `api.ts`: `pokemonSprite(key, { hd })`; `PokemonSprite` acepta `hd` y quita `pixel` cuando es HD.
-- [x] Preferencia por navegador "Sprites: Pixel (Gen 5) / HD (HOME)" en `SettingsMenu` (localStorage, como el tema). Heroes siempre HD; cuadrícula de cajas según la preferencia.
+- [x] Preferencia por navegador "Sprites: Pixel (Gen 5) / HD (HOME)" en `SettingsMenu` (localStorage, como el tema). Heroes (ficha del Pokédex, cabecera del editor, rival de combate) y cuadrícula de cajas según la preferencia.
 - [x] Tests: `SpriteCache` con `SpriteHttpHandler` falso (HD ok, HD 404 → gen5), y del selector.
 
 ### F2 · Marco de la app (S)
