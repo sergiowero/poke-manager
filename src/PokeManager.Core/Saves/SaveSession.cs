@@ -1,5 +1,7 @@
 using PKHeX.Core;
 using PokeManager.Core.Azahar;
+using PokeManager.Core.Emulators;
+using PokeManager.Core.MelonDs;
 using PokeManager.Core.Backups;
 using PokeManager.Core.Localization;
 
@@ -357,17 +359,18 @@ public sealed partial class SaveSession
 
     /// <summary>
     /// Writes the save back to its file. A backup is taken first when a backup service and a game are available.
-    /// Refuses when Azahar is running or the file changed underneath, unless <paramref name="force"/> is set.
-    /// <paramref name="azaharRunning"/> replaces the process check (null looks for the Azahar process).
+    /// Refuses when the game's emulator is running or the file changed underneath, unless <paramref name="force"/> is set.
+    /// <paramref name="emulatorRunning"/> replaces the process check (null looks for the process of the game's emulator).
     /// </summary>
-    public BackupManifest? WriteToDisk(BackupService? backups, bool force = false, Func<bool>? azaharRunning = null)
+    public BackupManifest? WriteToDisk(BackupService? backups, bool force = false, Func<bool>? emulatorRunning = null)
     {
         lock (_sync)
         {
             if (!force)
             {
-                if (azaharRunning?.Invoke() ?? AzaharInstall.IsRunning())
-                    throw Fail("write.azaharOpen");
+                var melonDs = Game?.Emulator == EmulatorIds.MelonDs;
+                if (emulatorRunning?.Invoke() ?? (melonDs ? MelonDsInstall.IsRunning() : AzaharInstall.IsRunning()))
+                    throw Fail(melonDs ? "write.melonDsOpen" : "write.azaharOpen");
                 if (HasChangedOnDisk())
                     throw Fail("write.changedOnDisk");
             }

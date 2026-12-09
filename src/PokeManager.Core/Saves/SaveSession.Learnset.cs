@@ -6,8 +6,8 @@ namespace PokeManager.Core.Saves;
 
 public sealed partial class SaveSession
 {
-    /// <summary>TMs numbered before the HMs in the machine tables of Gen 6 and 7.</summary>
-    private const int TmCount = 100;
+    /// <summary>TMs numbered before the HMs in the machine tables: 95 in Gen 5, 100 in Gen 6 and 7.</summary>
+    private int TmCount => _sav.Generation == 5 ? 95 : 100;
 
     private static readonly LearnsetDto EmptyLearnset = new([], []);
 
@@ -23,6 +23,8 @@ public sealed partial class SaveSession
     {
         var learnset = _sav.Version switch
         {
+            GameVersion.B or GameVersion.W => LearnSource5BW.Instance.GetLearnset(species, form),
+            GameVersion.B2 or GameVersion.W2 => LearnSource5B2W2.Instance.GetLearnset(species, form),
             GameVersion.X or GameVersion.Y => LearnSource6XY.Instance.GetLearnset(species, form),
             GameVersion.AS or GameVersion.OR => LearnSource6AO.Instance.GetLearnset(species, form),
             GameVersion.SN or GameVersion.MN => LearnSource7SM.Instance.GetLearnset(species, form),
@@ -53,6 +55,7 @@ public sealed partial class SaveSession
     {
         var machines = _sav.Version switch
         {
+            GameVersion.B or GameVersion.W or GameVersion.B2 or GameVersion.W2 => PersonalInfo5BW.MachineMoves,
             GameVersion.X or GameVersion.Y => LearnSource6XY.MachineMoves,
             GameVersion.AS or GameVersion.OR => LearnSource6AO.MachineMoves,
             GameVersion.SN or GameVersion.MN or GameVersion.US or GameVersion.UM => PersonalInfo7.MachineMoves,

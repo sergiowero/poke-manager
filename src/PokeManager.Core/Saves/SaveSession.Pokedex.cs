@@ -17,6 +17,8 @@ public sealed partial class SaveSession
     /// <summary>The regional dexes of each game (PokeAPI identifiers); the first one is the game's main dex.</summary>
     private static IReadOnlyList<string> RegionalDexes(GameVersion version) => version switch
     {
+        GameVersion.B or GameVersion.W => ["original-unova"],
+        GameVersion.B2 or GameVersion.W2 => ["updated-unova"],
         GameVersion.X or GameVersion.Y => ["kalos-central", "kalos-coastal", "kalos-mountain"],
         GameVersion.OR or GameVersion.AS => ["updated-hoenn"],
         GameVersion.SN or GameVersion.MN => ["original-alola", "original-melemele", "original-akala", "original-ulaula", "original-poni"],
@@ -34,10 +36,10 @@ public sealed partial class SaveSession
 
     private ObtainFinder Finder => _obtainFinder ??= new ObtainFinder(_sav, _strings, Language);
 
-    /// <summary>The Pokédex covers the 3DS games (generations 6 and 7), the only ones whose encounters and dexes it knows.</summary>
+    /// <summary>The Pokédex covers Black/White, Black 2/White 2 (generation 5) and the 3DS games (generations 6 and 7), the only ones whose encounters and dexes it knows.</summary>
     private void RequirePokedex()
     {
-        if (_sav.Generation is not (6 or 7))
+        if (_sav.Generation is not (5 or 6 or 7))
             throw new SaveSessionException("pokedex.unsupported", Language, []);
     }
 

@@ -1,6 +1,7 @@
 # Poke Manager
 
-Editor de partidas de Pokémon para el emulador [Azahar](https://azahar-emu.org), construido sobre
+Editor de partidas de Pokémon para los emuladores [Azahar](https://azahar-emu.org) (3DS) y
+[melonDS](https://melonds.kuribo64.net) (DS), construido sobre
 [PKHeX.Core](https://github.com/kwsch/PKHeX). Incluye una interfaz web local, una API HTTP y una
 herramienta de línea de comandos para backups e intercambios contigo mismo.
 
@@ -15,6 +16,7 @@ Funciona en Windows, macOS y Linux.
 - [Características](#características)
 - [Juegos compatibles](#juegos-compatibles)
 - [Requisitos](#requisitos)
+- [melonDS](#melonds)
 - [Inicio rápido](#inicio-rápido)
 - [Editor web](#editor-web)
 - [Idioma](#idioma)
@@ -40,7 +42,7 @@ Funciona en Windows, macOS y Linux.
 | **Legalidad** | Informe de PKHeX por Pokémon, en el idioma activo. |
 | **Importar y exportar** | Archivos `.pk*`, con conversión entre generaciones cuando PKHeX la permite. |
 | **Combate** | Pestaña de solo lectura: busca una especie por nombre (sin distinguir mayúsculas ni acentos), mira su sprite, tipos y estadísticas base, elige el nivel (1-100) para ver el rango mínimo-máximo de cada estadística y, si tiene varias formas, cambia de forma (el selector queda justo debajo del de nivel). Cada sección se muestra en su propia caja, de dos en dos: datos del Pokémon junto a debilidades y fortalezas, estadísticas junto a la familia evolutiva y, al final y a todo el ancho, el ranking de tu equipo (en pantallas estrechas las cajas se apilan en una columna). Muestra su familia evolutiva completa (pre-evoluciones y todas las ramas, como las de Eevee) agrupada por etapas, con la especie actual resaltada y el nivel al que evoluciona cada miembro cuando depende de un nivel; pulsa un miembro para consultarlo conservando el nivel. Ordena tu equipo de mejor a peor contra ella (primero los favorables, luego los igualados y al final los desfavorables, y dentro de cada grupo por puntuación) con flechas de color (▲ verde favorable, ► amarilla igualado, ▼ roja desfavorable) según los tipos y los movimientos de daño de cada Pokémon (potencia × STAB × efectividad). Un pill rojo «Recibe ×N» avisa de que los tipos de la especie le hacen ×2 o ×4 de daño, y un pill verde «Pega ×N» de que su mejor movimiento le pega ×2 o ×4 a la especie. Junto al mejor movimiento de cada Pokémon se muestran su tipo, categoría, potencia y precisión y su daño estimado «mín–máx PS» contra la especie buscada a su nivel (con el nivel y las estadísticas reales del Pokémon, STAB y efectividad ×2, ×4, ×0,5…; el mínimo usa la Defensa máxima de la especie y el máximo la mínima). Junto al nombre de la especie buscada y en cada fila del ranking hay un botón para **copiar el nombre** (especie y, si la tiene, « · forma», nunca el mote). Nunca modifica la partida. |
-| **Pokédex** | Pestaña de solo lectura con las especies del juego de la partida abierta. Se ordena por el Pokédex regional principal del juego (Kalos Central en X/Y, Hoenn en Rubí Omega/Zafiro Alfa, Alola en Sol/Luna y Ultrasol/Ultraluna) o por el nacional con un selector (ver [Pokédex nacional y regional](#pokédex-nacional-y-regional)). Cada entrada muestra su número, sprite, nombre, iconos de tipo y un resumen de cómo conseguirla (salvaje, regalo, intercambio, cría, evolución, exclusivo de versión, solo evento o no disponible). Filtros por nombre (sin distinguir mayúsculas ni acentos), por tipo (la especie debe tener todos los tipos elegidos) y por región de origen, que se combinan entre sí; hay dos vistas, **Tarjetas** y **Lista**. Al pulsar una entrada (o Enter) se abre su ficha, con **Volver** que conserva filtros, búsqueda, numeración y vista: sprite, nombre con un botón para **copiar el nombre** (especie y, si la tiene, « · forma» de la forma mostrada), tipos, descripción del juego, región de origen, número nacional y el número en cada Pokédex regional del juego que la incluye, **selector de nivel** (deslizador y número, de 1 a 100, que empieza en 50 y se conserva entre fichas) con las estadísticas base y el mínimo y máximo de cada una a ese nivel, calculados como en Combate, **selector de forma** cuando la especie tiene varias (megaevoluciones, formas regionales…) que cambia sprite, nombre de la forma, tipos, estadísticas, rangos, miembro resaltado de la familia y recomendación sin cambiar la dirección ni el historial (la descripción y cómo conseguirla son los de la especie), sus **debilidades y fortalezas** según los tipos de la forma mostrada (los mismos grupos que en Combate: ×4 y ×2 como debilidades; ×0,5, ×0,25 y ×0 como fortalezas) que, junto con las estadísticas, forman una columna en la misma fila que el recuadro de datos y descripción en pantallas anchas (por debajo de 800 px todo se apila en una sola columna: datos, estadísticas, debilidades y fortalezas, familia, cómo conseguirla y recomendación), su **familia evolutiva** (por etapas, con la especie resaltada, cada miembro presente en el Pokédex del juego pulsable para abrir su ficha y, bajo cada evolución, cómo evoluciona su preevolución: nivel, objeto, intercambio, amistad de día o de noche, movimiento conocido, lugar, versión y demás métodos; si un miembro se alcanza de varias formas, las lista todas; un método sin texto propio se muestra como «Condición especial») y **cómo conseguirla en esa versión** (ambas secciones comparten fila en pantallas anchas y se apilan por debajo de 800 px): lugares y niveles de los encuentros salvajes, regalos o encuentros estáticos e intercambios dentro del juego, cría, evolución (de qué especie), «Intercambio desde Pokémon Y» cuando solo está en la otra versión, «Solo por evento» o «No se puede conseguir». También una **recomendación** (rol, naturaleza, reparto de EVs y hasta cuatro movimientos que aprende en ese juego), siempre indicada como sugerencia automática. Nunca modifica la partida. |
+| **Pokédex** | Pestaña de solo lectura con las especies del juego de la partida abierta. Se ordena por el Pokédex regional principal del juego (Teselia en Negro/Blanco y Negro 2/Blanco 2, Kalos Central en X/Y, Hoenn en Rubí Omega/Zafiro Alfa, Alola en Sol/Luna y Ultrasol/Ultraluna) o por el nacional con un selector (ver [Pokédex nacional y regional](#pokédex-nacional-y-regional)). Cada entrada muestra su número, sprite, nombre, iconos de tipo y un resumen de cómo conseguirla (salvaje, regalo, intercambio, cría, evolución, exclusivo de versión, solo evento o no disponible). Filtros por nombre (sin distinguir mayúsculas ni acentos), por tipo (la especie debe tener todos los tipos elegidos) y por región de origen, que se combinan entre sí; hay dos vistas, **Tarjetas** y **Lista**. Al pulsar una entrada (o Enter) se abre su ficha, con **Volver** que conserva filtros, búsqueda, numeración y vista: sprite, nombre con un botón para **copiar el nombre** (especie y, si la tiene, « · forma» de la forma mostrada), tipos, descripción del juego, región de origen, número nacional y el número en cada Pokédex regional del juego que la incluye, **selector de nivel** (deslizador y número, de 1 a 100, que empieza en 50 y se conserva entre fichas) con las estadísticas base y el mínimo y máximo de cada una a ese nivel, calculados como en Combate, **selector de forma** cuando la especie tiene varias (megaevoluciones, formas regionales…) que cambia sprite, nombre de la forma, tipos, estadísticas, rangos, miembro resaltado de la familia y recomendación sin cambiar la dirección ni el historial (la descripción y cómo conseguirla son los de la especie), sus **debilidades y fortalezas** según los tipos de la forma mostrada (los mismos grupos que en Combate: ×4 y ×2 como debilidades; ×0,5, ×0,25 y ×0 como fortalezas) que, junto con las estadísticas, forman una columna en la misma fila que el recuadro de datos y descripción en pantallas anchas (por debajo de 800 px todo se apila en una sola columna: datos, estadísticas, debilidades y fortalezas, familia, cómo conseguirla y recomendación), su **familia evolutiva** (por etapas, con la especie resaltada, cada miembro presente en el Pokédex del juego pulsable para abrir su ficha y, bajo cada evolución, cómo evoluciona su preevolución: nivel, objeto, intercambio, amistad de día o de noche, movimiento conocido, lugar, versión y demás métodos; si un miembro se alcanza de varias formas, las lista todas; un método sin texto propio se muestra como «Condición especial») y **cómo conseguirla en esa versión** (ambas secciones comparten fila en pantallas anchas y se apilan por debajo de 800 px): lugares y niveles de los encuentros salvajes, regalos o encuentros estáticos e intercambios dentro del juego, cría, evolución (de qué especie), «Intercambio desde Pokémon Y» cuando solo está en la otra versión, «Solo por evento» o «No se puede conseguir». También una **recomendación** (rol, naturaleza, reparto de EVs y hasta cuatro movimientos que aprende en ese juego), siempre indicada como sugerencia automática. Nunca modifica la partida. |
 | **Entrenador** | Nombre, género, ID e ID secreto, dinero y tiempo jugado. |
 | **Mochila** | Edición por bolsillos con icono y nombre de cada objeto, con filtro por nombre (sin distinguir mayúsculas ni acentos); solo admite los objetos válidos de cada bolsillo y respeta las cantidades máximas. |
 | **Ayuda contextual** | Cada Pokémon, movimiento, objeto y habilidad enlaza a su ficha de [Dittobase](https://www.dittobase.com) para el juego de la partida abierta. Además, al pasar el ratón por el nombre de un movimiento, objeto o habilidad aparece su descripción del juego (en el idioma activo) como tooltip; el enlace de Dittobase conserva su URL y su tooltip empieza por esa descripción. |
@@ -49,9 +51,10 @@ Funciona en Windows, macOS y Linux.
 
 ## Juegos compatibles
 
-Poke Manager recorre la tarjeta SD emulada de Azahar y abre cualquier partida que PKHeX reconozca,
-sin una lista fija de títulos. Esto cubre:
+Poke Manager recorre la tarjeta SD emulada de Azahar y las carpetas de partidas de melonDS, y abre
+cualquier partida que PKHeX reconozca, sin una lista fija de títulos. Esto cubre:
 
+- Pokémon Negro / Blanco y Negro 2 / Blanco 2 (melonDS)
 - Pokémon X / Y
 - Pokémon Rubí Omega / Zafiro Alfa
 - Pokémon Sol / Luna
@@ -63,7 +66,34 @@ sin una lista fija de títulos. Esto cubre:
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
 - [bun](https://bun.sh), solo para compilar la interfaz web
-- [Azahar](https://azahar-emu.org) con al menos una partida guardada dentro del juego
+- [Azahar](https://azahar-emu.org) o [melonDS](https://melonds.kuribo64.net) con al menos una partida
+  guardada dentro del juego
+
+## melonDS
+
+melonDS no tiene una carpeta de partidas propia: guarda cada partida como `<nombre de la ROM>.sav`
+junto a la ROM, o en la carpeta del ajuste **Save file path** si está configurado. Poke Manager lee la
+configuración de melonDS (`melonDS.toml` en 1.0 o superior, `melonDS.ini` en 0.9.x) y busca archivos
+`.sav` en:
+
+1. La carpeta de **Save file path**, si está configurada (melonDS no guarda en ningún otro sitio).
+2. Si no, la última carpeta de ROMs abierta y las carpetas de las ROMs recientes.
+3. Las carpetas que indiques con `--melonds-saves` (o la variable `POKE_MANAGER_MELONDS_SAVES`).
+
+La configuración se busca en `<carpeta de melonDS>/portable/` (modo portable), en `%APPDATA%\melonDS`
+(Windows), `~/Library/Preferences/melonDS` (macOS) o `~/.config/melonDS` (Linux, también Flatpak).
+Se puede forzar con `--melonds-config <dir>` o `POKE_MANAGER_MELONDS_CONFIG`.
+
+Para cada partida de melonDS:
+
+- El id es un hash de 16 dígitos de la ruta del `.sav`. Si mueves el archivo, la partida tiene otro id y
+  sus backups anteriores quedan con el id antiguo.
+- Los backups copian solo el `.sav` (no la carpeta, que también tiene ROMs) y restaurar solo
+  reemplaza ese archivo.
+- Guardar y restaurar se rechazan mientras melonDS está abierto, porque melonDS tiene la partida en
+  memoria y la reescribe al guardar dentro del juego.
+- Los guardados de las instancias extra de melonDS (`juego.sav.2`…) se ignoran.
+- Los intercambios (`trade`) son solo para Azahar.
 
 ## Inicio rápido
 
@@ -164,13 +194,13 @@ poke-manager trade [juego] [--source main|empty|backup:<id>] [--rom ruta] [--por
 | --- | --- |
 | `serve` | Arranca el editor web. Con `--dev` (solo desde el repositorio) arranca también Vite con recarga en caliente; ver [Desarrollo](#desarrollo). |
 | `games` | Lista las partidas detectadas, con entrenador, tiempo jugado y ruta. |
-| `doctor` | Muestra las rutas de Azahar detectadas y el ROM asociado a cada partida. |
+| `doctor` | Muestra las rutas de Azahar y melonDS detectadas, el ROM asociado a cada partida de Azahar y las partidas de melonDS. |
 | `backup create` | Copia la partida tal como está en disco. |
 | `backup restore` | Restaura un backup; antes guarda el estado actual como otro backup. |
 | `backup prune` | Borra backups automáticos antiguos. Los manuales y los importados nunca se borran. |
 | `trade` | Lanza dos instancias de Azahar para intercambiar. |
 
-`[juego]` acepta el id de título, la versión (`US`, `AS`, `X`…) o parte del nombre. Si solo hay una
+`[juego]` acepta el id, la versión (`US`, `AS`, `X`, `B2`, `W2`…) o parte del nombre. Si solo hay una
 partida, se puede omitir.
 
 ### Opciones globales
@@ -179,6 +209,9 @@ partida, se puede omitir.
 | --- | --- |
 | `--azahar-user <dir>` | Carpeta de datos de Azahar. Por defecto se detecta. |
 | `--azahar-exe <ruta>` | Ejecutable de Azahar. Por defecto se detecta. |
+| `--melonds-config <dir>` | Carpeta de configuración de melonDS (donde está `melonDS.toml`). Por defecto se detecta. |
+| `--melonds-saves <dirs>` | Carpetas extra con partidas `.sav` de melonDS, separadas por `;` en Windows y `:` en el resto. |
+| `--melonds-exe <ruta>` | Ejecutable de melonDS. Opcional; solo se muestra en `doctor`. |
 | `--data <dir>` | Carpeta de datos de Poke Manager (backups y caché). |
 | `--lang <es\|en>` | Idioma de la ayuda, las salidas y los errores del CLI, y de los nombres del juego. Solo admite `es` y `en`; cualquier otro valor usa `es`. Por defecto `es`. |
 
@@ -261,9 +294,9 @@ Si arrancas con `--port`, cambia el puerto de la URL.
 
 | Herramienta | Qué hace |
 | --- | --- |
-| `list_games` | Partidas encontradas en Azahar, con `open`, `dirty` (cambios sin guardar) y número de backups. |
+| `list_games` | Partidas encontradas en Azahar y melonDS (cada una con su `emulator`), con `open`, `dirty` (cambios sin guardar) y número de backups. |
 | `open_game` | Abre (selecciona) una partida; si ya estaba abierta la reutiliza, salvo con `reload`. |
-| `azahar_status` | Si Azahar está instalado y abierto, su ejecutable y carpetas (lo mismo que `GET /api/status`). |
+| `azahar_status` | Si Azahar y melonDS están instalados y abiertos, sus ejecutables y carpetas (lo mismo que `GET /api/status`). |
 | `list_boxes`, `get_box`, `get_party`, `get_pokemon` | Cajas, contenido de una caja, equipo y detalle de un Pokémon. |
 | `move_pokemon`, `clone_pokemon`, `delete_pokemon` | Mueve (o intercambia si el destino está ocupado), clona o libera, entre cajas y equipo. |
 | `export_pokemon`, `import_pokemon` | Exporta un Pokémon a `.pk*` en base64 e importa uno en un hueco. |
@@ -273,7 +306,7 @@ Si arrancas con `--port`, cambia el puerto de la URL.
 
 Los huecos se indican con `kind` (`box` o `party`), `box` y `slot`, empezando en 0. Las herramientas no
 abren partidas por su cuenta: sin `open_game` responden con el error «La partida no está abierta». Los
-cambios quedan en memoria hasta `save_game`, que se niega mientras Azahar está abierto salvo con
+cambios quedan en memoria hasta `save_game`, que se niega mientras el emulador de la partida está abierto salvo con
 `force: true`; `restore_backup` hace lo mismo, crea antes un backup de seguridad y cierra la partida
 abierta. Los errores llegan como errores de herramienta MCP, en el idioma activo del servidor.
 
@@ -282,7 +315,7 @@ abierta. Los errores llegan como errores de herramienta MCP, en el idioma activo
 - **Nada se escribe hasta que lo pides.** Las ediciones quedan en memoria hasta "Guardar partida".
 - **Backup antes de cada escritura.** Guardar, restaurar e iniciar un intercambio crean antes una
   copia del estado en disco.
-- **Protección frente a sobrescrituras.** Guardar se rechaza si Azahar está abierto o si el archivo
+- **Protección frente a sobrescrituras.** Guardar se rechaza si el emulador de la partida (Azahar o melonDS) está abierto o si el archivo
   cambió en disco desde que se abrió. Se puede forzar de forma explícita.
 - **Escritura atómica.** El archivo se escribe aparte y se sustituye al final.
 - **Servidor solo local.** Escucha en `127.0.0.1` y rechaza peticiones de otros orígenes.
@@ -326,7 +359,7 @@ Los datos de la aplicación se guardan en:
 ```
 poke-manager/
 ├── src/
-│   ├── PokeManager.Core/      Librería: Azahar, PKHeX, backups e intercambios
+│   ├── PokeManager.Core/      Librería: emuladores (Azahar, melonDS), PKHeX, backups e intercambios
 │   ├── PokeManager.Server/    API HTTP (ASP.NET Core), servidor MCP y caché de sprites
 │   └── PokeManager.Cli/       Ejecutable `poke-manager`
 ├── web/                       Interfaz (React, Vite, TypeScript)
@@ -359,7 +392,7 @@ dotnet run --project src/PokeManager.Cli -- serve --no-browser   # API en el pue
 cd web && bun run dev                                            # Interfaz con recarga en caliente
 ```
 
-Los tests generan sus propias partidas y un directorio de Azahar temporal; nunca tocan una
+Los tests generan sus propias partidas y directorios de Azahar y melonDS temporales; nunca tocan una
 instalación real.
 
 ## Licencia
@@ -371,7 +404,8 @@ PKHeX.Core, de la que depende.
 
 - [PKHeX](https://github.com/kwsch/PKHeX), de Kaphotics y colaboradores, aporta toda la lectura y
   escritura de partidas.
-- [Azahar](https://azahar-emu.org) es el emulador al que da soporte esta herramienta.
+- [Azahar](https://azahar-emu.org) y [melonDS](https://melonds.kuribo64.net) son los emuladores a los
+  que da soporte esta herramienta.
 - Los sprites proceden de [Pokémon Showdown](https://pokemonshowdown.com) y de
   [PokeAPI](https://github.com/PokeAPI/sprites).
 - Los enlaces de ayuda apuntan a [Dittobase](https://www.dittobase.com).

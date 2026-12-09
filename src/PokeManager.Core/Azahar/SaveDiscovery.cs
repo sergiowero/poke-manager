@@ -3,7 +3,7 @@ using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Azahar;
 
-/// <summary>A Pokémon save found inside Azahar's emulated SD card.</summary>
+/// <summary>A Pokémon save found in an emulator's files (Azahar's emulated SD card or a melonDS save folder).</summary>
 public sealed record GameEntry(
     string Id,
     string TitleId,
@@ -18,7 +18,8 @@ public sealed record GameEntry(
     string PlayTime,
     DateTime LastModified,
     bool Valid = true,
-    string? Problem = null);
+    string? Problem = null,
+    string Emulator = Emulators.EmulatorIds.Azahar);
 
 public static class SaveDiscovery
 {
@@ -38,9 +39,12 @@ public static class SaveDiscovery
         return result;
     }
 
-    public static GameEntry? FindGame(AzaharInstall install, string idOrName, string language = GameStringsProvider.DefaultLanguage)
+    public static GameEntry? FindGame(AzaharInstall install, string idOrName, string language = GameStringsProvider.DefaultLanguage) =>
+        Match(FindGames(install, language), idOrName);
+
+    /// <summary>The game whose id, title id (or its end), version or name matches, in that order of preference.</summary>
+    public static GameEntry? Match(IReadOnlyList<GameEntry> games, string idOrName)
     {
-        var games = FindGames(install, language);
         return games.FirstOrDefault(g => g.Id.Equals(idOrName, StringComparison.OrdinalIgnoreCase))
             ?? games.FirstOrDefault(g => g.TitleId.EndsWith(idOrName, StringComparison.OrdinalIgnoreCase))
             ?? games.FirstOrDefault(g => g.Version.Equals(idOrName, StringComparison.OrdinalIgnoreCase))

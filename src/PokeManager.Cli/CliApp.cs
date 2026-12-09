@@ -3,6 +3,8 @@ using PokeManager.Core;
 using PokeManager.Core.Azahar;
 using PokeManager.Core.Backups;
 using PokeManager.Core.Dev;
+using PokeManager.Core.Emulators;
+using PokeManager.Core.MelonDs;
 using PokeManager.Core.Localization;
 using PokeManager.Core.Saves;
 using PokeManager.Core.Trade;
@@ -59,7 +61,12 @@ public static class CliApp
                 args.Option("azahar-user"),
                 args.Option("azahar-exe"),
                 language,
-                explicitLanguage);
+                explicitLanguage)
+            {
+                MelonDsConfigDir = args.Option("melonds-config"),
+                MelonDsExecutable = args.Option("melonds-exe"),
+                MelonDsSaveDirs = SplitDirs(args.Option("melonds-saves")),
+            };
             args.Option("lang");
 
             return command switch
@@ -86,6 +93,10 @@ public static class CliApp
         }
     }
 
+    /// <summary>A list of folders in one option, separated like PATH (<c>;</c> on Windows, <c>:</c> elsewhere).</summary>
+    private static IReadOnlyList<string> SplitDirs(string? value) =>
+        value?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+
     private static async Task<int> ServeAsync(Arguments args, CliContext context)
     {
         var port = args.IntOption("port", 5177);
@@ -108,7 +119,7 @@ public static class CliApp
     private static int Games(Arguments args, CliContext context)
     {
         args.EnsureConsumed();
-        var games = SaveDiscovery.FindGames(context.RequireInstall(), context.Language);
+        var games = context.RequireGames();
         if (games.Count == 0)
         {
             Console.WriteLine(context.T("cli.games.none"));
@@ -125,6 +136,7 @@ public static class CliApp
             else
                 Console.WriteLine(context.T("cli.games.warning", game.Problem));
             Console.WriteLine(context.T("cli.games.saved", game.LastModified));
+            Console.WriteLine(context.T("cli.games.emulator", EmulatorIds.DisplayName(game.Emulator)));
             Console.WriteLine(context.T("cli.games.file", game.SavePath));
         }
         return 0;
@@ -134,11 +146,35 @@ public static class CliApp
     {
         args.EnsureConsumed();
         var install = context.Locate();
+        var melon = context.Catalog.LocateMelonDs();
         if (install is null)
-        {
             Console.WriteLine(context.T("cli.doctor.notFound"));
-            return 1;
-        }
+        else
+            DoctorAzahar(install, context);
+        Console.WriteLine();
+        if (melon is null)
+            Console.WriteLine(context.T("cli.doctor.melonDsNotFound"));
+        else
+            DoctorMelonDs(melon, context);
+        return install is null && melon is null ? 1 : 0;
+    }
+
+    private static void DoctorMelonDs(MelonDsInstall melon, CliContext context)
+    {
+        Console.WriteLine(context.T("cli.doctor.melonDs"));
+        Console.WriteLine(context.T("cli.doctor.config", melon.ConfigFile ?? context.T("cli.doctor.none"), ""));
+        Console.WriteLine(context.T("cli.doctor.exe", melon.Executable ?? context.T("cli.doctor.melonDsExeMissing")));
+        Console.WriteLine(context.T("cli.doctor.saveDirs", melon.SaveDirs.Count == 0 ? context.T("cli.doctor.none") : string.Join(", ", melon.SaveDirs)));
+        Console.WriteLine(context.T("cli.doctor.melonDsRunning", context.T(context.Catalog.IsMelonDsRunning() ? "cli.doctor.yes" : "cli.doctor.no")));
+        var games = MelonDsSaveDiscovery.FindGames(melon, context.Language);
+        Console.WriteLine(context.T("cli.doctor.gamesCount", games.Count));
+        foreach (var game in games)
+            Console.WriteLine(context.T("cli.doctor.melonDsGame", game.GameName,
+                game.Valid ? game.TrainerName : context.T("cli.doctor.noValidSave"), game.SavePath));
+    }
+
+    private static void DoctorAzahar(AzaharInstall install, CliContext context)
+    {
         Console.WriteLine(context.T("cli.doctor.userDir", install.UserDir));
         Console.WriteLine(context.T("cli.doctor.config", install.ConfigFile, File.Exists(install.ConfigFile) ? "" : context.T("cli.doctor.configMissing")));
         Console.WriteLine(context.T("cli.doctor.sd", install.SdmcDir));
@@ -154,7 +190,6 @@ public static class CliApp
             Console.WriteLine(context.T("cli.doctor.game", game.GameName,
                 game.Valid ? game.TrainerName : context.T("cli.doctor.noValidSave"),
                 RomFinder.Find(install, game.TitleId) ?? context.T("cli.doctor.romMissing")));
-        return 0;
     }
 
     private static int Backup(Arguments args, CliContext context)
@@ -193,9 +228,10 @@ public static class CliApp
                 var force = args.Flag("force");
                 args.EnsureConsumed();
                 var manifest = backups.Get(id);
-                if (!force && AzaharInstall.IsRunning())
-                    throw new BackupException("cli.backup.restoreAzahar");
-                var safety = backups.Restore(id, context.RequireGame(manifest.TitleId));
+                var target = context.RequireGame(manifest.TitleId);
+                if (!force && context.Catalog.IsRunning(target))
+                    throw new BackupException(target.Emulator == EmulatorIds.MelonDs ? "cli.backup.restoreMelonDs" : "cli.backup.restoreAzahar");
+                var safety = backups.Restore(id, target);
                 Console.WriteLine(context.T("cli.backup.restored", manifest.Id, manifest.GameName, manifest.PlayTime));
                 Console.WriteLine(context.T("cli.backup.previousState", safety.Id));
                 return 0;
@@ -256,23 +292,48 @@ public static class CliApp
 
 public sealed record CliContext(AppPaths Paths, string? AzaharUserDir, string? AzaharExecutable, string Language, bool ExplicitLanguage = false)
 {
+    public string? MelonDsConfigDir { get; init; }
+    public string? MelonDsExecutable { get; init; }
+    public IReadOnlyList<string> MelonDsSaveDirs { get; init; } = [];
+
     /// <summary>A catalog text in the CLI language.</summary>
     public string T(string key, params object?[] args) => Texts.Get(key, Language, args);
+
+    public EmulatorCatalog Catalog => new(new EmulatorOptions
+    {
+        AzaharUserDir = AzaharUserDir,
+        AzaharExecutable = AzaharExecutable,
+        MelonDsConfigDir = MelonDsConfigDir,
+        MelonDsExecutable = MelonDsExecutable,
+        MelonDsSaveDirs = MelonDsSaveDirs,
+    });
 
     public AzaharInstall? Locate() => AzaharInstall.Locate(AzaharUserDir, AzaharExecutable);
 
     public AzaharInstall RequireInstall() =>
         Locate() ?? throw new SaveSessionException("cli.azaharNotFound");
 
-    /// <summary>Resolves a game by name; with no name there must be exactly one save.</summary>
-    public GameEntry RequireGame(string? name)
+    /// <summary>The saves of every emulator found (Azahar and melonDS); fails when neither is found.</summary>
+    public IReadOnlyList<GameEntry> RequireGames()
     {
-        var install = RequireInstall();
+        var backends = Catalog.Backends();
+        if (backends.Count == 0)
+            throw new SaveSessionException("cli.emulatorNotFound");
+        return [.. backends.SelectMany(b => b.FindGames(Language))];
+    }
+
+    /// <summary>Resolves a game of any emulator by name; with no name there must be exactly one save.</summary>
+    public GameEntry RequireGame(string? name) => Pick(RequireGames(), name);
+
+    /// <summary>Like <see cref="RequireGame"/>, among Azahar's saves only (trades need Azahar).</summary>
+    public GameEntry RequireAzaharGame(string? name) => Pick(SaveDiscovery.FindGames(RequireInstall(), Language), name);
+
+    private static GameEntry Pick(IReadOnlyList<GameEntry> games, string? name)
+    {
         if (name is not null)
-            return SaveDiscovery.FindGame(install, name, Language)
+            return SaveDiscovery.Match(games, name)
                 ?? throw new SaveSessionException("cli.gameNoMatch", name);
 
-        var games = SaveDiscovery.FindGames(install, Language);
         return games.Count switch
         {
             0 => throw new SaveSessionException("cli.noGames"),

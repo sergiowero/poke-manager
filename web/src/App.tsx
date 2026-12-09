@@ -212,6 +212,9 @@ function AppScreen({ start }: { start: AppStart }) {
       {status.data?.azaharRunning && (
         <div className="banner banner-warn"><Icon name="alert" size={18} /><span>{t("app.azaharOpen")}</span></div>
       )}
+      {status.data?.melonDsRunning && (
+        <div className="banner banner-warn"><Icon name="alert" size={18} /><span>{t("app.melonDsOpen")}</span></div>
+      )}
       <NoticeBanner kind="error" message={error} onDismiss={clearMessages}>
         {canForce && <button type="button" onClick={() => void save(true)}><Icon name="save" />{t("app.saveAnyway")}</button>}
       </NoticeBanner>
