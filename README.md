@@ -21,6 +21,7 @@ Funciona en Windows, macOS y Linux.
 - [Pokédex nacional y regional](#pokédex-nacional-y-regional)
 - [Línea de comandos](#línea-de-comandos)
 - [Intercambios contigo mismo](#intercambios-contigo-mismo)
+- [Servidor MCP](#servidor-mcp)
 - [Seguridad de tus partidas](#seguridad-de-tus-partidas)
 - [Limitaciones conocidas](#limitaciones-conocidas)
 - [Arquitectura](#arquitectura)
@@ -236,6 +237,46 @@ Reglas:
 La API lo expone como `GET /api/backups/{id}/export` (`application/zip`) y
 `POST /api/backups/import?titleId=<juego>&label=<nombre>` con el `.zip` como cuerpo de la petición.
 
+## Servidor MCP
+
+`serve` expone también un servidor [MCP](https://modelcontextprotocol.io) en `http://localhost:5177/mcp`
+(transporte *streamable HTTP*, en el mismo puerto que la web), para que un asistente de IA gestione tus
+partidas. Comparte las partidas abiertas con la web: lo que haga la IA se ve en la interfaz sin reabrir
+la partida, y al revés. Igual que la API, solo escucha en `localhost` y rechaza peticiones con un
+`Origin` de otro sitio.
+
+Para registrarlo en un cliente MCP, arranca `poke-manager serve` y añade la URL. Por ejemplo, en Claude Code:
+
+```bash
+claude mcp add --transport http poke-manager http://localhost:5177/mcp
+```
+
+O en la configuración JSON de clientes que admiten servidores HTTP:
+
+```json
+{ "mcpServers": { "poke-manager": { "type": "http", "url": "http://localhost:5177/mcp" } } }
+```
+
+Si arrancas con `--port`, cambia el puerto de la URL.
+
+| Herramienta | Qué hace |
+| --- | --- |
+| `list_games` | Partidas encontradas en Azahar, con `open`, `dirty` (cambios sin guardar) y número de backups. |
+| `open_game` | Abre (selecciona) una partida; si ya estaba abierta la reutiliza, salvo con `reload`. |
+| `azahar_status` | Si Azahar está instalado y abierto, su ejecutable y carpetas (lo mismo que `GET /api/status`). |
+| `list_boxes`, `get_box`, `get_party`, `get_pokemon` | Cajas, contenido de una caja, equipo y detalle de un Pokémon. |
+| `move_pokemon`, `clone_pokemon`, `delete_pokemon` | Mueve (o intercambia si el destino está ocupado), clona o libera, entre cajas y equipo. |
+| `export_pokemon`, `import_pokemon` | Exporta un Pokémon a `.pk*` en base64 e importa uno en un hueco. |
+| `get_recommended_build`, `equip_recommended_build` | Build recomendada (rol, naturaleza, EVs y hasta 4 movimientos, la misma de la Pokédex) de un Pokémon o especie, y aplicarla a un Pokémon. |
+| `create_backup`, `list_backups`, `export_backup`, `import_backup`, `restore_backup`, `delete_backup` | Backups: crear (manual, con etiqueta), listar, exportar/importar el `.zip` en base64, restaurar y borrar. |
+| `save_game`, `discard_changes` | Guarda la partida en disco (con backup previo) o descarta los cambios recargándola. |
+
+Los huecos se indican con `kind` (`box` o `party`), `box` y `slot`, empezando en 0. Las herramientas no
+abren partidas por su cuenta: sin `open_game` responden con el error «La partida no está abierta». Los
+cambios quedan en memoria hasta `save_game`, que se niega mientras Azahar está abierto salvo con
+`force: true`; `restore_backup` hace lo mismo, crea antes un backup de seguridad y cierra la partida
+abierta. Los errores llegan como errores de herramienta MCP, en el idioma activo del servidor.
+
 ## Seguridad de tus partidas
 
 - **Nada se escribe hasta que lo pides.** Las ediciones quedan en memoria hasta "Guardar partida".
@@ -286,7 +327,7 @@ Los datos de la aplicación se guardan en:
 poke-manager/
 ├── src/
 │   ├── PokeManager.Core/      Librería: Azahar, PKHeX, backups e intercambios
-│   ├── PokeManager.Server/    API HTTP (ASP.NET Core) y caché de sprites
+│   ├── PokeManager.Server/    API HTTP (ASP.NET Core), servidor MCP y caché de sprites
 │   └── PokeManager.Cli/       Ejecutable `poke-manager`
 ├── web/                       Interfaz (React, Vite, TypeScript)
 └── tests/
