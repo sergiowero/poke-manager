@@ -25,6 +25,8 @@ public sealed class ServerOptions
     public string? WebRoot { get; init; }
     /// <summary>Lets tests replace sprite downloads.</summary>
     public HttpMessageHandler? SpriteHttpHandler { get; init; }
+    /// <summary>Lets tests decide whether Azahar counts as running; null looks for its process.</summary>
+    public Func<bool>? AzaharRunning { get; init; }
 }
 
 /// <summary>An error about a missing resource: the API answers 404.</summary>
@@ -122,6 +124,9 @@ public sealed class AzaharLocator(ServerOptions options)
 
     public AzaharInstall Require() =>
         Locate() ?? throw new SaveSessionException("server.azaharNotFound");
+
+    /// <summary>True while the emulator runs, when writing or restoring a save is unsafe.</summary>
+    public bool IsRunning() => options.AzaharRunning?.Invoke() ?? AzaharInstall.IsRunning();
 }
 
 /// <summary>Opened saves, one per game. The session id is the game id.</summary>

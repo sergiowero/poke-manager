@@ -42,7 +42,7 @@ public static class Api
         {
             var install = locator.Locate();
             return new StatusDto(install is not null, install?.UserDir, install?.SdmcDir, install?.Executable,
-                AzaharInstall.IsRunning(), options.Paths.DataDir, language.Active);
+                locator.IsRunning(), options.Paths.DataDir, language.Active);
         });
 
         // Changes the language of the whole server; open games switch their names without losing unsaved changes.
@@ -96,10 +96,10 @@ public static class Api
         save.MapGet("/boxes/{box:int}", (string id, int box, SessionStore s) => Session(s, id).GetBox(box));
         save.MapGet("/party", (string id, SessionStore s) => Session(s, id).GetParty());
 
-        save.MapPost("/write", (string id, WriteRequest? request, SessionStore s, BackupService backups) =>
+        save.MapPost("/write", (string id, WriteRequest? request, SessionStore s, BackupService backups, AzaharLocator locator) =>
         {
             var session = Session(s, id);
-            var backup = session.WriteToDisk(backups, request?.Force ?? false);
+            var backup = session.WriteToDisk(backups, request?.Force ?? false, locator.IsRunning);
             return new WriteResponse(session.GetInfo(), backup);
         });
 
@@ -202,7 +202,7 @@ public static class Api
             BackupService backups, SessionStore sessions, LanguageSettings language) =>
         {
             var manifest = backups.Get(backupId);
-            if (request?.Force != true && AzaharInstall.IsRunning())
+            if (request?.Force != true && locator.IsRunning())
                 throw new BackupException("backup.azaharOpenRestore");
             var game = RequireGame(locator, language, manifest.TitleId);
             var safety = backups.Restore(backupId, game);
