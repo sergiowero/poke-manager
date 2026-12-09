@@ -358,14 +358,15 @@ public sealed partial class SaveSession
     /// <summary>
     /// Writes the save back to its file. A backup is taken first when a backup service and a game are available.
     /// Refuses when Azahar is running or the file changed underneath, unless <paramref name="force"/> is set.
+    /// <paramref name="azaharRunning"/> replaces the process check (null looks for the Azahar process).
     /// </summary>
-    public BackupManifest? WriteToDisk(BackupService? backups, bool force = false)
+    public BackupManifest? WriteToDisk(BackupService? backups, bool force = false, Func<bool>? azaharRunning = null)
     {
         lock (_sync)
         {
             if (!force)
             {
-                if (AzaharInstall.IsRunning())
+                if (azaharRunning?.Invoke() ?? AzaharInstall.IsRunning())
                     throw Fail("write.azaharOpen");
                 if (HasChangedOnDisk())
                     throw Fail("write.changedOnDisk");

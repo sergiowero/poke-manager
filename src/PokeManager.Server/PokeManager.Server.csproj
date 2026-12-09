@@ -14,4 +14,8 @@
     <ProjectReference Include="..\PokeManager.Core\PokeManager.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+  </ItemGroup>
+
 </Project>

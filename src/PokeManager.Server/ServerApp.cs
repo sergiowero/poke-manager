@@ -9,7 +9,7 @@ namespace PokeManager.Server;
 
 public static class ServerApp
 {
-    /// <summary>Builds the local web server: JSON API under /api plus the web UI when it has been built.</summary>
+    /// <summary>Builds the local web server: JSON API under /api, the MCP endpoint at /mcp and the web UI when it has been built.</summary>
     public static WebApplication Build(ServerOptions options)
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -23,6 +23,7 @@ public static class ServerApp
         builder.Services.AddSingleton<SessionStore>();
         builder.Services.AddSingleton<SpriteCache>();
         builder.Services.AddSingleton<BackupService>();
+        McpEndpoint.AddServices(builder.Services);
 
         var app = builder.Build();
         var language = app.Services.GetRequiredService<LanguageSettings>();
@@ -56,6 +57,7 @@ public static class ServerApp
         });
 
         Api.Map(app);
+        McpEndpoint.Map(app);
 
         if (options.WebRoot is { } webRoot && File.Exists(Path.Combine(webRoot, "index.html")))
         {
