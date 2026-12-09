@@ -126,7 +126,7 @@ export function PokemonEditor({ saveId, meta, loc, tab, onTabChange, onChanged, 
     <section className="panel editor">
       <header className={`editor-header ${haloClass(pk.types)}`.trim()}>
         <PokedexLink species={summary.species} name={summary.speciesName} saveId={saveId} enabled={!summary.isEgg} onOpen={onOpenPokedex}>
-          <PokemonSprite spriteKey={summary.spriteKey} label={summary.speciesName} size={96} hd />
+          <PokemonSprite spriteKey={summary.spriteKey} label={summary.speciesName} size={96} />
         </PokedexLink>
         <div className="editor-title">
           <h2>
