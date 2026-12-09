@@ -7,7 +7,19 @@ using PokeManager.Core.Saves;
 
 namespace PokeManager.Server;
 
-public sealed record StatusDto(bool AzaharFound, string? UserDir, string? SdmcDir, string? Executable, bool AzaharRunning, string DataDir, string Language);
+public sealed record StatusDto(
+    bool AzaharFound, string? UserDir, string? SdmcDir, string? Executable, bool AzaharRunning, string DataDir, string Language,
+    bool MelonDsFound = false, string? MelonDsConfigFile = null, IReadOnlyList<string>? MelonDsSaveDirs = null, bool MelonDsRunning = false)
+{
+    public static StatusDto Build(EmulatorLocator locator, ServerOptions options, string language)
+    {
+        var install = locator.Locate();
+        var melon = locator.LocateMelonDs();
+        return new StatusDto(install is not null, install?.UserDir, install?.SdmcDir, install?.Executable,
+            locator.Catalog.IsAzaharRunning(), options.Paths.DataDir, language,
+            melon is not null, melon?.ConfigFile, melon?.SaveDirs ?? [], locator.Catalog.IsMelonDsRunning());
+    }
+}
 
 public sealed record LanguageRequest(string? Language);
 
@@ -38,12 +50,8 @@ public static class Api
     {
         var api = app.MapGroup("/api");
 
-        api.MapGet("/status", (AzaharLocator locator, ServerOptions options, LanguageSettings language) =>
-        {
-            var install = locator.Locate();
-            return new StatusDto(install is not null, install?.UserDir, install?.SdmcDir, install?.Executable,
-                locator.IsRunning(), options.Paths.DataDir, language.Active);
-        });
+        api.MapGet("/status", (EmulatorLocator locator, ServerOptions options, LanguageSettings language) =>
+            StatusDto.Build(locator, options, language.Active));
 
         // Changes the language of the whole server; open games switch their names without losing unsaved changes.
         api.MapPut("/language", (LanguageRequest? request, LanguageSettings language, SessionStore sessions) =>
@@ -53,12 +61,9 @@ public static class Api
             return new LanguageDto(active);
         });
 
-        api.MapGet("/games", (AzaharLocator locator, SessionStore sessions, BackupService backups, LanguageSettings language) =>
+        api.MapGet("/games", (EmulatorLocator locator, SessionStore sessions, BackupService backups, LanguageSettings language) =>
         {
-            var install = locator.Locate();
-            if (install is null)
-                return [];
-            return SaveDiscovery.FindGames(install, language.Active)
+            return locator.Catalog.FindGames(language.Active)
                 .Select(g =>
                 {
                     var session = sessions.Find(g.Id);
@@ -96,10 +101,10 @@ public static class Api
         save.MapGet("/boxes/{box:int}", (string id, int box, SessionStore s) => Session(s, id).GetBox(box));
         save.MapGet("/party", (string id, SessionStore s) => Session(s, id).GetParty());
 
-        save.MapPost("/write", (string id, WriteRequest? request, SessionStore s, BackupService backups, AzaharLocator locator) =>
+        save.MapPost("/write", (string id, WriteRequest? request, SessionStore s, BackupService backups, EmulatorLocator locator) =>
         {
             var session = Session(s, id);
-            var backup = session.WriteToDisk(backups, request?.Force ?? false, locator.IsRunning);
+            var backup = session.WriteToDisk(backups, request?.Force ?? false, () => locator.IsRunning(session.Game));
             return new WriteResponse(session.GetInfo(), backup);
         });
 
@@ -164,7 +169,7 @@ public static class Api
     {
         api.MapGet("/backups", (string? titleId, BackupService backups) => backups.List(titleId));
 
-        api.MapPost("/backups", (CreateBackupRequest request, AzaharLocator locator, BackupService backups, LanguageSettings language) =>
+        api.MapPost("/backups", (CreateBackupRequest request, EmulatorLocator locator, BackupService backups, LanguageSettings language) =>
             backups.Create(RequireGame(locator, language, request.GameId), BackupReason.Manual, request.Label));
 
         api.MapGet("/backups/{backupId}/export", (string backupId, BackupService backups) =>
@@ -198,13 +203,13 @@ public static class Api
             return backups.Import(buffer, titleId, label, fileName);
         });
 
-        api.MapPost("/backups/{backupId}/restore", (string backupId, RestoreRequest? request, AzaharLocator locator,
+        api.MapPost("/backups/{backupId}/restore", (string backupId, RestoreRequest? request, EmulatorLocator locator,
             BackupService backups, SessionStore sessions, LanguageSettings language) =>
         {
             var manifest = backups.Get(backupId);
-            if (request?.Force != true && locator.IsRunning())
-                throw new BackupException("backup.azaharOpenRestore");
             var game = RequireGame(locator, language, manifest.TitleId);
+            if (request?.Force != true && locator.IsRunning(game))
+                throw EmulatorLocator.RunningRestoreError(game);
             var safety = backups.Restore(backupId, game);
             sessions.Close(game.Id); // the opened copy no longer matches the file on disk
             return new RestoreResponse(manifest, safety);
@@ -220,7 +225,7 @@ public static class Api
     private static SaveSession Session(SessionStore sessions, string id) =>
         sessions.Find(id) ?? throw new NotFoundException("server.sessionClosed");
 
-    private static GameEntry RequireGame(AzaharLocator locator, LanguageSettings language, string idOrTitle) =>
-        SaveDiscovery.FindGame(locator.Require(), idOrTitle, language.Active)
+    private static GameEntry RequireGame(EmulatorLocator locator, LanguageSettings language, string idOrTitle) =>
+        locator.FindGame(idOrTitle, language.Active)
         ?? throw new BackupException("server.gameNotFound", idOrTitle);
 }

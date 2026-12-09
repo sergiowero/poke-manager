@@ -49,6 +49,9 @@ public static class ServeCommand
                 Language = context.ExplicitLanguage ? context.Language : null,
                 AzaharUserDir = context.AzaharUserDir,
                 AzaharExecutable = context.AzaharExecutable,
+                MelonDsConfigDir = context.MelonDsConfigDir,
+                MelonDsExecutable = context.MelonDsExecutable,
+                MelonDsSaveDirs = context.MelonDsSaveDirs,
                 Paths = context.Paths,
                 WebRoot = settings.Dev ? null : webRoot,
             });

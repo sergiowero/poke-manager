@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using PokeManager.Core.Azahar;
+using PokeManager.Core.Emulators;
 using PokeManager.Core.Localization;
 
 namespace PokeManager.Core.Backups;
@@ -40,7 +41,10 @@ public sealed class BackupException : LocalizedException
     public BackupException(string key, string language, object?[] args) : base(key, language, args) { }
 }
 
-/// <summary>Copies a title's whole save directory (and extra data) to and from the backups folder.</summary>
+/// <summary>
+/// Copies a game's saves to and from the backups folder: for a 3DS title its whole save directory (and extra data),
+/// for a melonDS game only its <c>.sav</c> file, since that folder also holds ROMs and other games' saves.
+/// </summary>
 public sealed class BackupService(AppPaths paths)
 {
     private const string ManifestName = "manifest.json";
@@ -65,11 +69,22 @@ public sealed class BackupService(AppPaths paths)
     {
         if (!Directory.Exists(game.DataDir))
             throw new BackupException("backup.noDataDir", game.DataDir);
+        if (IsSingleFile(game) && !File.Exists(game.SavePath))
+            throw new BackupException("backup.noDataDir", game.SavePath);
 
         var (id, dir, created) = ClaimFolder(game.TitleId);
         try
         {
-            CopyDirectory(game.DataDir, Path.Combine(dir, DataFolder));
+            if (IsSingleFile(game))
+            {
+                var data = Path.Combine(dir, DataFolder);
+                Directory.CreateDirectory(data);
+                File.Copy(game.SavePath, Path.Combine(data, Path.GetFileName(game.SavePath)));
+            }
+            else
+            {
+                CopyDirectory(game.DataDir, Path.Combine(dir, DataFolder));
+            }
             var hasExt = game.ExtDataDir is not null && Directory.Exists(game.ExtDataDir);
             if (hasExt)
                 CopyDirectory(game.ExtDataDir!, Path.Combine(dir, ExtDataFolder));
@@ -125,8 +140,24 @@ public sealed class BackupService(AppPaths paths)
             throw new BackupException("backup.wrongGame", manifest.GameName, manifest.TitleId, target.TitleId);
 
         var safety = Create(target, BackupReason.BeforeRestore, $"antes de restaurar {id}");
-        ExtractTo(id, target.DataDir, target.ExtDataDir);
+        if (IsSingleFile(target))
+            ReplaceFile(GetSaveFilePath(id), target.SavePath);
+        else
+            ExtractTo(id, target.DataDir, target.ExtDataDir);
         return safety;
+    }
+
+    /// <summary>A game whose backup is its save file alone (melonDS) rather than its save directory (Azahar).</summary>
+    public static bool IsSingleFile(GameEntry game) => game.Emulator == EmulatorIds.MelonDs;
+
+    /// <summary>Puts a file in place of another in one step: written aside, then moved over it.</summary>
+    private static void ReplaceFile(string source, string destination)
+    {
+        if (!File.Exists(source))
+            throw new BackupException("backup.empty", source);
+        var temp = destination + ".pkm-tmp";
+        File.Copy(source, temp, overwrite: true);
+        File.Move(temp, destination, overwrite: true);
     }
 
     /// <summary>Copies a backup's contents into an arbitrary save directory, replacing what is there.</summary>

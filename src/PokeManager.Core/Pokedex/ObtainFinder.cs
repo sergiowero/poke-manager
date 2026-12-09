@@ -49,9 +49,13 @@ internal sealed class ObtainFinder(SaveFile sav, GameStrings strings, string lan
 
     private static readonly Found Nothing = new([], [], [], false, false);
 
-    /// <summary>The version of the same game that has what this one lacks (X↔Y, OR↔AS, SN↔MN, US↔UM), or null.</summary>
+    /// <summary>The version of the same game that has what this one lacks (B↔W, B2↔W2, X↔Y, OR↔AS, SN↔MN, US↔UM), or null.</summary>
     public static GameVersion? Counterpart(GameVersion version) => version switch
     {
+        GameVersion.B => GameVersion.W,
+        GameVersion.W => GameVersion.B,
+        GameVersion.B2 => GameVersion.W2,
+        GameVersion.W2 => GameVersion.B2,
         GameVersion.X => GameVersion.Y,
         GameVersion.Y => GameVersion.X,
         GameVersion.OR => GameVersion.AS,
@@ -145,16 +149,17 @@ internal sealed class ObtainFinder(SaveFile sav, GameStrings strings, string lan
                     isEvent = true;
                 else if (encounter.IsEgg)
                     egg = true;
-                else if (encounter is EncounterSlot6XY or EncounterSlot6AO or EncounterSlot7)
+                else if (encounter is EncounterSlot5 or EncounterSlot6XY or EncounterSlot6AO or EncounterSlot7)
                     Add(wild, encounter);
-                else if (encounter is EncounterStatic6 or EncounterStatic7)
+                else if (encounter is EncounterStatic5 or EncounterStatic5N or EncounterStatic5Entree or EncounterStatic5Radar
+                         or EncounterStatic6 or EncounterStatic7)
                 {
                     // A static at a pseudo-location is an event distribution, not a place of the game, so it is no gift.
                     // The only species with one (Magearna) is event only through its mystery gifts (see the test).
                     if (LocationOf(encounter) < FirstEventLocation)
                         Add(gift, encounter);
                 }
-                else if (encounter is EncounterTrade6 or EncounterTrade7)
+                else if (encounter is EncounterTrade5BW or EncounterTrade5B2W2 or EncounterTrade6 or EncounterTrade7)
                     Add(trade, encounter);
             }
         }

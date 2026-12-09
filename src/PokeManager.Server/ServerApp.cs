@@ -19,7 +19,7 @@ public static class ServerApp
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(options.Paths);
         builder.Services.AddSingleton<LanguageSettings>();
-        builder.Services.AddSingleton<AzaharLocator>();
+        builder.Services.AddSingleton<EmulatorLocator>();
         builder.Services.AddSingleton<SessionStore>();
         builder.Services.AddSingleton<SpriteCache>();
         builder.Services.AddSingleton<BackupService>();

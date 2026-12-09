@@ -52,6 +52,8 @@ public static class DittobaseLinks
         GameVersion.YW => "yellow",
         GameVersion.GD or GameVersion.SI or GameVersion.GS or GameVersion.GSC => "gold-silver",
         GameVersion.C => "crystal",
+        GameVersion.B or GameVersion.W or GameVersion.BW => "black-white",
+        GameVersion.B2 or GameVersion.W2 or GameVersion.B2W2 => "black-2-white-2",
         GameVersion.X or GameVersion.Y or GameVersion.XY => "x-y",
         GameVersion.OR or GameVersion.AS or GameVersion.ORAS => "omega-ruby-alpha-sapphire",
         GameVersion.SN or GameVersion.MN or GameVersion.SM => "sun-moon",

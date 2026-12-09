@@ -6,7 +6,7 @@ Usage: generate_species.py <csv-dir> <output.tsv>
 <csv-dir> holds pokemon_species_flavor_text.csv, pokemon_dex_numbers.csv and pokedexes.csv from
 https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv. The output has two kinds of lines:
   species<TAB>id<TAB>spanish<TAB>english   (the game description of each species 1-809; a text may be empty)
-  dex<TAB>identifier<TAB>species<TAB>number (the number of a species in a regional dex of Gen 6 or 7)
+  dex<TAB>identifier<TAB>species<TAB>number (the number of a species in a regional dex of Gen 5, 6 or 7)
 """
 import csv, re, sys
 
@@ -14,11 +14,13 @@ ES, EN = 7, 9
 FIRST_SUPPORTED_VERSION = 23   # X
 LAST_SUPPORTED_VERSION = 30    # Ultra Moon: the games this app edits (Gen 6 and 7)
 MAX_SPECIES = 809
-# Regional dexes of the games this app edits: Kalos (X/Y), Hoenn of ORAS, Alola and its islands (Sun/Moon and Ultra Sun/Ultra Moon).
+# Regional dexes of the games this app edits: Kalos (X/Y), Hoenn of ORAS, Alola and its islands (Sun/Moon and Ultra Sun/Ultra Moon),
+# and Unova (Black/White and Black 2/White 2).
 REGIONAL_DEXES = [
     "kalos-central", "kalos-coastal", "kalos-mountain", "updated-hoenn",
     "original-alola", "original-melemele", "original-akala", "original-ulaula", "original-poni",
     "updated-alola", "updated-melemele", "updated-akala", "updated-ulaula", "updated-poni",
+    "original-unova", "updated-unova",
 ]
 
 

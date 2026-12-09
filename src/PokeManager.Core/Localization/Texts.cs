@@ -65,6 +65,9 @@ public static class Texts
         ["write.azaharOpen"] = (
             "Azahar está abierto. Ciérralo antes de guardar: si el juego vuelve a guardar, sobrescribirá estos cambios.",
             "Azahar is running. Close it before saving: if the game saves again it will overwrite these changes."),
+        ["write.melonDsOpen"] = (
+            "melonDS está abierto. Ciérralo antes de guardar: si el juego vuelve a guardar, sobrescribirá estos cambios.",
+            "melonDS is running. Close it before saving: if the game saves again it will overwrite these changes."),
         ["write.changedOnDisk"] = (
             "El archivo de guardado cambió en disco desde que se abrió (¿guardaste en el juego?). Vuelve a cargar la partida o fuerza el guardado.",
             "The save file changed on disk since it was opened (did you save in the game?). Reload the game or force the save."),
@@ -124,6 +127,7 @@ public static class Texts
         ["backup.corrupt"] = ("El archivo de backup está dañado: la partida que contiene no coincide con su firma.", "The backup file is damaged: the save it contains does not match its checksum."),
         ["backup.badSize"] = ("El archivo de backup está vacío o es demasiado grande.", "The backup file is empty or too large."),
         ["backup.azaharOpenRestore"] = ("Azahar está abierto. Ciérralo antes de restaurar un backup.", "Azahar is running. Close it before restoring a backup."),
+        ["backup.melonDsOpenRestore"] = ("melonDS está abierto. Ciérralo antes de restaurar un backup.", "melonDS is running. Close it before restoring a backup."),
         ["trade.badSource"] = ("Origen no válido: '{0}'. Usa main, empty o backup:<id>.", "Invalid source: '{0}'. Use main, empty or backup:<id>."),
         ["trade.notInSd"] = ("La partida no está dentro de la tarjeta SD de Azahar.", "The game is not inside Azahar's SD card."),
         ["trade.otherGame"] = ("El backup '{0}' es de otro juego ({1}).", "Backup '{0}' belongs to another game ({1})."),
@@ -136,12 +140,16 @@ public static class Texts
         ["region.unova"] = ("Teselia", "Unova"),
         ["region.kalos"] = ("Kalos", "Kalos"),
         ["region.alola"] = ("Alola", "Alola"),
-        ["pokedex.unsupported"] = ("La Pokédex solo está disponible para los juegos de 3DS (generaciones 6 y 7).", "The Pokédex is only available for 3DS games (generations 6 and 7)."),
+        ["pokedex.unsupported"] = (
+            "La Pokédex solo está disponible para Negro/Blanco, Negro 2/Blanco 2 y los juegos de 3DS (generaciones 5, 6 y 7).",
+            "The Pokédex is only available for Black/White, Black 2/White 2 and the 3DS games (generations 5, 6 and 7)."),
         ["pokedex.national"] = ("Pokédex Nacional", "National Pokédex"),
         ["pokedex.kalos-central"] = ("Kalos Central", "Central Kalos"),
         ["pokedex.kalos-coastal"] = ("Kalos Costera", "Coastal Kalos"),
         ["pokedex.kalos-mountain"] = ("Kalos Montañosa", "Mountain Kalos"),
         ["pokedex.updated-hoenn"] = ("Hoenn", "Hoenn"),
+        ["pokedex.original-unova"] = ("Teselia", "Unova"),
+        ["pokedex.updated-unova"] = ("Teselia", "Unova"),
         ["pokedex.original-alola"] = ("Alola", "Alola"),
         ["pokedex.original-melemele"] = ("Melemele", "Melemele"),
         ["pokedex.original-akala"] = ("Akala", "Akala"),
@@ -165,12 +173,13 @@ public static class Texts
         ["server.gameNotFound"] = ("No se encontró ninguna partida de '{0}' en Azahar.", "No game matching '{0}' was found in Azahar."),
         ["server.gameIdNotFound"] = ("No se encontró ninguna partida con id '{0}'.", "No game with id '{0}' was found."),
         ["server.azaharNotFound"] = ("No se encontró la carpeta de datos de Azahar en este equipo.", "Azahar's data folder was not found on this computer."),
+        ["server.emulatorNotFound"] = ("No se encontró Azahar ni melonDS en este equipo.", "Neither Azahar nor melonDS was found on this computer."),
         ["language.unsupported"] = ("Idioma no admitido: '{0}'. Usa es o en.", "Unsupported language: '{0}'. Use es or en."),
 
         // CLI
         ["cli.help"] = (
             """
-            Poke Manager — editor de partidas de Pokémon para Azahar
+            Poke Manager — editor de partidas de Pokémon para Azahar y melonDS
 
             Uso: poke-manager <comando> [opciones]
 
@@ -178,7 +187,7 @@ public static class Texts
                                                         Abre el editor web en el navegador
                                                         (--dev: API + Vite con recarga en caliente, solo desde el repositorio)
               games                                     Lista las partidas de Pokémon detectadas
-              doctor                                    Muestra las rutas de Azahar detectadas
+              doctor                                    Muestra las rutas de Azahar y melonDS detectadas
               backup create [juego] [--label texto]     Crea un backup de la partida
               backup list [juego]                       Lista los backups
               backup restore <id> [--force]             Restaura un backup (guarda antes el estado actual)
@@ -190,14 +199,17 @@ public static class Texts
             Opciones globales:
               --azahar-user <dir>   Carpeta de datos de Azahar (por defecto se detecta)
               --azahar-exe <ruta>   Ejecutable de Azahar (por defecto se detecta)
+              --melonds-config <dir>  Carpeta de configuración de melonDS, con melonDS.toml (por defecto se detecta)
+              --melonds-saves <dirs>  Carpetas extra con partidas .sav de melonDS (separadas por ; en Windows, : en el resto)
+              --melonds-exe <ruta>  Ejecutable de melonDS (opcional, solo informativo)
               --data <dir>          Carpeta de datos de Poke Manager (backups, caché)
               --lang <es|en>        Idioma de los textos (por defecto es)
 
-            [juego] es el id de título, la versión (US, UM, X...) o parte del nombre.
+            [juego] es el id, la versión (US, UM, X, B2, W2...) o parte del nombre.
             Si solo hay una partida no hace falta indicarlo.
             """,
             """
-            Poke Manager — Pokémon save editor for Azahar
+            Poke Manager — Pokémon save editor for Azahar and melonDS
 
             Usage: poke-manager <command> [options]
 
@@ -205,7 +217,7 @@ public static class Texts
                                                         Open the web editor in the browser
                                                         (--dev: API + Vite with hot reload, only from the repository)
               games                                     List the detected Pokémon games
-              doctor                                    Show the detected Azahar paths
+              doctor                                    Show the detected Azahar and melonDS paths
               backup create [game] [--label text]       Create a backup of the game
               backup list [game]                        List the backups
               backup restore <id> [--force]             Restore a backup (saves the current state first)
@@ -217,10 +229,13 @@ public static class Texts
             Global options:
               --azahar-user <dir>   Azahar data folder (detected by default)
               --azahar-exe <path>   Azahar executable (detected by default)
+              --melonds-config <dir>  melonDS config folder, with melonDS.toml (detected by default)
+              --melonds-saves <dirs>  Extra folders with melonDS .sav saves (separated by ; on Windows, : elsewhere)
+              --melonds-exe <path>  melonDS executable (optional, informative only)
               --data <dir>          Poke Manager data folder (backups, cache)
               --lang <es|en>        Language of the texts (default es)
 
-            [game] is the title id, the version (US, UM, X...) or part of the name.
+            [game] is the id, the version (US, UM, X, B2, W2...) or part of the name.
             If there is only one game you can leave it out.
             """),
         ["cli.error"] = ("Error: {0}", "Error: {0}"),
@@ -258,8 +273,17 @@ public static class Texts
         ["cli.games.trainer"] = ("  entrenador: {0}   tiempo: {1}", "  trainer:    {0}   time: {1}"),
         ["cli.games.warning"] = ("  aviso:      {0}", "  warning:    {0}"),
         ["cli.games.saved"] = ("  guardado:   {0:yyyy-MM-dd HH:mm}", "  saved:      {0:yyyy-MM-dd HH:mm}"),
+        ["cli.games.emulator"] = ("  emulador:   {0}", "  emulator:   {0}"),
         ["cli.games.file"] = ("  archivo:    {0}", "  file:       {0}"),
         ["cli.doctor.notFound"] = ("Azahar: no se encontró la carpeta de datos. Indícala con --azahar-user.", "Azahar: the data folder was not found. Provide it with --azahar-user."),
+        ["cli.doctor.melonDsNotFound"] = (
+            "melonDS: no se encontró su configuración. Indícala con --melonds-config o la carpeta de partidas con --melonds-saves.",
+            "melonDS: its configuration was not found. Provide it with --melonds-config, or the saves folder with --melonds-saves."),
+        ["cli.doctor.melonDs"] = ("melonDS", "melonDS"),
+        ["cli.doctor.melonDsExeMissing"] = ("no encontrado (usa --melonds-exe)", "not found (use --melonds-exe)"),
+        ["cli.doctor.saveDirs"] = ("Carpetas de partidas: {0}", "Save folders:      {0}"),
+        ["cli.doctor.melonDsRunning"] = ("melonDS abierto:   {0}", "melonDS running:   {0}"),
+        ["cli.doctor.melonDsGame"] = ("  {0} — {1} — {2}", "  {0} — {1} — {2}"),
         ["cli.doctor.userDir"] = ("Carpeta de datos:  {0}", "Data folder:       {0}"),
         ["cli.doctor.config"] = ("Configuración:     {0}{1}", "Configuration:     {0}{1}"),
         ["cli.doctor.configMissing"] = ("  (no existe)", "  (missing)"),
@@ -282,6 +306,7 @@ public static class Texts
         ["cli.backup.created"] = ("Backup creado: {0}  ({1}, {2}, {3})", "Backup created: {0}  ({1}, {2}, {3})"),
         ["cli.backup.none"] = ("No hay backups.", "There are no backups."),
         ["cli.backup.restoreAzahar"] = ("Azahar está abierto. Ciérralo antes de restaurar (o usa --force).", "Azahar is running. Close it before restoring (or use --force)."),
+        ["cli.backup.restoreMelonDs"] = ("melonDS está abierto. Ciérralo antes de restaurar (o usa --force).", "melonDS is running. Close it before restoring (or use --force)."),
         ["cli.backup.restored"] = ("Restaurado {0} ({1}, {2}).", "Restored {0} ({1}, {2})."),
         ["cli.backup.previousState"] = ("El estado anterior quedó guardado como {0}.", "The previous state was saved as {0}."),
         ["cli.backup.deleted"] = ("Backup {0} borrado.", "Backup {0} deleted."),
@@ -289,6 +314,9 @@ public static class Texts
             "Backups automáticos borrados: {0} (se conservan los {1} más recientes por juego y todos los manuales).",
             "Automatic backups deleted: {0} (the {1} most recent per game and all manual ones are kept)."),
         ["cli.azaharNotFound"] = ("No se encontró la carpeta de datos de Azahar. Indícala con --azahar-user.", "Azahar's data folder was not found. Provide it with --azahar-user."),
+        ["cli.emulatorNotFound"] = (
+            "No se encontró Azahar ni melonDS. Indica la carpeta de Azahar con --azahar-user, o la de melonDS con --melonds-config o --melonds-saves.",
+            "Neither Azahar nor melonDS was found. Provide Azahar's folder with --azahar-user, or melonDS's with --melonds-config or --melonds-saves."),
         ["cli.gameNoMatch"] = (
             "No se encontró ninguna partida que coincida con '{0}'. Usa `poke-manager games` para verlas.",
             "No game matches '{0}'. Use `poke-manager games` to list them."),

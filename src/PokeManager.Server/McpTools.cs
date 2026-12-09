@@ -93,16 +93,13 @@ internal static class McpText
 }
 
 [McpServerToolType]
-public sealed class McpGameTools(SessionStore sessions, AzaharLocator locator, ServerOptions options, LanguageSettings language, BackupService backups)
+public sealed class McpGameTools(SessionStore sessions, EmulatorLocator locator, ServerOptions options, LanguageSettings language, BackupService backups)
 {
     [McpServerTool(Name = "list_games", ReadOnly = true)]
-    [Description("Lists the Pokémon saves found in Azahar, with whether each one is open, has unsaved changes (dirty) and how many backups it has.")]
+    [Description("Lists the Pokémon saves found in Azahar and melonDS (each game says its emulator), with whether each one is open, has unsaved changes (dirty) and how many backups it has.")]
     public IReadOnlyList<GameDto> ListGames()
     {
-        var install = locator.Locate();
-        if (install is null)
-            return [];
-        return [.. SaveDiscovery.FindGames(install, language.Active).Select(g =>
+        return [.. locator.Catalog.FindGames(language.Active).Select(g =>
         {
             var session = sessions.Find(g.Id);
             return new GameDto(g, session is not null, session?.Dirty ?? false, backups.List(g.TitleId).Count);
@@ -120,22 +117,17 @@ public sealed class McpGameTools(SessionStore sessions, AzaharLocator locator, S
     }
 
     [McpServerTool(Name = "azahar_status", ReadOnly = true)]
-    [Description("Tells whether Azahar is installed and running (saving is unsafe while it runs), its executable and folders, and the app's data folder.")]
-    public StatusDto AzaharStatus()
-    {
-        var install = locator.Locate();
-        return new StatusDto(install is not null, install?.UserDir, install?.SdmcDir, install?.Executable,
-            locator.IsRunning(), options.Paths.DataDir, language.Active);
-    }
+    [Description("Tells whether Azahar and melonDS are found and running (saving a game is unsafe while its emulator runs), their executables and folders, and the app's data folder.")]
+    public StatusDto AzaharStatus() => StatusDto.Build(locator, options, language.Active);
 
     [McpServerTool(Name = "save_game", Destructive = true)]
-    [Description("Writes the open save's changes to disk. A backup is taken first and returned. Refused while Azahar is running or when the file changed on disk, unless force is true.")]
+    [Description("Writes the open save's changes to disk. A backup is taken first and returned. Refused while the game's emulator (Azahar or melonDS) is running or when the file changed on disk, unless force is true.")]
     public WriteResponse SaveGame(
         [Description(McpText.GameId)] string gameId,
-        [Description("Write even if Azahar is running or the file changed on disk. Unsafe: the game may overwrite it.")] bool force = false)
+        [Description("Write even if the emulator is running or the file changed on disk. Unsafe: the game may overwrite it.")] bool force = false)
     {
         var session = sessions.Session(gameId);
-        var backup = session.WriteToDisk(backups, force, locator.IsRunning);
+        var backup = session.WriteToDisk(backups, force, () => locator.IsRunning(session.Game));
         return new WriteResponse(session.GetInfo(), backup);
     }
 
@@ -277,7 +269,7 @@ public sealed class McpBuildTools(SessionStore sessions)
 }
 
 [McpServerToolType]
-public sealed class McpBackupTools(SessionStore sessions, AzaharLocator locator, LanguageSettings language, BackupService backups)
+public sealed class McpBackupTools(SessionStore sessions, EmulatorLocator locator, LanguageSettings language, BackupService backups)
 {
     [McpServerTool(Name = "create_backup")]
     [Description("Takes a manual backup of a game's save file as it is on disk (unsaved changes are not included).")]
@@ -315,15 +307,15 @@ public sealed class McpBackupTools(SessionStore sessions, AzaharLocator locator,
     }
 
     [McpServerTool(Name = "restore_backup", Destructive = true)]
-    [Description("Puts a backup back as the game's save file. A safety backup of the current file is taken first and the game's open session is closed. Refused while Azahar is running unless force is true.")]
+    [Description("Puts a backup back as the game's save file. A safety backup of the current file is taken first and the game's open session is closed. Refused while the game's emulator is running unless force is true.")]
     public RestoreResponse RestoreBackup(
         [Description(McpText.BackupId)] string backupId,
-        [Description("Restore even if Azahar is running. Unsafe: the game may overwrite it.")] bool force = false)
+        [Description("Restore even if the emulator is running. Unsafe: the game may overwrite it.")] bool force = false)
     {
         var manifest = backups.Get(backupId);
-        if (!force && locator.IsRunning())
-            throw new BackupException("backup.azaharOpenRestore");
         var game = RequireGame(manifest.TitleId);
+        if (!force && locator.IsRunning(game))
+            throw EmulatorLocator.RunningRestoreError(game);
         var safety = backups.Restore(backupId, game);
         sessions.Close(game.Id); // the opened copy no longer matches the file on disk
         return new RestoreResponse(manifest, safety);
@@ -339,6 +331,6 @@ public sealed class McpBackupTools(SessionStore sessions, AzaharLocator locator,
     }
 
     private GameEntry RequireGame(string idOrTitle) =>
-        SaveDiscovery.FindGame(locator.Require(), idOrTitle, language.Active)
+        locator.FindGame(idOrTitle, language.Active)
         ?? throw new BackupException("server.gameNotFound", idOrTitle);
 }

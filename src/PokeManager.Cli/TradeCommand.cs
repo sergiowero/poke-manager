@@ -25,7 +25,7 @@ public static class TradeCommand
         if (AzaharInstall.IsRunning())
             throw new TradeException("cli.trade.running");
 
-        var game = context.RequireGame(gameName);
+        var game = context.RequireAzaharGame(gameName);
         var rom = romOption ?? RomFinder.Find(install, game.TitleId);
         if (romOption is not null && !File.Exists(romOption))
             throw new TradeException("cli.trade.noRom", romOption);

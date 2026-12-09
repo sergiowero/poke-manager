@@ -400,7 +400,7 @@ public sealed class PokedexSessionTests : IDisposable
     [Theory]
     [InlineData(GameVersion.RD)]
     [InlineData(GameVersion.D)]
-    [InlineData(GameVersion.B2)]
+    [InlineData(GameVersion.Pt)]
     public void Una_partida_de_otra_generacion_no_tiene_pokedex_y_lo_dice_en_el_idioma_activo(GameVersion version)
     {
         var sav = BlankSaveFile.Get(version, "Tester", LanguageID.English);

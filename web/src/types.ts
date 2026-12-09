@@ -8,6 +8,10 @@ export interface Status {
   azaharRunning: boolean;
   dataDir: string;
   language: string;
+  melonDsFound: boolean;
+  melonDsConfigFile: string | null;
+  melonDsSaveDirs: string[];
+  melonDsRunning: boolean;
 }
 
 export interface GameEntry {
@@ -22,6 +26,8 @@ export interface GameEntry {
   lastModified: string;
   valid: boolean;
   problem: string | null;
+  /** "azahar" or "melonds". */
+  emulator: string;
 }
 
 export interface GameDto {

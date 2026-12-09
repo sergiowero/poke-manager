@@ -4,6 +4,9 @@ using System.Text.RegularExpressions;
 using PokeManager.Core;
 using System.Text.Json;
 using PokeManager.Core.Azahar;
+using PokeManager.Core.Backups;
+using PokeManager.Core.Emulators;
+using PokeManager.Core.MelonDs;
 using PokeManager.Core.Localization;
 using PokeManager.Core.Saves;
 
@@ -27,6 +30,24 @@ public sealed class ServerOptions
     public HttpMessageHandler? SpriteHttpHandler { get; init; }
     /// <summary>Lets tests decide whether Azahar counts as running; null looks for its process.</summary>
     public Func<bool>? AzaharRunning { get; init; }
+    /// <summary>melonDS config folder (where melonDS.toml is) override; when null it is auto-detected. A missing folder means no config.</summary>
+    public string? MelonDsConfigDir { get; init; }
+    public string? MelonDsExecutable { get; init; }
+    /// <summary>Extra folders searched for melonDS .sav files.</summary>
+    public IReadOnlyList<string> MelonDsSaveDirs { get; init; } = [];
+    /// <summary>Lets tests decide whether melonDS counts as running; null looks for its process.</summary>
+    public Func<bool>? MelonDsRunning { get; init; }
+
+    public EmulatorOptions Emulators => new()
+    {
+        AzaharUserDir = AzaharUserDir,
+        AzaharExecutable = AzaharExecutable,
+        AzaharRunning = AzaharRunning,
+        MelonDsConfigDir = MelonDsConfigDir,
+        MelonDsExecutable = MelonDsExecutable,
+        MelonDsSaveDirs = MelonDsSaveDirs,
+        MelonDsRunning = MelonDsRunning,
+    };
 }
 
 /// <summary>An error about a missing resource: the API answers 404.</summary>
@@ -117,20 +138,38 @@ public sealed class LanguageSettings
     }
 }
 
-/// <summary>Locates Azahar using the configured overrides.</summary>
-public sealed class AzaharLocator(ServerOptions options)
+/// <summary>Locates the emulators (Azahar and melonDS) and their saves using the configured overrides.</summary>
+public sealed class EmulatorLocator(ServerOptions options)
 {
-    public AzaharInstall? Locate() => AzaharInstall.Locate(options.AzaharUserDir, options.AzaharExecutable);
+    private readonly EmulatorCatalog _catalog = new(options.Emulators);
 
-    public AzaharInstall Require() =>
-        Locate() ?? throw new SaveSessionException("server.azaharNotFound");
+    public EmulatorCatalog Catalog => _catalog;
 
-    /// <summary>True while the emulator runs, when writing or restoring a save is unsafe.</summary>
-    public bool IsRunning() => options.AzaharRunning?.Invoke() ?? AzaharInstall.IsRunning();
+    public AzaharInstall? Locate() => _catalog.LocateAzahar();
+
+    public MelonDsInstall? LocateMelonDs() => _catalog.LocateMelonDs();
+
+    /// <summary>The saves of every emulator found. Throws when no emulator is found at all.</summary>
+    public IReadOnlyList<GameEntry> RequireGames(string language)
+    {
+        var backends = _catalog.Backends();
+        if (backends.Count == 0)
+            throw new SaveSessionException("server.emulatorNotFound");
+        return [.. backends.SelectMany(b => b.FindGames(language))];
+    }
+
+    public GameEntry? FindGame(string idOrName, string language) => SaveDiscovery.Match(RequireGames(language), idOrName);
+
+    /// <summary>True while the emulator of <paramref name="game"/> (any emulator when null) runs, when writing or restoring a save is unsafe.</summary>
+    public bool IsRunning(GameEntry? game = null) => _catalog.IsRunning(game);
+
+    /// <summary>The error for a restore refused because the game's emulator is running.</summary>
+    public static BackupException RunningRestoreError(GameEntry game) =>
+        new(game.Emulator == EmulatorIds.MelonDs ? "backup.melonDsOpenRestore" : "backup.azaharOpenRestore");
 }
 
 /// <summary>Opened saves, one per game. The session id is the game id.</summary>
-public sealed class SessionStore(AzaharLocator locator, LanguageSettings language)
+public sealed class SessionStore(EmulatorLocator locator, LanguageSettings language)
 {
     private readonly ConcurrentDictionary<string, SaveSession> _sessions = new(StringComparer.OrdinalIgnoreCase);
 
@@ -141,7 +180,7 @@ public sealed class SessionStore(AzaharLocator locator, LanguageSettings languag
         if (!reload && _sessions.TryGetValue(gameId, out var existing))
             return existing;
 
-        var game = SaveDiscovery.FindGames(locator.Require(), language.Active)
+        var game = locator.RequireGames(language.Active)
             .FirstOrDefault(g => g.Id.Equals(gameId, StringComparison.OrdinalIgnoreCase))
             ?? throw new SaveSessionException("server.gameIdNotFound", gameId);
         var session = SaveSession.Open(game, language.Active);

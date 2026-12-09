@@ -37,10 +37,14 @@ export function GameList({ status, games, loading, onOpen, error }: {
     <div className="page narrow">
       <PageTitle icon="gamepad">{t("games.title")}</PageTitle>
       <ErrorBanner message={error} />
-      {status && !status.azaharFound && (
+      {status && !status.azaharFound && !status.melonDsFound && (
         <div className="banner banner-warn">
           <Icon name="alert" size={18} />
-          <span>{rich("games.noAzahar", { command: <code>--azahar-user &lt;dir&gt;</code> })}</span>
+          <span>{rich("games.noEmulator", {
+            azahar: <code>--azahar-user &lt;dir&gt;</code>,
+            melonds: <code>--melonds-config &lt;dir&gt;</code>,
+            saves: <code>--melonds-saves &lt;dir&gt;</code>,
+          })}</span>
         </div>
       )}
       {status?.azaharRunning && (
@@ -49,9 +53,18 @@ export function GameList({ status, games, loading, onOpen, error }: {
           <span>{t("games.azaharRunning")}</span>
         </div>
       )}
+      {status?.melonDsRunning && (
+        <div className="banner banner-warn">
+          <Icon name="alert" size={18} />
+          <span>{t("games.melonDsRunning")}</span>
+        </div>
+      )}
       {loading && <p className="muted">{t("games.searching")}</p>}
       {games && games.length === 0 && status?.azaharFound && (
         <p>{t("games.none", { dir: status.sdmcDir ?? "" })}</p>
+      )}
+      {games && games.length === 0 && status?.melonDsFound && (
+        <p>{t("games.noneMelonDs", { dirs: status.melonDsSaveDirs.join(", ") || "—" })}</p>
       )}
       <ul className="game-list">
         {games?.map(({ game, dirty, backups }) => (
@@ -70,6 +83,7 @@ export function GameList({ status, games, loading, onOpen, error }: {
                 {t("games.saved", { date: new Date(game.lastModified).toLocaleString(locale), backups: t(backups === 1 ? "games.backups.one" : "games.backups.other", { count: backups }) })}
                 {dirty && t("games.unsavedChanges")}
               </p>
+              <p className="muted small">{t("games.emulator", { name: game.emulator === "melonds" ? "melonDS" : "Azahar" })}</p>
               <p className="muted small mono">{game.savePath}</p>
             </div>
             <button type="button" className="primary" disabled={!game.valid} onClick={() => onOpen(game.id)}>

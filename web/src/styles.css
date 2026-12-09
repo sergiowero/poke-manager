@@ -488,6 +488,10 @@ input[type="number"] { font-variant-numeric: tabular-nums; font-family: var(--fo
 .version-MN { --version: #6d5bd0; }
 .version-US { --version: #f06a1d; }
 .version-UM { --version: #8d4fd1; }
+.version-B { --version: #3a3a3a; }
+.version-W { --version: #9aa3ad; }
+.version-B2 { --version: #2f4a6b; }
+.version-W2 { --version: #c0504d; }
 .game-chip { border-radius: 999px; font-weight: 650; padding: .3rem .8rem .3rem .35rem; background: var(--panel-2); }
 .game-chip .chip-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
   background: linear-gradient(135deg, color-mix(in srgb, var(--version, var(--accent)) 80%, #fff), var(--version, var(--accent))); color: #fff; }
