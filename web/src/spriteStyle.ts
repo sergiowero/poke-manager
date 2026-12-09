@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * How Pokémon are drawn in lists and boxes: the HD render (Pokémon HOME) or the classic pixel sprite (Gen 5).
- * Large portraits (a species page, the battle target, the editor header) are always HD. The choice belongs to this
+ * Large portraits (a species page, the battle target, the editor header) follow it too. The choice belongs to this
  * browser, like the colour theme, so it lives in localStorage.
  */
 export const SPRITE_STYLES = ["hd", "pixel"] as const;

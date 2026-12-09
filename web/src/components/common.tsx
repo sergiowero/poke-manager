@@ -46,8 +46,8 @@ export function Sprite({ src, label, size = 64, className = "", fallback }: {
 }
 
 /**
- * A Pokémon in the style chosen in Settings (HD render or pixel sprite). `hd` forces the HD render, for large
- * portraits; if it cannot be loaded the pixel sprite is shown instead.
+ * A Pokémon in the style chosen in Settings (HD render or pixel sprite). `hd` overrides the chosen style (true forces
+ * the HD render, false the pixel sprite). The HD render falls back to the pixel sprite if it cannot be loaded.
  */
 export function PokemonSprite({ spriteKey, label, size, hd }: { spriteKey: string; label: string; size?: number; hd?: boolean }) {
   const style = useSpriteStyle();
